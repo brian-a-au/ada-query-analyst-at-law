@@ -1,0 +1,417 @@
+import type { Case, ChartView, Spot } from '../../engine/types';
+import { cast } from '../cast';
+
+/**
+ * Pre-Seed, Case -1: The Case of the Lake Effect. The company offsite, January 2014.
+ * "Potluckr for Teams" launched on Friday: 52 team potlucks in a weekend, against
+ * a goal of 10. Marguerite tops the leaderboard with 14 and Topher says she padded
+ * it to win a kayak.
+ *
+ * Every one of the 52 was made by staff, from the lodge Wi-Fi: forty people planning
+ * fourteen meals. Leaving staff out, the launch weekend is zero, because the feature
+ * flag was never flipped from STAFF ONLY. Nobody was named to flip it.
+ * Skyler presides for the first time. It is where the tribunal comes from.
+ * No gong and no mug yet: those arrive later in 2014 (Case 0). Topher is `topher_lodge`, whose art has no mallet; Hunter, Skyler and Marguerite are `hunter_lodge`, `skyler_lodge` and `marge_lodge`, in winter clothes.
+ */
+
+const SPOTS: Record<string, Spot> = { skyler_lodge: 'judge', topher_lodge: 'prosecution', marge_lodge: 'cocounsel' };
+
+function teams(v: ChartView) {
+  const ext = v.who === 'ext';
+  const rows = [
+    ['Friday (from 4 PM)', ext ? '0' : '18'],
+    ['Saturday', ext ? '0' : '21'],
+    ['Sunday', ext ? '0' : '13'],
+    ['Launch weekend', ext ? '0' : '52'],
+  ];
+  return { head: ['Day', 'Team potlucks created'], rows, hi: [[3, 1]] as [number, number][] };
+}
+
+export const pre2: Case = {
+  id: 'lake-effect',
+  number: 23,
+  label: '−1',
+  season: 'X',
+  set: 'lodge',
+  title: 'The Case of the Lake Effect',
+  tagline: 'January 2014. The offsite. A launch hits 520% of goal in one weekend, and the top power user is the office manager.',
+  player: 'hunter_lodge',
+  sidekick: 'hunter_lodge',
+  spots: SPOTS,
+  cast,
+  evidence: {
+    report: {
+      id: 'report',
+      name: 'Launch Weekend Report',
+      icon: '📣',
+      summary: 'Potluckr for Teams, three days in.',
+      detail: 'POTLUCKR FOR TEAMS · LAUNCH WEEKEND\n\nTeam potlucks created: 52\nGoal: 10\n"520% of goal. Product-market fit." — T. Blaze\n\nLaunched: Friday afternoon, from the hot tub.',
+    },
+    teams: {
+      id: 'teams',
+      name: 'Teams Launch Table',
+      icon: '📈',
+      summary: 'Team potlucks created, day by day.',
+      detail: 'Team potlucks created since "Potluckr for Teams" launched on Friday.\n\nYou can re-cut this table: every account, or leaving out @potluckr.com accounts.',
+      chart: {
+        controls: [{ id: 'who', label: 'Count', options: [{ id: 'all', label: 'Every account' }, { id: 'ext', label: 'Not @potluckr.com' }] }],
+        table: teams,
+        note: (v) => (v.who === 'ext' ? 'Leaving out staff: 0. Nobody outside the company has made one.' : 'Every account: 52 team potlucks in the launch weekend.'),
+      },
+    },
+    kayak: {
+      id: 'kayak',
+      name: 'The Prize Kayak',
+      icon: '🛶',
+      pic: 'prize_kayak',
+      summary: 'Red. For the number one power user.',
+      detail: 'One kayak. Red.\nTag: "For our #1 power user!"\n\nPurchased by: T. Blaze, without a receipt.\nNote from M. Okoro: "There is always a receipt, dear. I will find it."',
+    },
+    leaderboard: {
+      id: 'leaderboard',
+      name: 'Power User Leaderboard',
+      icon: '🏆',
+      summary: 'Top hosts of the launch weekend. Pinned up in the great room.',
+      detail: 'POTLUCKR FOR TEAMS · TOP HOSTS\n\n 1. m.okoro@potluckr.com ....... 14\n 2. topher@potluckr.com ........ 6\n 3. hunter@potluckr.com ........ 5\n 4. skyler@potluckr.com ........ 4\n ...\n10. intern2@potluckr.com ....... 2\n\nPrize for first place: one kayak.',
+    },
+    wifi: {
+      id: 'wifi',
+      name: 'Lodge Wi-Fi Log',
+      icon: '📶',
+      summary: 'Who was online at the lodge this weekend.',
+      detail: 'LOON LAKE LODGE · network "LoonLake-Guest" · Friday to Sunday\n\nDevices connected: 41\n  (40 guests and a smart toaster)\nTeam potlucks created on potluckr.com: 52\n\nOther guests this weekend: none. It is January.',
+    },
+    mealplan: {
+      id: 'mealplan',
+      name: "Marguerite's Meal Plan",
+      icon: '🍲',
+      summary: 'Held on the lodge fridge by a magnet.',
+      detail: 'OFFSITE MEAL PLAN · 40 people · Friday dinner to Sunday brunch\n\nMeals and snacks: 14\nOne potluck per meal, "so the vegetarians can find the food, dear."\n\nBudget: under. Receipts: attached. All of them.',
+    },
+    flag: {
+      id: 'flag',
+      name: 'Feature Flag',
+      icon: '🚩',
+      pic: 'feature_flag',
+      summary: 'Who is allowed to see Potluckr for Teams.',
+      detail: 'FLAGS · production\n\nteams_enabled: true\nteams_audience: STAFF ONLY\n  -- "flip to EVERYONE at launch"\n  -- to be flipped by: (nobody named)\n  -- flipped: never\n\nLaunch announced: Friday, from a hot tub.',
+    },
+  },
+  startingEvidence: ['report', 'teams', 'kayak'],
+  steps: [
+    { t: 'scene', spot: 'overview', set: 'party' },
+    { t: 'narrate', text: 'The Series B closing party. Hunter has been handed another drink, which was the condition.' },
+    { t: 'narrate', text: '"The offsite," says Hunter. "January 2014. A lake lodge, in the off season, because Marguerite found it at 70% off. The lake was frozen. The launch was not."' },
+
+    { t: 'scene', spot: 'lodge', set: 'lodge' },
+    { t: 'narrate', text: 'Loon Lake Lodge. Sunday morning. Forty people, three days, one Wi-Fi network.' },
+    { t: 'say', who: 'topher_lodge', pose: 'happy', text: 'Potluckr for Teams! Launched Friday! FIFTY-TWO team potlucks in one weekend! The goal was ten!' },
+    { t: 'say', who: 'topher_lodge', pose: 'smug', text: 'And our number one power user wins the kayak. Except the number one power user is Marguerite. With fourteen. She padded it.' },
+    { t: 'say', who: 'marge_lodge', pose: 'think', text: 'I fed forty people for three days, dear. I do not see where a boat comes into it.' },
+    { t: 'say', who: 'hunter_lodge', pose: 'think', text: '(Marguerite usually settles these. She cannot settle her own. Before anybody decides anything, I want to look around.)' },
+
+    {
+      t: 'investigate',
+      leave: 'Go in. The hearing is at brunch',
+      thorough: [
+        { t: 'say', who: 'hunter_lodge', pose: 'think', text: '(I have looked at everything in this lodge. Forty of us, one network, one toaster. If anybody else used Teams this weekend, they did it somewhere I cannot see.)' },
+        { t: 'say', who: 'hunter_lodge', pose: 'happy', text: '(The duck is in my pocket. It has had a quiet weekend. It prefers it that way. 🦆)' },
+      ],
+      leads: [
+        { id: 'board', label: 'Who is on the leaderboard?' },
+        { id: 'meals', label: 'Why fourteen potlucks?' },
+        { id: 'net', label: 'Who else is on the lodge Wi-Fi?' },
+        { id: 'flag', label: 'Is Teams switched on for customers?' },
+      ],
+      places: [
+        {
+          id: 'great',
+          name: 'The Great Room',
+          spot: 'lodge',
+          hotspots: [
+            {
+              id: 'cork', label: 'Noticeboard', x: 12, y: 42, lead: 'board',
+              steps: [
+                { t: 'say', who: 'hunter_lodge', text: '(Topher printed the leaderboard and pinned it up. Ten names. I know all ten. I had breakfast with them.)' },
+                { t: 'gain', evidence: 'leaderboard', text: '🏆 Power User Leaderboard added to your Evidence Drive.' },
+              ],
+            },
+            {
+              id: 'router', label: 'Router on the mantel', x: 44, y: 36, lead: 'net',
+              steps: [
+                { t: 'say', who: 'hunter_lodge', text: '(The lodge has one network. The owner printed me the log. He seemed pleased that anybody asked.)' },
+                { t: 'gain', evidence: 'wifi', text: '📶 Lodge Wi-Fi Log added to your Evidence Drive.' },
+                { t: 'say', who: 'hunter_lodge', pose: 'think', text: '(Forty-one devices. Forty of us, and a toaster with opinions.)' },
+              ],
+            },
+            {
+              id: 'moose', label: 'Moose head', x: 50, y: 19,
+              steps: [{ t: 'say', who: 'hunter_lodge', text: '(It is wooden. Topher has named it "Churn" and salutes it. It has not gone away.)' }],
+            },
+            {
+              id: 'boat', label: 'The kayak', x: 86, y: 52,
+              steps: [{ t: 'say', who: 'hunter_lodge', text: '(A red kayak, in January, beside a frozen lake. The tag says "For our #1 power user". Marguerite gets seasick on the ferry.)' }],
+            },
+          ],
+          talks: [
+            {
+              id: 'topher-ask', label: 'Ask Topher about the launch',
+              steps: [
+                { t: 'say', who: 'topher_lodge', pose: 'happy', text: 'I launched it from the hot tub, Hunter. Friday. I said "we are live" and everybody clapped. That is a launch.' },
+                { t: 'say', who: 'hunter_lodge', pose: 'think', text: '(He said it. I am less sure that anybody did it.)' },
+              ],
+            },
+          ],
+        },
+        {
+          id: 'kitchen',
+          name: 'The Lodge Kitchen',
+          spot: 'lodgekitchen',
+          hotspots: [
+            {
+              id: 'fridge', label: 'Sheet on the fridge', x: 13, y: 32, lead: 'meals',
+              steps: [
+                { t: 'say', who: 'hunter_lodge', text: "(Marguerite's meal plan. Friday dinner to Sunday brunch, snacks included. One potluck for each, so people can sign up for a dish.)" },
+                { t: 'gain', evidence: 'mealplan', text: "🍲 Marguerite's Meal Plan added to your Evidence Drive." },
+              ],
+            },
+            {
+              id: 'dishes', label: 'Drying rack', x: 47, y: 42,
+              steps: [{ t: 'say', who: 'hunter_lodge', text: '(Forty plates in the drying rack. Under the counter, a row of pots. I count them twice. Fourteen.)' }],
+            },
+            {
+              id: 'urn', label: 'Coffee urn', x: 93, y: 40,
+              steps: [{ t: 'say', who: 'hunter_lodge', text: '(The coffee urn holds forty cups. Someone has taped "REFILL = YOU" to it. Nobody has been You since Friday.)' }],
+            },
+          ],
+          talks: [
+            {
+              id: 'marge-ask', label: 'Ask Marguerite about the kayak',
+              steps: [
+                { t: 'say', who: 'marge_lodge', text: 'I do not want a kayak, dear. I get seasick on the ferry. I wanted forty people to eat.' },
+                { t: 'say', who: 'marge_lodge', pose: 'think', text: 'If the app counted that as winning, the app is counting the wrong thing.' },
+              ],
+            },
+          ],
+        },
+        {
+          id: 'dock',
+          name: 'The Dock',
+          spot: 'dock',
+          hotspots: [
+            {
+              id: 'laptop', label: 'My laptop', x: 55, y: 44, lead: 'flag',
+              steps: [
+                { t: 'say', who: 'hunter_lodge', text: '(The only place my laptop gets a second bar. I check the production flags. I do not like what I find.)' },
+                { t: 'gain', evidence: 'flag', text: '🚩 Feature Flag added to your Evidence Drive.' },
+                { t: 'say', who: 'hunter_lodge', pose: 'sweat', text: '("Flip to EVERYONE at launch." I wrote that note. I did not write who.)' },
+              ],
+            },
+            {
+              id: 'sign', label: 'Painted sign', x: 80, y: 70,
+              steps: [{ t: 'say', who: 'hunter_lodge', text: '(DUCK RACE CANCELLED. Ice. My duck is in my pocket. It would not have raced. It would have debugged the current.)' }],
+            },
+            {
+              id: 'ice', label: 'The lake', x: 24, y: 40,
+              steps: [{ t: 'say', who: 'hunter_lodge', text: '(Frozen solid. That is why the lodge was 70% off, and why there is nobody here but us.)' }],
+            },
+          ],
+          talks: [
+            {
+              id: 'skyler-ask', label: 'Ask Skyler why he is out here',
+              steps: [
+                { t: 'say', who: 'skyler_lodge', pose: 'sweat', text: 'Topher says I have to run the hearing. He cannot be the judge and the accuser, and Marguerite is the one accused.' },
+                { t: 'say', who: 'skyler_lodge', pose: 'sweat', text: 'I have never run a meeting, Hunter. What do I even say?' },
+                { t: 'say', who: 'hunter_lodge', text: '"Order," I think. Then you ask what the number is, and who says so.' },
+                { t: 'say', who: 'skyler_lodge', pose: 'think', text: 'Order. ...I could get used to that.' },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+
+    { t: 'scene', spot: 'lodge', set: 'lodge' },
+    { t: 'narrate', text: 'Sunday brunch. The picnic table has been turned to face the fire. It is the first hearing Skyler has ever run.' },
+    { t: 'say', who: 'skyler_lodge', pose: 'sweat', text: 'Order? ...Order. Topher says Marguerite cheated. If guilty: the dishes, and no kayak.' },
+    { t: 'say', who: 'topher_lodge', pose: 'smug', text: 'I will testify. I prepared in the hot tub.' },
+
+    {
+      t: 'cross',
+      title: 'Product-Market Fit',
+      witness: 'topher_lodge',
+      statements: [
+        {
+          text: 'Our ten biggest fans are out there right now. Real teams. Real customers. Hosting all weekend.',
+          contradiction: { evidence: 'leaderboard' },
+          objection: 'READ THE ADDRESSES!',
+          press: [
+            { t: 'say', who: 'topher_lodge', pose: 'smug', text: 'I do not need to read the names. I can feel a fan from here.' },
+            { t: 'say', who: 'hunter_lodge', pose: 'think', text: '(He has not read the names. I have. They were on the noticeboard.)' },
+          ],
+          onCorrect: [
+            { t: 'say', who: 'hunter_lodge', pose: 'point', text: 'The leaderboard. All ten addresses end in @potluckr.com. Number two is you, Topher.' },
+            { t: 'say', who: 'topher_lodge', pose: 'shock', text: 'I am my own second-biggest fan?' },
+            { t: 'say', who: 'marge_lodge', pose: 'smug', text: 'And I am your first, dear. Apparently.' },
+            { t: 'say', who: 'hunter_lodge', text: 'The ten biggest fans are not out there. They are in here. Eating.' },
+          ],
+        },
+        {
+          text: 'Fifty-two team potlucks in one weekend. The goal was ten. That is 520% of goal.',
+          press: [
+            { t: 'say', who: 'topher_lodge', pose: 'happy', text: 'Five hundred and twenty percent. I rounded down.' },
+            { t: 'say', who: 'skyler_lodge', pose: 'think', text: 'It is exactly 520. ...Sorry. Order.' },
+          ],
+        },
+        {
+          text: 'I launched Teams on Friday afternoon. By Sunday the world had answered.',
+          press: [{ t: 'say', who: 'topher_lodge', pose: 'happy', text: 'From the hot tub. Some launches need a stage. This one needed jets.' }],
+        },
+        {
+          text: 'And Marguerite made fourteen of them herself, to win the kayak. Dishes, and disqualified.',
+          press: [{ t: 'say', who: 'marge_lodge', pose: 'think', text: 'I have never once wanted a boat, dear.' }],
+        },
+      ],
+      hints: [
+        '(You explain it to the duck. "He says the fans are out there." The duck is in your pocket. It is warm in there.)',
+        '(He says the top ten are real customers. You took the leaderboard off the noticeboard. Read who is on it.)',
+        'Go to statement 1 and present the Power User Leaderboard.',
+      ],
+      wrong: [
+        { t: 'say', who: 'topher_lodge', pose: 'smug', text: 'Not it! That is 0% of goal.' },
+        { t: 'say', who: 'skyler_lodge', pose: 'sweat', text: 'I think that costs you Credibility. ...It does. Order.' },
+      ],
+    },
+
+    { t: 'say', who: 'skyler_lodge', pose: 'think', text: 'So the top ten are us. But fifty-two is a lot of potlucks. Some of them must be real. ...Must they?' },
+    {
+      t: 'reconcile',
+      who: 'skyler_lodge',
+      prompt: 'One number is on both of these documents. Tap it in each.',
+      mode: 'same',
+      docs: [{ evidence: 'report' }, { evidence: 'wifi' }],
+      answer: ['52', '52'],
+      onCorrect: [
+        { t: 'say', who: 'hunter_lodge', pose: 'point', text: 'Fifty-two team potlucks created, says the launch report. Fifty-two created from the lodge Wi-Fi, says the lodge.' },
+        { t: 'say', who: 'hunter_lodge', text: 'Every one of them was made in this building. By forty of us and, possibly, a toaster.' },
+        { t: 'say', who: 'topher_lodge', pose: 'sweat', text: 'The toaster could be a customer.' },
+      ],
+      hints: [
+        '(You explain it to the duck. "How many were made here?" The duck cannot count. It can wait.)',
+        '(The launch report counts team potlucks. So does the lodge.)',
+        'Tap 52 on the left and 52 on the right.',
+      ],
+      wrong: [
+        { t: 'say', who: 'skyler_lodge', pose: 'sweat', text: 'Those are not the same number. I checked twice. Order.' },
+        { t: 'say', who: 'topher_lodge', pose: 'smug', text: 'Credibility! Down! I love this job.' },
+      ],
+    },
+
+    { t: 'say', who: 'topher_lodge', pose: 'sweat', text: 'Fine. We used our own product. That is called dogfooding. But she STILL padded it. Let me finish.' },
+    {
+      t: 'cross',
+      title: 'Fourteen Potlucks',
+      witness: 'topher_lodge',
+      statements: [
+        {
+          text: 'Using your own product is a best practice. I read it on a blog. In the hot tub.',
+          press: [{ t: 'say', who: 'marge_lodge', text: 'It was called dinner, dear.' }],
+        },
+        {
+          text: 'But I made six, and I was TRYING. I made a potluck for a nap.',
+          press: [{ t: 'say', who: 'skyler_lodge', pose: 'think', text: 'I RSVPed to the nap. Nobody brought anything.' }],
+        },
+        {
+          text: 'She had no reason to make fourteen except the leaderboard. She padded it. For the boat.',
+          contradiction: { evidence: 'mealplan' },
+          objection: 'COUNT THE MEALS!',
+          press: [
+            { t: 'say', who: 'topher_lodge', pose: 'smug', text: 'Fourteen. In a weekend. Nobody eats fourteen times in a weekend.' },
+            { t: 'say', who: 'hunter_lodge', pose: 'think', text: '(Fourteen what, though? What was she feeding?)' },
+          ],
+          onCorrect: [
+            { t: 'say', who: 'hunter_lodge', pose: 'point', text: 'Her meal plan. Forty people, Friday dinner to Sunday brunch. Meals and snacks: 14.' },
+            { t: 'say', who: 'hunter_lodge', text: 'One potluck per meal. So the vegetarians can find the food.' },
+            { t: 'say', who: 'marge_lodge', pose: 'smug', text: 'I was not padding a leaderboard, dear. I was feeding you.' },
+            { t: 'say', who: 'topher_lodge', pose: 'sweat', text: 'Then who was I competing with?!' },
+            { t: 'say', who: 'skyler_lodge', pose: 'happy', text: 'Order! ...That one felt right.' },
+          ],
+        },
+      ],
+      hints: [
+        '(You explain it to the duck. "He says she had no reason." The duck has eaten nothing all weekend and still knows better.)',
+        '(He says there was no reason for fourteen. There was a reason on the fridge.)',
+        "Go to statement 3 and present Marguerite's Meal Plan.",
+      ],
+      wrong: [
+        { t: 'say', who: 'topher_lodge', pose: 'smug', text: 'No! That is the leaderboard talking.' },
+        { t: 'say', who: 'skyler_lodge', pose: 'sweat', text: 'Credibility. Sorry, Hunter. Order.' },
+      ],
+    },
+
+    {
+      t: 'present',
+      who: 'skyler_lodge',
+      prompt: 'Then show me the launch weekend without any of us in it.',
+      answer: { evidence: 'teams', view: { who: 'ext' } },
+      objection: 'TAKE US OUT!',
+      onCorrect: [
+        { t: 'say', who: 'hunter_lodge', pose: 'point', text: 'Leaving out every @potluckr.com account: zero. Friday, Saturday, Sunday. Zero.' },
+        { t: 'say', who: 'topher_lodge', pose: 'shock', text: 'Zero percent of goal?!' },
+        { t: 'say', who: 'hunter_lodge', text: 'We launched a product and the only people who used it were the people who built it. In a lodge. In January.' },
+        { t: 'say', who: 'marge_lodge', pose: 'think', text: 'That is not a market, dear. That is a household.' },
+      ],
+      wrongCut: [{ t: 'say', who: 'skyler_lodge', text: 'That still has us in it. I think. Take us out, then present. (No Credibility lost.)' }],
+      hints: [
+        '(You explain it to the duck. "Who is the launch for?" Not for the people in this lodge.)',
+        '(The Teams Launch Table can leave out @potluckr.com accounts.)',
+        'Open the Teams Launch Table, set "Count" to "Not @potluckr.com", then present.',
+      ],
+      wrong: [{ t: 'say', who: 'skyler_lodge', text: 'That is not the launch table. Order.' }],
+    },
+
+    { t: 'say', who: 'skyler_lodge', pose: 'think', text: 'Zero. But there are a lot of people out there. Why did not one of them even try it?' },
+    {
+      t: 'present',
+      who: 'skyler_lodge',
+      prompt: 'Show me why no customer made a single team.',
+      answer: { evidence: 'flag' },
+      objection: 'FLIP THE FLAG!',
+      onCorrect: [
+        { t: 'say', who: 'hunter_lodge', pose: 'point', text: 'The feature flag. Teams audience: STAFF ONLY. "Flip to EVERYONE at launch." Flipped: never.' },
+        { t: 'say', who: 'hunter_lodge', pose: 'sweat', text: 'I wrote that note. Nobody was named to do it. Then the launch happened in a hot tub.' },
+        { t: 'say', who: 'topher_lodge', pose: 'shock', text: 'So nobody COULD use it?' },
+        { t: 'say', who: 'hunter_lodge', text: 'Nobody outside this lodge has ever seen the button.' },
+        { t: 'say', who: 'skyler_lodge', pose: 'think', text: 'So it has not failed. It has not started.' },
+        { t: 'say', who: 'marge_lodge', pose: 'happy', text: 'There, dear. That is the first true thing anybody has said about it.' },
+      ],
+      hints: [
+        '(You explain it to the duck. "Zero is a strange number." The duck agrees. Zero usually means off.)',
+        '(Something decides who is allowed to see Teams at all. You read it out on the dock.)',
+        'Present the Feature Flag.',
+      ],
+      wrong: [
+        { t: 'say', who: 'skyler_lodge', pose: 'sweat', text: 'That does not say why nobody could. Order?' },
+        { t: 'say', who: 'topher_lodge', pose: 'smug', text: 'Credibility, down. Still love it.' },
+      ],
+    },
+
+    { t: 'say', who: 'skyler_lodge', pose: 'happy', text: 'Marguerite is NOT GUILTY. She made fourteen potlucks because there were fourteen meals.' },
+    { t: 'say', who: 'marge_lodge', pose: 'happy', text: 'Thank you, dear. You ran that well. You said "order" nine times.' },
+    { t: 'say', who: 'skyler_lodge', pose: 'think', text: '...I liked it. Is that bad?' },
+    { t: 'say', who: 'topher_lodge', pose: 'sweat', text: 'Which leaves the kayak. And the dishes.' },
+    { t: 'say', who: 'hunter_lodge', text: 'Can a filter win a kayak? I nominate "where email is not ours". We never wrote it.' },
+    { t: 'say', who: 'marge_lodge', pose: 'smug', text: 'Granted. And Topher does the dishes, dear. All fourteen meals of them.' },
+    { t: 'narrate', text: '(Hunter flipped the flag on Monday. By Friday there were two real teams. One was a parish hall in Dayton, Ohio. It was still the best launch Potluckr ever had.)' },
+
+    { t: 'scene', spot: 'overview', set: 'party' },
+    { t: 'narrate', text: 'The closing party, now. Skyler has gone very quiet.' },
+    { t: 'say', who: 'skyler', pose: 'think', text: 'I said "order" nine times.' },
+    { t: 'narrate', text: '"Ten," says Hunter. "You have said it every week since. And then there was the mug."' },
+    {
+      t: 'end',
+      title: 'Not guilty!',
+      text: 'Action items: Leave staff out of every launch number (Hunter). Name who flips the flag (Skyler). Return the kayak, with a receipt (Topher). Feed forty people (Marguerite, done).',
+    },
+  ],
+};

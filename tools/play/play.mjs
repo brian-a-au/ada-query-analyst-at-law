@@ -1,0 +1,378 @@
+// Browser smoke test: plays whole cases through the real game in headless Chromium and clicks the real buttons.
+//
+// It starts its own Vite dev server, hooks the engine and the View in the page to work out each right answer
+// (the same logic as tests/playthrough.test.ts), and then clicks the button a player would. On the way it gives
+// one wrong answer per case (and plays a New Game+ copy down to a game over and back), checks before each click
+// that the button is on screen, on top and at least 24px, takes a screenshot of each new kind of screen, and on
+// desktop runs axe (WCAG 2.1 A and AA) on each new kind of screen.
+//
+//   npm run play:browser                          one case per season and one New Game+ copy, desktop
+//   npm run play:browser -- --phone               the same at 390×844 with touch
+//   npm run play:browser -- four-pats butler-did-it+   just these cases (a "+" id is the New Game+ copy)
+//   npm run play:browser -- --all                 every main-game case
+//   npm run play:browser -- pipeline-almost+ --trace   also print every question, answer and line as it plays
+//
+// Writes play-report/<desktop|phone>/report.json and the screenshots next to it. Exits with 1 if any case
+// does not close, or has a page error, a layout problem or an axe violation.
+// Needs Chromium for Playwright once: npx playwright install chromium
+import { chromium } from 'playwright';
+import AxeBuilder from '@axe-core/playwright';
+import { createServer } from 'vite';
+import { writeFileSync, mkdirSync, rmSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, resolve } from 'node:path';
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+const args = process.argv.slice(2);
+const phone = args.includes('--phone');
+const all = args.includes('--all');
+const trace = args.includes('--trace');
+const mode = phone ? 'phone' : 'desktop';
+const out = resolve(ROOT, 'play-report', mode);
+// A backstop only: a case that stops moving is caught sooner, after four 45-second stalls.
+const MAX_MINUTES = 20;
+
+const server = await createServer({ root: ROOT, logLevel: 'error', server: { port: 4870 } });
+await server.listen();
+const url = server.resolvedUrls.local[0];
+const { CASES } = await server.ssrLoadModule('/src/data/cases/index.ts');
+const MAIN = CASES.map((c) => c.id);
+const FIRST = Object.values(Object.groupBy(CASES, (c) => c.season)).map((l) => l[0].id);
+
+let cases = args.filter((a) => !a.startsWith('--'));
+if (!cases.length) cases = all ? MAIN : [...FIRST, `${CASES.find((c) => c.season === 'B').id}+`];
+const unknown = cases.filter((c) => !MAIN.includes(c.replace(/\+$/, '')));
+if (unknown.length) {
+  console.error(`Unknown case id: ${unknown.join(', ')}. Ids: ${MAIN.join(' ')}`);
+  await server.close();
+  process.exit(2);
+}
+
+rmSync(out, { recursive: true, force: true });
+mkdirSync(out, { recursive: true });
+// The game's sound still plays through Web Audio, but to a fake output: a stuck sound device on the machine
+// stops Web Audio's clock, and every line of dialogue (which blips per character) then crawls.
+const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required', '--disable-audio-output'] });
+
+// ---------------------------------------------------------------- in-page hooks and answers
+async function hook(page) {
+  await page.evaluate(async (trace) => {
+    const { View } = await import('/src/ui/view.ts');
+    const { Game } = await import('/src/engine/game.ts');
+    const W = await import('/src/engine/walk.ts');
+    const w = window;
+    w.__seq = 0; w.__ask = null; w.__log = { intros: [], cred: [], asks: {}, gameOvers: 0, lines: 0 };
+    const play = Game.prototype.play;
+    Game.prototype.play = function (...a) { w.__game = this; w.__steps = null; w.__cross = null; return play.apply(this, a); };
+    const steps = () => {
+      if (w.__steps) return w.__steps;
+      const c = w.__game.c, out = [];
+      W.walkSteps([...c.steps, ...(c.rescue?.steps ?? [])], (s) => out.push(s));
+      return (w.__steps = out);
+    };
+    const withAdds = (l) => l.flatMap((s) => [s, ...(s.adds ? withAdds([s.adds]) : [])]);
+    const owned = () => [...w.__game.owned];
+    // Every View method that waits for the player: remember which one is open now.
+    const M = ['statement', 'choose', 'reconcile', 'chartCrime', 'join', 'testify', 'vote', 'accuse', 'investigate', 'caseClosed', 'preread', 'message', 'versus', 'credits', 'seasonGag', 'captchaGag'];
+    for (const m of M) {
+      const o = View.prototype[m];
+      View.prototype[m] = function (...args) {
+        const id = ++w.__seq;
+        w.__ask = { m, id, args };
+        w.__log.asks[m] = (w.__log.asks[m] ?? 0) + 1;
+        if (m === 'message' && args[4] === 'lose') w.__log.gameOvers++;
+        const p = o.apply(this, args);
+        Promise.resolve(p).finally(() => { if (w.__ask?.id === id) w.__ask = null; }).catch(() => {});
+        return p;
+      };
+    }
+    const banner = View.prototype.banner;
+    View.prototype.banner = function (kind, title, ...r) {
+      if (kind === 'Cross-Examination') { w.__cross = steps().find((x) => x.t === 'cross' && x.title === title) ?? null; w.__done = new Set(); w.__shown = new Map(); }
+      return banner.call(this, kind, title, ...r);
+    };
+    const say = View.prototype.say;
+    View.prototype.say = function (...a) {
+      w.__log.lines++;
+      if (trace) console.debug(`[line] ${a.find((x) => typeof x === 'string')?.slice(0, 90)}`);
+      return say.apply(this, a);
+    };
+    const intro = View.prototype.introduce;
+    if (intro) View.prototype.introduce = function (who, ...r) {
+      const before = document.querySelector('#stage > .intro-card');
+      const res = intro.call(this, who, ...r);
+      const after = document.querySelector('#stage > .intro-card');
+      if (after && after !== before) w.__log.intros.push(who.id);
+      return res;
+    };
+    const setCred = View.prototype.setCredibility;
+    View.prototype.setCredibility = function (n, ...r) { if (w.__log.cred.at(-1) !== n) w.__log.cred.push(n); return setCred.call(this, n, ...r); };
+
+    // The right answer for what is asked now. `wrong` gives a wrong one instead (for the Credibility checks).
+    w.__answer = (wrong) => {
+      const a = w.__ask; if (!a) return null;
+      w.__wrongUsed ??= new Set();
+      const wrongItem = (right) => { const e = owned().find((id) => id !== right && !w.__wrongUsed.has(id)); if (e) w.__wrongUsed.add(e); return e; };
+      switch (a.m) {
+        case 'statement': {
+          const [, text, index, total] = a.args;
+          const x = w.__cross, all = withAdds(x.statements);
+          const st = all.find((s) => s.text === text || s.drift?.includes(text));
+          if (!st) return { do: 'next', why: 'unknown statement' };
+          w.__shown.set(st, (w.__shown.get(st) ?? 0) + 1);
+          const once = (k) => (w.__done.has(`${index}:${k}`) ? false : (w.__done.add(`${index}:${k}`), true));
+          const target = all.find((s) => s.contradiction) ?? all.find((s) => s.define?.answers);
+          if ((st.adds || st.press.some((s) => s.t === 'gain' || s.t === 'update')) && once('press')) return { do: 'press' };
+          if (st.define && st.define.answers && once('define')) return { do: 'define' };
+          if (index < total - 1 && once('passed')) return { do: 'next' };
+          if (st !== target) return { do: 'next' };
+          if (target.drift && (w.__shown.get(st) ?? 0) < 2) return { do: 'next' };
+          const right = target.contradiction ?? { evidence: target.define.answers };
+          if (wrong && !x.practice) { const e = wrongItem(right.evidence); if (e) return { do: 'present', answer: { evidence: e }, wrong: true }; }
+          return { do: 'present', answer: right };
+        }
+        case 'choose': {
+          const prompt = a.args[1];
+          const answers = steps().flatMap((s) => (s.t === 'present' && s.prompt === prompt ? [s.answer] : s.t === 'locks' ? s.blocks.filter((b) => b.prompt === prompt).map((b) => b.answer) : []));
+          const right = answers.find((x) => owned().includes(x.evidence));
+          if (!right) return { do: 'stuck', why: `no held answer for "${prompt}"` };
+          if (wrong) { const e = wrongItem(right.evidence); if (e) return { do: 'present', answer: { evidence: e }, wrong: true }; }
+          return { do: 'present', answer: right };
+        }
+        case 'reconcile': { const r = steps().find((x) => x.t === 'reconcile' && x.prompt === a.args[0].prompt); return { do: 'reconcile', pair: r.answer }; }
+        case 'chartCrime': { const c = steps().find((x) => x.t === 'chartcrime' && x.prompt === a.args[0].prompt); return { do: 'part', part: [c.answer].flat()[0] }; }
+        case 'join': { const j = steps().find((x) => x.t === 'join' && x.prompt === a.args[0].prompt); return wrong ? { do: 'join', pair: [j.tables[0].head.find((h) => h !== j.answer[0]), j.answer[1]], wrong: true } : { do: 'join', pair: j.answer }; }
+        case 'testify': { const q = steps().flatMap((x) => (x.t === 'testify' ? x.questions : [])).find((x) => x.ask === a.args[0].prompt); return { do: 'answer', index: q.answers.findIndex((x) => x.ok) }; }
+        case 'vote': { const v = steps().find((x) => x.t === 'vote' && x.prompt === a.args[0].prompt && x.title === a.args[0].title); const n = W.pollCounts(v); return n.wrong.length ? { do: 'object', target: n.wrong[0] } : { do: 'stand' }; }
+        case 'accuse': { const x = steps().find((s) => s.t === 'accuse' && s.prompt === a.args[0].prompt); return { do: 'accuse', picks: x.answer }; }
+        case 'investigate': {
+          const s = a.args[0];
+          const pin = s.pins.find((p) => !p.done); if (pin) return { do: 'click', sel: `#invest .pin[data-id="${CSS.escape(pin.id)}"]` };
+          const talk = s.talks.find((t) => !t.done); if (talk) return { do: 'click', sel: `#invest .talk[data-id="${CSS.escape(talk.id)}"]` };
+          if (s.leave) return { do: 'click', sel: '#invest .leave' };
+          // Go to the room visited least, so the walk never bounces between two rooms.
+          w.__visits ??= {};
+          const mv = [...s.moves].sort((a, b) => (w.__visits[a.name] ?? 0) - (w.__visits[b.name] ?? 0))[0];
+          w.__visits[mv.name] = (w.__visits[mv.name] ?? 0) + 1;
+          return { do: 'click', sel: `#invest .move[data-id="${CSS.escape(mv.id)}"]` };
+        }
+        case 'caseClosed': return { do: 'click', sel: '#screen [data-go^="fix:"], #screen [data-go=ok]' };
+        case 'preread': return { do: 'click', sel: '#screen [data-go=skip]' };
+        case 'message': return { do: 'click', sel: '#screen [data-go=ok], #screen button.primary' };
+        case 'versus': return { do: 'click', sel: '#puzzle .go' };
+        default: return { do: 'generic' };
+      }
+    };
+  }, trace);
+}
+
+// ---------------------------------------------------------------- the player
+async function playCase(id) {
+  const plus = id.endsWith('+');
+  const file = id.replace('+', 'plus');
+  const errors = [], layout = [], axe = {}, timeline = [], recent = [];
+  const ctx = await browser.newContext(phone
+    ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }
+    : { viewport: { width: 1280, height: 800 } });
+  const page = await ctx.newPage();
+  page.setDefaultTimeout(15_000); // no single step may hang a run
+  page.on('pageerror', (e) => errors.push(`pageerror: ${e.message.slice(0, 160)}`));
+  page.on('console', (m) => { if (trace && m.type() === 'debug') console.log(`  ${m.text()}`); if (m.type() === 'error' && !/favicon|Failed to load resource/.test(m.text())) errors.push(`console: ${m.text().slice(0, 160)}`); });
+
+  // A save where this case is open: Case 1 from scratch (with its tutorial), any other case with the rest closed,
+  // and a New Game+ copy with the whole main game and the New Game+ opening done. The season pop-ups are skipped.
+  const completed = plus ? [...MAIN, 'intro+'] : id === MAIN[0] ? [] : MAIN.filter((i) => i !== id);
+  const save = { version: 1, completed, checkpoint: null, settings: { textSpeed: 'instant', sound: 0 }, gags: ['AI', 'B', 'X', 'allhands'] };
+  await page.addInitScript((s) => {
+    if (sessionStorage.getItem('seeded')) return;
+    localStorage.clear();
+    localStorage.setItem('objection-handling.save.v1', JSON.stringify(s));
+    sessionStorage.setItem('seeded', '1');
+  }, save);
+  await page.goto(url);
+  await page.waitForSelector('#screen [data-go]');
+  await hook(page);
+
+  // A screenshot (and on desktop an axe scan) of the first screen of each kind.
+  const seenKinds = new Set();
+  const snap = async (kind) => {
+    if (seenKinds.has(kind)) return;
+    seenKinds.add(kind);
+    await page.waitForTimeout(250);
+    await page.screenshot({ path: `${out}/${file}-${kind}.png` });
+    if (phone) return;
+    const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
+      .catch((e) => ({ violations: [{ id: 'axe-error', impact: 'n/a', help: String(e).slice(0, 100), nodes: [] }] }));
+    for (const v of r.violations) {
+      const k = `${v.id} (${v.impact})`;
+      axe[k] ??= { help: v.help, where: new Set(), targets: new Set() };
+      axe[k].where.add(kind);
+      for (const n of v.nodes.slice(0, 3)) axe[k].targets.add(n.target.join(' '));
+    }
+  };
+  // Click one element, after checking it is on screen, on top and big enough to tap.
+  // The click itself is forced, since some buttons pulse and never count as "stable".
+  const click = async (sel, why) => {
+    const loc = page.locator(sel).first();
+    await loc.waitFor({ state: 'attached', timeout: 5000 });
+    // Scrolling waits for the element to hold still, and some buttons pulse forever: never wait long for it.
+    await loc.scrollIntoViewIfNeeded({ timeout: 1000 }).catch(() => {});
+    const bad = await loc.evaluate((e) => {
+      const r = e.getBoundingClientRect();
+      if (!r.width || !r.height) return 'zero size';
+      const vw = innerWidth, vh = innerHeight;
+      if (r.right < 1 || r.bottom < 1 || r.left > vw - 1 || r.top > vh - 1) return `off screen (${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}x${Math.round(r.height)})`;
+      const cx = Math.min(Math.max(r.left + r.width / 2, 0), vw - 1), cy = Math.min(Math.max(r.top + r.height / 2, 0), vh - 1);
+      const top = document.elementFromPoint(cx, cy);
+      if (top && top !== e && !e.contains(top)) return `covered by ${top.tagName.toLowerCase()}${top.id ? '#' + top.id : ''}.${[...top.classList].join('.')}`;
+      if (r.width < 24 || r.height < 24) return `small tap target ${Math.round(r.width)}x${Math.round(r.height)}`;
+      return null;
+    });
+    if (bad) layout.push(`${why}: ${sel} → ${bad}`);
+    try { await loc.click({ force: true, timeout: 5000 }); }
+    catch (e) {
+      await page.screenshot({ path: `${out}/${file}-crash.png` });
+      const ask = await page.evaluate(() => window.__ask?.m);
+      throw new Error(`click ${sel} (${why}; ask ${ask}; check: ${bad}): ${String(e).split('\n')[0].slice(0, 120)}`);
+    }
+  };
+  const present = async (answer, why) => {
+    await click('#cross-controls [data-act=present]', why);
+    await page.waitForSelector('#modal.presenting:not([hidden])', { timeout: 5000 });
+    await snap('drive');
+    await click(`#modal li[data-id="${answer.evidence}"] button`, why);
+    for (const [ctl, opt] of Object.entries(answer.view ?? {})) {
+      const b = `#modal .recut button[data-ctl="${ctl}"][data-opt="${opt}"]`;
+      if ((await page.getAttribute(b, 'aria-checked')) !== 'true') await click(b, `${why} (cut)`);
+    }
+    await click('#modal .present-btn', why);
+  };
+
+  // Open the case.
+  await click(plus ? '#screen [data-go=plus]' : '#screen [data-go=select]', 'title');
+  await page.waitForTimeout(300);
+  await snap(plus ? 'plus-select' : 'case-select');
+  await click(`#screen [data-go="${id}"]`, 'case select');
+
+  // One wrong answer in a main-game case; in a New Game+ copy, wrong answers until the first game over.
+  let wrongLeft = plus ? 0 : 1, overLeft = plus ? 1 : 0, lastAsk = 0, idle = 0;
+  const t0 = Date.now();
+  let result = 'timeout';
+  let lastLines = -1, lastMove = Date.now();
+  const stalls = [];
+  while (Date.now() - t0 < MAX_MINUTES * 60_000) {
+    const st = await page.evaluate(() => ({
+      ask: window.__ask ? { m: window.__ask.m, id: window.__ask.id } : null,
+      done: JSON.parse(localStorage.getItem('objection-handling.save.v1') || '{}').completed ?? [],
+      // After a verdict the game returns to the case list, or to the title after the last main case.
+      title: !!document.querySelector('#screen:not([hidden]) :is(.title-screen, .select-screen)'),
+      drive: !document.querySelector('#modal').hidden,
+      card: !!document.querySelector('#app > .season-card'),
+      cred: window.__game?.credibility,
+    }));
+    if (st.title && st.done.includes(id)) { result = 'closed'; break; }
+    // Nothing new for 45 seconds: note it with a screenshot; give up after four.
+    const lines = await page.evaluate(() => window.__log.lines + window.__seq);
+    if (lines !== lastLines) { lastLines = lines; lastMove = Date.now(); }
+    else if (Date.now() - lastMove > 45_000) {
+      stalls.push(await page.evaluate(() => document.querySelector('#text')?.textContent?.slice(0, 80)));
+      await page.screenshot({ path: `${out}/${file}-stall${stalls.length}.png` });
+      lastMove = Date.now();
+      if (stalls.length > 3) { result = 'stalled'; break; }
+    }
+    if (st.ask && st.ask.id !== lastAsk) {
+      lastAsk = st.ask.id; idle = 0;
+      const m = st.ask.m;
+      await page.waitForTimeout(120);
+      await snap(m === 'statement' ? 'cross' : m);
+      if (overLeft && (await page.evaluate(() => window.__log.gameOvers)) > 0) overLeft = 0;
+      const wantWrong = (overLeft > 0 || wrongLeft > 0) && ['statement', 'choose', 'join'].includes(m);
+      const ans = await page.evaluate((w) => window.__answer(w), wantWrong);
+      const said = `[ask ${st.ask.id}] ${m} → ${JSON.stringify(ans)}`;
+      recent.push(said); if (recent.length > 30) recent.shift();
+      if (trace) console.log(`  ${said}`);
+      if (ans.wrong) {
+        timeline.push(`wrong ${m} at Credibility ${st.cred}`);
+        if (!overLeft) wrongLeft--;
+      }
+      switch (ans.do) {
+        case 'press': await click('#cross-controls [data-act=press]', m); break;
+        case 'define': await click('#text .define-word, .define-word', m); break;
+        case 'next': await click('#cross-controls [data-act=next]', m); break;
+        case 'present': await present(ans.answer, m); break;
+        case 'reconcile':
+          await click(`#puzzle .num[data-side="0"][data-v="${ans.pair[0]}"]`, m);
+          await click(`#puzzle .num[data-side="1"][data-v="${ans.pair[1]}"]`, m);
+          await click('#puzzle .go', m); break;
+        case 'part': await click(`#puzzle .part[data-part="${ans.part}"]`, m); await click('#puzzle .go', m); break;
+        case 'join':
+          await click(`#puzzle .col[data-side="0"][data-col="${ans.pair[0]}"]`, m);
+          await click(`#puzzle .col[data-side="1"][data-col="${ans.pair[1]}"]`, m);
+          await page.waitForTimeout(150); await snap('join-result');
+          await click('#puzzle .go', m); break;
+        case 'answer': await click(`#puzzle .ans[data-i="${ans.index}"]`, m); await click('#puzzle .go', m); break;
+        case 'stand': await click('#puzzle .stand', m); break;
+        case 'object': await click(`#puzzle .cnt[data-target="${ans.target}"]`, m); await click('#puzzle .go', m); break;
+        case 'accuse':
+          for (const [i, v] of ans.picks.entries()) await click(`#puzzle .ccard[data-slot="${i}"][data-v="${v}"]`, m);
+          await click('#puzzle .go', m); break;
+        case 'click': await click(ans.sel, m); break;
+        case 'stuck': result = `stuck: ${ans.why}`; break;
+        default: await page.keyboard.press('Enter');
+      }
+      if (result.startsWith('stuck')) break;
+      if (ans.wrong) {
+        await page.waitForTimeout(400);
+        const after = await page.evaluate(() => window.__game?.credibility);
+        timeline.push(`  → Credibility now ${after}`);
+        if (overLeft && after !== undefined && after <= 0) overLeft = 0;
+      }
+      continue;
+    }
+    if (st.ask) {
+      // An ask already answered is still open (animations): try it again after a while.
+      if (++idle > 40) { idle = 0; lastAsk = 0; }
+      await page.waitForTimeout(50);
+      continue;
+    }
+    if (st.card) { await page.locator('#app > .season-card').click({ force: true }).catch(() => {}); await page.waitForTimeout(100); continue; }
+    if (st.drive) { await page.keyboard.press('Escape'); continue; }
+    // A line of dialogue, or anything else waiting: click the text box, else the screen's button.
+    if (await page.locator('#box:not([hidden])').count()) {
+      await page.locator('#box').click({ force: true, timeout: 2000 }).catch(() => {});
+    } else {
+      const b = page.locator('#screen:not([hidden]) button.primary, #puzzle .go, #screen:not([hidden]) [data-go=ok]');
+      if (await b.count()) await b.first().click({ timeout: 2000 }).catch(() => {});
+      else await page.waitForTimeout(80);
+    }
+  }
+  if (result === 'closed') await snap('after-verdict');
+  const log = await page.evaluate(() => window.__log);
+  await page.screenshot({ path: `${out}/${file}-end.png` });
+  await ctx.close();
+  return {
+    result, seconds: Math.round((Date.now() - t0) / 1000),
+    errors: [...new Set(errors)], layout: [...new Set(layout)],
+    axe: Object.fromEntries(Object.entries(axe).map(([k, v]) => [k, { help: v.help, where: [...v.where], targets: [...v.targets].slice(0, 4) }])),
+    timeline, stalls, recent: result === 'closed' ? undefined : recent, credibility: log.cred, gameOvers: log.gameOvers, intros: log.intros, lines: log.lines, asks: log.asks,
+  };
+}
+
+// ---------------------------------------------------------------- run
+const report = {};
+let failed = 0;
+console.log(`${mode}, ${cases.length} case${cases.length === 1 ? '' : 's'}: ${cases.join(' ')}`);
+for (const c of cases) {
+  const r = await playCase(c).catch((e) => ({ result: `crash: ${String(e).split('\n')[0].slice(0, 200)}`, errors: [], layout: [], axe: {} }));
+  report[c] = r;
+  const axeN = Object.keys(r.axe).length;
+  const ok = r.result === 'closed' && !r.errors.length && !r.layout.length && !axeN;
+  if (!ok) failed++;
+  console.log(`${ok ? 'ok  ' : 'FAIL'} ${c}: ${r.result}${r.seconds !== undefined ? ` in ${r.seconds}s` : ''}, ${r.errors.length} errors, ${r.layout.length} layout, ${axeN} axe${r.gameOvers ? `, ${r.gameOvers} game over` : ''}`);
+  for (const x of [...r.errors, ...r.layout, ...Object.entries(r.axe).map(([k, v]) => `${k}: ${v.help} (${v.targets.join(', ')})`)]) console.log(`       ${x}`);
+  writeFileSync(`${out}/report.json`, JSON.stringify(report, null, 1));
+}
+await browser.close();
+await server.close();
+console.log(`${failed ? `${failed} of ${cases.length} failed` : 'All passed'}. Report and screenshots: ${out}`);
+process.exit(failed ? 1 : 0);

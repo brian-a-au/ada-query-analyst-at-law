@@ -1,0 +1,33 @@
+# Checks types, the unit tests and case validator, and a production build.
+#
+# Manual only for now: the account's Actions budget stops jobs on this private repository,
+# so a run on every push would only fail without starting. Run `npm run typecheck && npm test`
+# locally instead, or start this from the Actions tab. To check every push and pull request
+# once Actions minutes are available, add under `on:`
+#   push:
+#   pull_request:
+name: CI
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build

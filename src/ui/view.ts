@@ -1,0 +1,3114 @@
+import type { Case, Character, ChartView, Evidence, JoinTable, Pose, Presented, Slide, Spot, UpcomingCase } from '../engine/types';
+import { answerKey, joinRows, shoutKey, shoutsOf, walkSteps } from '../engine/walk';
+import type { Store, TextSpeed } from '../engine/save';
+import { portraitSVG } from './portraits';
+import { backgroundSVG, deskSVG, EMPTY, MIRRORED, ROOM_DESK, ROOM_MOOD, ROOM_SEATS, ROOM_WHOLE } from './scenes';
+import { chartSVG, defaultView, tableHTML } from './chart';
+import { slideParts, slideSVG } from './slide';
+import { blip, cuesInText, play, playVoice, preloadVoices, setAmbience, setHeartbeat, setMusic, setMusicEnabled, setVolume, unlockAudio, type Cue, type Voice } from './audio';
+import { backgroundArt, deskArt, exactPose, propArt, spriteArt, titleArt } from './art';
+import { RATINGS, type DictEntry } from '../data/dictionary';
+import { BIOS } from '../data/bios';
+import { TITLE_QUIPS } from '../data/titles';
+import type { OrgTeam } from '../data/org';
+import type { DeckSlide } from '../data/allhands';
+import { DISCLAIMERS } from '../data/disclaimers';
+
+export type CrossAction =
+  | { kind: 'next' }
+  | { kind: 'prev' }
+  | { kind: 'goto'; index: number }
+  | { kind: 'press' }
+  | { kind: 'watch' }
+  | { kind: 'define' }
+  | { kind: 'hint' }
+  | ({ kind: 'present' } & Presented);
+
+export type ChooseAction = { kind: 'hint' } | ({ kind: 'present' } & Presented);
+
+export interface CaseCard {
+  id: string;
+  number: number;
+  label: string;
+  season: string;
+  title: string;
+  tagline: string;
+  status: 'new' | 'done' | 'locked';
+  /** Best Credibility the case was closed with, 0 if never. */
+  best: number;
+  /** Extras found and available (tells, extra objections), if the case has any. */
+  extras?: [number, number];
+  /** The action item the player shipped at this verdict. */
+  fix?: string;
+  /** The real culprit, for the sticky note on a closed case's file. */
+  culprit?: string;
+  /** A saved game is waiting in this case. */
+  progress?: boolean;
+}
+
+const TAGLINES = [
+  'The numbers are innocent. The definitions are guilty.',
+  'No further questions. Several further queries.',
+  'The defense rests. The dashboard refreshes.',
+  'Hold it! Define "active user".',
+  'Blame is a lagging indicator.',
+  'Justice is blind. So is the dashboard.',
+  'Trust, but SELECT.',
+  'Correlation is not causation. It is, however, a slide.',
+  'SELECT blame FROM meeting WHERE evidence IS NULL;',
+  'Per my last query.',
+];
+
+/** Thrown through the engine when the player returns to the title screen. Progress is already saved. */
+export class Quit extends Error {}
+
+function el<T extends HTMLElement = HTMLElement>(sel: string): T {
+  const e = document.querySelector<T>(sel);
+  if (!e) throw new Error(`Missing element ${sel}`);
+  return e;
+}
+
+/** How each character's text sounds: a pitch and a wave, so you can tell who is talking with your eyes shut. */
+const VOICES: Record<string, Voice> = {
+  ada: { pitch: 310, wave: 'triangle' },
+  skyler: { pitch: 215, wave: 'square' },
+  skyler14: { pitch: 240, wave: 'square' },
+  brad: { pitch: 175, wave: 'square' },
+  brad_coat: { pitch: 175, wave: 'square' },
+  brad_navy: { pitch: 175, wave: 'square' },
+  elliot: { pitch: 195, wave: 'triangle' },
+  mika: { pitch: 330, wave: 'square' },
+  remi: { pitch: 225, wave: 'triangle' },
+  hunter: { pitch: 160, wave: 'triangle' },
+  hunter14: { pitch: 185, wave: 'triangle' },
+  topher: { pitch: 230, wave: 'sawtooth' },
+  marge: { pitch: 270, wave: 'triangle' },
+};
+const NARRATOR: Voice = { pitch: 130, wave: 'triangle' };
+function voiceOf(c: Character | null): Voice {
+  if (!c) return NARRATOR;
+  if (c.look.kind === 'duck') return { pitch: 0, wave: 'sine', kind: 'duck' };
+  if ((c.art ?? c.id) === 'caller') return { pitch: 300, wave: 'sawtooth', kind: 'phone' };
+  if (c.look.kind === 'robot') return { pitch: 520, wave: 'square', kind: 'robot' };
+  // A costume sounds like the person wearing it.
+  const known = VOICES[c.id] ?? (c.fallbackArt ? VOICES[c.fallbackArt] : undefined);
+  if (known) return known;
+  // Everyone else gets a pitch from their name: stable, and different from their neighbours.
+  let h = 0;
+  for (const ch of c.id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return { pitch: [165, 185, 205, 225, 250, 275, 300, 330][h % 8]!, wave: h % 3 === 0 ? 'triangle' : 'square' };
+}
+
+/** Hunch's root causes for a crash, one per "Regenerate response". None of them is the bug. */
+const CRASH_CAUSES = [
+  'Your Wi-Fi. Confidence: 94%.',
+  'Mercury is in retrograde. Confidence: 97%.',
+  'A leap second. Confidence: 98%.',
+  'The duck. (The duck said nothing.) Confidence: 99%.',
+  'Not me. Confidence: 100%.',
+];
+
+/**
+ * A box that scrolls (a wide table, a long list). Sideways, it fades at the edge that has more, so a player on a
+ * phone knows to swipe. While anything overflows, either way, it takes focus (a named region), so the arrow keys
+ * can scroll it. Both follow the scroll and the box's size, and go away when everything fits.
+ */
+function edgeHint(box: HTMLElement, label?: string) {
+  if (!box.hasAttribute('aria-label') && label) {
+    box.setAttribute('role', 'region');
+    box.setAttribute('aria-label', label);
+  }
+  const sync = () => {
+    const more = box.scrollWidth - box.clientWidth;
+    box.classList.toggle('more-right', more > 2 && box.scrollLeft < more - 2);
+    box.classList.toggle('more-left', more > 2 && box.scrollLeft > 2);
+    if (more > 2 || box.scrollHeight - box.clientHeight > 2) box.tabIndex = 0;
+    else box.removeAttribute('tabindex');
+  };
+  box.addEventListener('scroll', sync, { passive: true });
+  new ResizeObserver(sync).observe(box);
+  requestAnimationFrame(sync);
+}
+
+/** A character's sprite for a pose: their own art, or the art they fall back to (a costume not generated yet). */
+const artFor = (c: Character, pose: Pose) => spriteArt(c.art ?? c.id, pose) ?? (c.fallbackArt ? spriteArt(c.fallbackArt, pose) : undefined);
+
+const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+/** Where the typewriter cuts the text next: one character on (two after a space), never inside an emoji's surrogate pair. */
+const nextCut = (text: string, i: number) => {
+  const j = i + (text[i] === ' ' ? 2 : 1);
+  return j < text.length && /[\uDC00-\uDFFF]/.test(text[j]!) ? j + 1 : j;
+};
+
+const SPEED_MS: Record<TextSpeed, number> = { slow: 40, normal: 24, fast: 10, instant: 0 };
+/** Left-to-right order of camera positions, used to pick the pan direction. */
+const ROOM_ORDER: Spot[] = ['defense', 'cocounsel', 'witness', 'judge', 'prosecution'];
+
+/** A spiky speech bubble, like a comic shout. Deterministic so it never jitters. */
+function bubblePath(): string {
+  const pts: string[] = [];
+  const n = 22;
+  for (let i = 0; i < n * 2; i++) {
+    const a = (i / (n * 2)) * Math.PI * 2;
+    const spike = i % 2 === 0;
+    const wob = 1 + 0.12 * Math.sin(i * 2.3);
+    const rx = (spike ? 215 : 160) * wob, ry = (spike ? 106 : 74) * wob;
+    pts.push(`${(Math.cos(a) * rx).toFixed(1)},${(Math.sin(a) * ry).toFixed(1)}`);
+  }
+  return `M${pts.join(' L')} Z`;
+}
+
+interface LogLine {
+  name: string;
+  text: string;
+  cls: string;
+}
+
+/**
+ * Everything the player sees. The engine calls these methods and awaits them;
+ * each one resolves when the player has read, clicked or chosen.
+ */
+/** How far below the top of the stage a whole room picture starts on a narrow screen, clear of the HUD. Matches #scene.whole in the CSS. */
+const WHOLE_TOP = 64;
+
+/** A short, stable name for one line of dialogue (who says it, and what), for remembering what has been read. */
+function lineKey(who: string, text: string): string {
+  let h = 0x811c9dc5;
+  const str = `${who}\u0001${text}`;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return (h >>> 0).toString(36);
+}
+
+export class View {
+  private scene = el('#scene');
+  private bg = el('#bg');
+  private portrait = el('#portrait');
+  private desk = el('#desk');
+  private slackEl = el('#slack');
+  private speedlines = el('#speedlines');
+  private flash = el('#flash');
+  private bannerEl = el('#banner');
+  private gallery = el('#gallery');
+  private cred = el('#cred');
+  private goal = el('#goal');
+  private toast = el('#toast');
+  private shoutEl = el('#shout');
+  private box = el('#box');
+  private nameplate = el('#nameplate');
+  private text = el('#text');
+  private controls = el('#cross-controls');
+  private dots = el('#cross-controls .dots');
+  private modal = el('#modal');
+  private list = el('#modal .list');
+  /** Everyone who has appeared so far in this case, for the People tab. */
+  private met = new Map<string, Character>();
+  private driveTab: 'evidence' | 'people' = 'evidence';
+  private tabs = document.createElement('div');
+  private detail = el('#modal .detail');
+  private hint = el('#modal .hint');
+  private presentBtn = el<HTMLButtonElement>('#modal .present-btn');
+  private sheet = el('#sheet');
+  private screen = el('#screen');
+  private driveBtn = el<HTMLButtonElement>('#drive-btn');
+
+  private spot: Spot | null = null;
+  /** The room set the trial is held in, and the one the picture on screen was drawn for. */
+  private room: string | null = null;
+  private roomShown: string | null = null;
+  private shown: { id: string; pose: Pose; spot: Spot } | null = null;
+  private advanceHandler: (() => void) | null = null;
+  private finishTyping: (() => void) | null = null;
+  /** Set while the player must act (cross-examination or a "show me" prompt). */
+  private actionHandler: ((a: CrossAction) => void) | null = null;
+  private presentHandler: ((p: Presented) => void) | null = null;
+  /** What the player is presenting against, shown in the Evidence Drive. */
+  private challenge = '';
+  private evidence: Evidence[] = [];
+  private views = new Map<string, ChartView>();
+  private seen = new Set<string>();
+  private selected: string | null = null;
+  /** Answers already tried at the question being answered now (see answerKey). */
+  private triedHere = new Set<string>();
+  /** Skip mode: lines already read go by on their own, until an unread line comes up. */
+  private skipping = false;
+  private log: LogLine[] = [];
+  private inGame = false;
+  private titleVisits = 0;
+  /** Rejects whatever the engine is currently waiting on, so a quit unwinds cleanly. */
+  private rejectCurrent: ((e: Error) => void) | null = null;
+  /** Whose text is on screen during testimony or a question, for the sound of it. */
+  private speaking: Character | null = null;
+  private quitRequested = false;
+  /** True while the player is using the keyboard (the last input was a key, not a pointer). */
+  private keys = false;
+  /** Pauses in progress (see `wait`). Quitting cuts them short. */
+  private waits = new Set<() => void>();
+
+  constructor(private store: Store) {
+    el('#shout .bubble path').setAttribute('d', bubblePath());
+    this.applySettings();
+    // Any input counts as not stalling.
+    for (const t of ['pointerdown', 'keydown'] as const) window.addEventListener(t, () => this.idle && this.armIdle(), { capture: true });
+    // Which the player used last: the keyboard (not a modifier on its own) or a pointer.
+    window.addEventListener('keydown', (e) => { if (!['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) this.keys = true; }, { capture: true });
+    window.addEventListener('pointerdown', () => { this.keys = false; }, { capture: true });
+    // Sound can only start after a click or a key press, so the first one switches it on.
+    window.addEventListener('pointerdown', unlockAudio, { capture: true });
+    window.addEventListener('keydown', unlockAudio, { capture: true });
+    // Ordinary buttons click. Puzzle, investigation and testimony buttons have sounds of their own.
+    document.addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest('button');
+      if (b && !b.disabled && !b.closest('#puzzle, #invest, #cross-controls, #advance')) play(b.classList.contains('close') ? 'cancel' : 'select');
+    });
+
+    this.box.addEventListener('click', (e) => {
+      if ((e.target as HTMLElement).closest('#cross-controls')) return;
+      this.advanceHandler?.();
+    });
+    this.stageClick();
+    this.controls.addEventListener('click', (e) => {
+      // Don't let the click reach the text box: the dots are redrawn during this click,
+      // so the box could no longer tell the click came from the controls and would advance.
+      e.stopPropagation();
+      const b = (e.target as HTMLElement).closest('button');
+      if (!b) return;
+      if (b.dataset.goto !== undefined) this.actionHandler?.({ kind: 'goto', index: Number(b.dataset.goto) });
+      else if (b.dataset.act) this.act(b.dataset.act);
+    });
+    this.driveBtn.addEventListener('click', () => this.openDrive());
+    el('#log-btn').addEventListener('click', () => this.openLog());
+    el('#skip-btn').addEventListener('click', () => this.toggleSkip());
+    el('#settings-btn').addEventListener('click', () => this.openSettings());
+    el('#modal .close').addEventListener('click', () => this.closeDrive());
+    el('#sheet .close').addEventListener('click', () => this.closeSheet());
+    this.modal.addEventListener('click', (e) => e.target === this.modal && this.closeDrive());
+    this.sheet.addEventListener('click', (e) => e.target === this.sheet && this.closeSheet());
+    this.presentBtn.addEventListener('click', () => {
+      if (!this.selected || !this.presentHandler) return;
+      const h = this.presentHandler;
+      const p: Presented = { evidence: this.selected, view: this.views.get(this.selected) };
+      this.presentHandler = null;
+      this.closeDrive();
+      h(p);
+    });
+    window.addEventListener('keydown', (e) => this.onKey(e));
+    this.addBattery();
+    this.tabs.className = 'drive-tabs';
+    this.tabs.innerHTML = '<button type="button" data-tab="evidence">Evidence</button><button type="button" data-tab="people">People</button>';
+    el('#modal .body').before(this.tabs);
+    this.tabs.addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest('button');
+      if (!b) return;
+      this.driveTab = b.dataset.tab === 'people' ? 'people' : 'evidence';
+      this.openDrive();
+    });
+  }
+
+  /** Clicking the picture also advances text, like the text box. */
+  private stageClick() {
+    // The stage never scrolls. Browsers without overflow: clip can still scroll it to reveal a focused button, so put it back.
+    el('#stage').addEventListener('scroll', () => {
+      const st = el('#stage');
+      if (st.scrollTop || st.scrollLeft) st.scrollTo(0, 0);
+    });
+    el('#stage').addEventListener('click', (e) => {
+      if ((e.target as HTMLElement).closest('button, #hud')) return;
+      if (!this.actionHandler) this.advanceHandler?.();
+    });
+  }
+
+  /** Running gag: the laptop is always at 4%. Poking it does not help. */
+  private addBattery() {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'battery';
+    b.innerHTML = '<span class="cell" aria-hidden="true"><i></i></span><span class="pct">4%</span>';
+    b.dataset.level = '5';
+    b.setAttribute('aria-label', 'Laptop battery: 4%');
+    const calm = ['Still 4%.', 'It has been 4% since Q2.', 'The charger is in the other conference room.', 'Low power mode is already on. It is always on.'];
+    const drained = ['It was 4% before you presented that.', 'Every wrong answer costs it one percent. The laptop is very invested in this case.', 'The charger is still in the other conference room.', 'It only recharges when the case restarts. Try not to find out.'];
+    let n = 0;
+    b.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const lines = this.rescued ? ["Hunch's charge. It said it had plenty.", 'It has never been this high. It feels wrong.', 'Hunch is at 4% now. It says that is a lot.'] : b.dataset.level === '5' ? calm : drained;
+      this.showToast(lines[n++ % lines.length]!);
+    });
+    el('#hud .cred-wrap').appendChild(b);
+    this.battery = b;
+  }
+
+  /**
+   * The laptop is at 4% when Credibility is full, and every mistake costs it a percent:
+   * green, yellow, orange, red, then red and blinking on the last one.
+   */
+  private drainBattery(n: number, max: number) {
+    const b = this.battery;
+    if (!b) return;
+    this.lastCred = [n, max];
+    const level = Math.max(0, Math.min(5, Math.round((n / max) * 5)));
+    // After Hunch's gift the laptop has real charge, for once.
+    const pct = this.rescued ? `${52 + level * 3}%` : ['0%', '<1%', '1%', '2%', '3%', '4%'][level]!;
+    const fell = Number(b.dataset.level) > level;
+    b.dataset.level = String(level);
+    b.querySelector('.pct')!.textContent = pct;
+    b.setAttribute('aria-label', `Laptop battery: ${pct === '<1%' ? 'under 1%' : pct}`);
+    if (fell) {
+      b.classList.remove('drain');
+      void b.offsetWidth; // restart the flash
+      b.classList.add('drain');
+    }
+  }
+
+  private applySettings() {
+    document.body.classList.toggle('no-shake', !this.store.settings.shake);
+    setMusicEnabled(this.store.settings.music ?? true);
+    document.documentElement.dataset.text = this.store.settings.textSize ?? 'normal';
+    setVolume(this.store.settings.sound ?? 1);
+  }
+
+  /** A short buzz on phones that have one: objections, lost Credibility, a game over. Off with screen shake, and with reduced motion. */
+  private buzz(pattern: number | number[]) {
+    if (!this.store.settings.shake || !('vibrate' in navigator) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    try {
+      navigator.vibrate(pattern);
+    } catch {
+      // Some browsers refuse without a recent tap. Nothing to do.
+    }
+  }
+
+  // ================================================================ camera
+
+  /** Cut the camera to a position. Pans when moving across the room. */
+  /** Holds the trial in another room (a set from `ROOM_WHOLE`), or back in the conference room with null. Takes effect at the next camera move. */
+  setRoom(set: string | null) {
+    this.room = set;
+  }
+
+  /** While the player is looking around a room there is no desk in front of it: the pins are on the room itself. */
+  setLooking(on: boolean) {
+    this.scene.classList.toggle('looking', on);
+  }
+
+  /** The background and desk a seat gets from the current room set, if it has any. */
+  private roomArt(base: Spot): [string | null, string | null] {
+    if (!this.room) return [null, null];
+    const whole = ROOM_WHOLE[this.room];
+    // A set can have its own wide shot, `<set>_overview`; otherwise its one picture of the whole room.
+    if (base === 'overview') return [backgroundArt(`${this.room}_overview`) ?? (whole ? backgroundArt(whole) : null), null];
+    if (!ROOM_SEATS.includes(base)) return [null, null];
+    // One desk serves every seat in the room: `<set>_desk`, or the desk that goes with the whole-room picture.
+    return [backgroundArt(`${this.room}_${base}`) ?? (whole ? backgroundArt(whole) : null), deskArt(`${this.room}_${base}`) ?? deskArt(`${ROOM_DESK[this.room] ?? this.room}_desk`) ?? (whole ? deskArt(whole) : null)];
+  }
+
+  /** The room's tone: by the room set, or by the place for the rooms you only visit while looking around. */
+  private ambienceFor(spot: Spot): string | null {
+    if (spot === 'slack' || spot === 'zoom' || spot === 'analyst') return null;
+    if (spot === 'dock' || spot === 'farmcall') return 'wind';
+    if (spot === 'lodge' || spot === 'lodgekitchen' || spot === 'manorkitchen') return 'fire';
+    if (spot === 'library' || spot === 'finance') return 'clock';
+    if (spot === 'manor') return 'fire';
+    const room = this.room ?? '';
+    if (room === 'dataroom') return 'clock';
+    if (room === 'lodge' || room === 'manor') return 'fire';
+    if (room === 'party') return 'party';
+    return 'hum';
+  }
+
+  /** The case's light, set at the start of each case (`Case.mood`). */
+  private caseMood: string | null = null;
+
+  setMood(mood: string | null) {
+    this.caseMood = mood;
+  }
+
+  /** The light on a background: a room set's own (Halloween, snow, candles), else the case's, never on screens or calls. */
+  private moodFor(spot: Spot): string | null {
+    if (spot === 'slack' || spot === 'zoom' || spot === 'farmcall' || spot === 'analyst') return null;
+    if (spot === 'finance') return 'night';
+    if (spot === 'dock') return 'snow';
+    return (this.room && ROOM_MOOD[this.room]) || this.caseMood;
+  }
+
+  /** The season's loop, for cross-examinations. Null stops it. */
+  setMusic(season: string | null) {
+    setMusic(this.inGame ? season : null);
+  }
+
+  setSpot(spot: Spot) {
+    if (this.inGame) setAmbience(this.ambienceFor(spot));
+    if (spot === this.spot && this.room === this.roomShown) return;
+    const prev = this.spot;
+    this.spot = spot;
+    this.roomShown = this.room;
+    this.slackEl.hidden = spot !== 'slack';
+    // A new visit to Slack starts with an empty channel.
+    if (prev === 'slack') el('#slack .msgs').innerHTML = '';
+    const base: Spot = spot === 'cocounsel' ? 'defense' : spot;
+    const [setBg, setDesk] = this.roomArt(base);
+    const bgUrl = setBg ?? backgroundArt(spot) ?? backgroundArt(base);
+    this.bg.innerHTML = bgUrl ? `<img class="bg-art" src="${bgUrl}" alt="">` : backgroundSVG(spot);
+    const mood = this.moodFor(spot);
+    if (mood) this.bg.insertAdjacentHTML('beforeend', `<div class="mood ${mood}" aria-hidden="true">${mood === 'snow' ? '<i></i><i></i>' : ''}</div>`);
+    const deskUrl = setDesk ?? deskArt(spot) ?? deskArt(base);
+    this.desk.innerHTML = deskUrl ? `<img class="desk-art" src="${deskUrl}" alt="">` : deskSVG(spot);
+    this.desk.classList.toggle('art', !!deskUrl);
+    if (EMPTY.includes(spot)) {
+      this.portrait.innerHTML = '';
+      this.shown = null;
+    }
+    this.scene.classList.remove('pan-l', 'pan-r', 'fade');
+    void this.scene.offsetWidth;
+    const a = prev ? ROOM_ORDER.indexOf(prev) : -1, b = ROOM_ORDER.indexOf(spot);
+    this.scene.classList.add(a < 0 || b < 0 ? 'fade' : b > a ? 'pan-r' : 'pan-l');
+  }
+
+  get currentSpot(): Spot {
+    return this.spot ?? 'overview';
+  }
+
+  /** Put a character on screen at a spot in a pose. */
+  show(who: Character, pose: Pose, spot: Spot) {
+    this.met.set(who.id, who);
+    this.setSpot(spot);
+    // Empty-room shots show no one, except while the player is looking around: then whoever speaks is there.
+    if (EMPTY.includes(spot) && !this.scene.classList.contains('looking')) return;
+    if (this.shown && this.shown.id === who.id && this.shown.pose === pose && this.shown.spot === spot) return;
+    const same = this.shown?.id === who.id && this.shown.spot === spot;
+    this.shown = { id: who.id, pose, spot };
+    const art = artFor(who, pose);
+    this.portrait.innerHTML = art
+      ? `<img class="sprite still" src="${art.still}" alt="">` + (art.talk ? `<img class="sprite talk" src="${art.talk}" alt="">` : '')
+      : portraitSVG(who.look, pose);
+    this.portrait.style.filter = who.filter ?? '';
+    this.portrait.classList.toggle('lowbatt', this.rescued && (who.id === 'hunch' || who.id.startsWith('hunch_')));
+    this.portrait.classList.toggle('art', !!art);
+    this.portrait.classList.toggle('has-talk', !!art?.talk);
+    this.portrait.classList.toggle('mirrored', MIRRORED.includes(spot));
+    this.portrait.classList.toggle('robot', who.look.kind === 'robot');
+    this.portrait.classList.toggle('pointing', !art && pose === 'point' && who.look.kind !== 'robot');
+    if (!same) {
+      this.portrait.classList.remove('enter');
+      void this.portrait.offsetWidth;
+      this.portrait.classList.add('enter');
+    }
+    if (pose === 'shock' || pose === 'point') this.jolt(this.portrait);
+  }
+
+  private jolt(e: HTMLElement) {
+    e.classList.remove('jolt');
+    void e.offsetWidth;
+    e.classList.add('jolt');
+  }
+
+  /** The hint button is named after whoever gives hints in this case. */
+  setSidekick(name: string) {
+    el('#cross-controls .hint b').textContent = `Ask ${name.replace(/^Data /, '').split(' ')[0]}`;
+  }
+
+  /**
+   * A full-stage puzzle panel (Reconcile, Chart Crimes). `wire` gets the panel and a
+   * `done` callback; whatever it passes to `done` resolves the promise.
+   */
+  private puzzle<T>(who: Character, spot: Spot, kicker: string, prompt: string, body: string, wire: (ov: HTMLElement, done: (v: T) => void) => void): Promise<T> {
+    this.checkQuit();
+    this.show(who, 'think', spot);
+    this.setGoal(null);
+    this.log.push({ name: who.name, text: prompt, cls: 'prompt' });
+    this.clearAsides();
+    document.getElementById('puzzle')?.remove();
+    const ov = document.createElement('div');
+    ov.id = 'puzzle';
+    ov.setAttribute('role', 'group');
+    ov.setAttribute('aria-labelledby', 'puzzle-kicker');
+    ov.setAttribute('aria-describedby', 'puzzle-prompt');
+    ov.innerHTML = `<div class="q"><span class="kicker" id="puzzle-kicker">${esc(kicker)}</span><b style="color:${who.color}">${esc(who.name)} asks:</b><p id="puzzle-prompt">${esc(prompt)}</p></div>${body}`;
+    el('#stage').appendChild(ov);
+    this.box.hidden = true;
+    // Tables and lists that scroll: reachable with the keyboard, named after their section.
+    ov.querySelectorAll<HTMLElement>('.scroll, .record').forEach((b) => edgeHint(b, b.closest('[aria-label]')?.getAttribute('aria-label') ?? 'Scrolling table'));
+    // Keyboard and screen-reader users land on the first thing they can pick.
+    ov.querySelector<HTMLElement>('.num, .part, .col, .ans, .cnt, .ccard')?.focus({ preventScroll: true });
+    return new Promise<T>((resolve, reject) => {
+      const close = () => {
+        ov.remove();
+        this.box.hidden = false;
+        this.rejectCurrent = null;
+      };
+      this.rejectCurrent = (e) => {
+        close();
+        reject(e);
+      };
+      wire(ov, (v) => {
+        close();
+        resolve(v);
+      });
+    });
+  }
+
+  /** Reconcile: every number in two documents is a button; pick one in each. */
+  reconcile(s: {
+    asker: Character;
+    prompt: string;
+    same: boolean;
+    docs: [{ title: string; icon: string; text: string }, { title: string; icon: string; text: string }];
+    spot: Spot;
+    /** Pairs already tried here, as "left|right". */
+    tried?: string[];
+  }): Promise<{ kind: 'hint' } | { kind: 'pair'; left: string; right: string }> {
+    // Times, money, percentages and plain counts. Digits inside names (Q47, v7, SKU-01) are not numbers.
+    const NUM = /(?<![A-Za-z_+\-\d.,:])(?:\d{1,2}:\d{2}|[$€£]?\d+(?:,\d{3})*(?:\.\d+)?(?:%|[KMB](?![A-Za-z])|x(?![A-Za-z]))?)/g;
+    const doc = (d: { title: string; icon: string; text: string }, side: number) => {
+      let html = '';
+      let at = 0;
+      for (const m of d.text.matchAll(NUM)) {
+        html += `${esc(d.text.slice(at, m.index))}<button type="button" class="num" data-side="${side}" data-v="${esc(m[0])}" aria-pressed="false">${esc(m[0])}</button>`;
+        at = m.index + m[0].length;
+      }
+      return `<section class="rdoc" data-side="${side}" aria-label="Document ${side + 1} of 2: ${esc(d.title)}"><h3><span aria-hidden="true">${esc(d.icon)} </span>${esc(d.title)}</h3><p>${html}${esc(d.text.slice(at))}</p></section>`;
+    };
+    const body = `<div class="docs">${doc(s.docs[0], 0)}${doc(s.docs[1], 1)}</div>
+      <div class="foot"><span class="status" role="status" aria-live="polite"></span><button type="button" class="hintb">💡 Hint</button><button type="button" class="go" disabled>${s.same ? 'Present: the same number' : 'Present: these should match'} ▶</button></div>`;
+    return this.puzzle(s.asker, s.spot, s.same ? 'Reconcile · find the same number in both' : 'Reconcile · find the two that disagree', s.prompt, body, (ov, done) => {
+      const picked: (string | null)[] = [null, null];
+      const status = ov.querySelector('.status') as HTMLElement;
+      const go = ov.querySelector('.go') as HTMLButtonElement;
+      const label = go.textContent ?? '';
+      const refresh = () => {
+        go.disabled = !(picked[0] && picked[1]);
+        const again = !!(picked[0] && picked[1] && s.tried?.includes(`${picked[0]}|${picked[1]}`));
+        go.textContent = again ? 'Already tried this pair ▶' : label;
+        go.classList.toggle('tried', again);
+        status.textContent = picked[0] && picked[1] ? `Picked ${picked[0]} in ${s.docs[0].title} and ${picked[1]} in ${s.docs[1].title}.${again ? ' You tried this pair already: it would cost nothing, and still be wrong.' : ''}` : picked[0] || picked[1] ? `Picked ${picked[0] ?? picked[1]}. Now pick one in the other document.` : 'Pick one number in each document.';
+      };
+      refresh();
+      ov.addEventListener('click', (e) => {
+        const t = e.target as HTMLElement;
+        const num = t.closest<HTMLElement>('.num');
+        if (num) {
+          const side = Number(num.dataset.side);
+          ov.querySelectorAll(`.num[data-side="${side}"]`).forEach((n) => {
+            n.classList.remove('on');
+            n.setAttribute('aria-pressed', 'false');
+          });
+          num.classList.add('on');
+          num.setAttribute('aria-pressed', 'true');
+          picked[side] = num.dataset.v!;
+          play('tick');
+          refresh();
+        } else if (t.closest('.hintb')) done({ kind: 'hint' });
+        else if (t.closest('.go') && picked[0] && picked[1]) done({ kind: 'pair', left: picked[0], right: picked[1] });
+      });
+    });
+  }
+
+  /** Chart Crimes: the rival's slide, with a button over each part of it. */
+  chartCrime(s: { who: Character; prompt: string; slide: Slide; spot: Spot; tried?: string[] }): Promise<{ kind: 'hint' } | { kind: 'part'; part: string }> {
+    const parts = slideParts(s.slide);
+    const tried = (id: string) => !!s.tried?.includes(id);
+    const body = `<div class="slide"><div class="frame">${slideSVG(s.slide)}${parts.map((p) => `<button type="button" class="part${tried(p.id) ? ' tried' : ''}" data-part="${esc(p.id)}" aria-label="${esc(p.label)}${tried(p.id) ? ' (already tried)' : ''}" aria-pressed="false" style="left:${p.box[0]}%;top:${p.box[1]}%;width:${p.box[2]}%;height:${p.box[3]}%"></button>`).join('')}</div></div>
+      <div class="foot"><span class="status" role="status" aria-live="polite"></span><button type="button" class="hintb">💡 Hint</button><button type="button" class="go" disabled>Object to this part ▶</button></div>`;
+    return this.puzzle(s.who, s.spot, 'Chart crimes · tap the part of the slide that misleads', s.prompt, body, (ov, done) => {
+      let picked: string | null = null;
+      const status = ov.querySelector('.status') as HTMLElement;
+      const go = ov.querySelector('.go') as HTMLButtonElement;
+      status.textContent = 'Pick a part of the slide: the title, an axis, a point, the footnote.';
+      ov.addEventListener('click', (e) => {
+        const t = e.target as HTMLElement;
+        const part = t.closest<HTMLElement>('.part');
+        if (part) {
+          ov.querySelectorAll('.part').forEach((p) => {
+            p.classList.remove('on');
+            p.setAttribute('aria-pressed', 'false');
+          });
+          part.classList.add('on');
+          part.setAttribute('aria-pressed', 'true');
+          picked = part.dataset.part!;
+          play('tick');
+          status.textContent = `Picked: ${parts.find((p) => p.id === picked)!.label}${tried(picked) ? ' (already tried: free, and still not it)' : ''}`;
+          go.disabled = false;
+        } else if (t.closest('.hintb')) done({ kind: 'hint' });
+        else if (t.closest('.go') && picked) done({ kind: 'part', part: picked });
+      });
+    });
+  }
+
+  /** Join: tap a column header in each table; the joined rows are shown at once, repeats marked. */
+  join(s: { asker: Character; prompt: string; tables: [JoinTable, JoinTable]; expect: string; spot: Spot; tried?: string[] }): Promise<{ kind: 'hint' } | { kind: 'pair'; left: string; right: string }> {
+    const [t0, t1] = s.tables;
+    const table = (t: JoinTable, side: number) =>
+      `<section class="jtable" data-side="${side}" aria-label="Table ${side + 1} of 2: ${esc(t.title)}"><h3><span aria-hidden="true">${esc(t.icon ?? '🗃️')} </span>${esc(t.title)} <small>${t.rows.length} rows</small></h3><div class="scroll"><table><thead><tr>${t.head.map((h) => `<th><button type="button" class="col" data-side="${side}" data-col="${esc(h)}" aria-pressed="false" aria-label="Join on ${esc(h)} in ${esc(t.title)}">${esc(h)}</button></th>`).join('')}</tr></thead><tbody>${t.rows.map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></section>`;
+    const body = `<div class="jwrap"><div class="docs">${table(t0, 0)}${table(t1, 1)}</div><div class="jresult" aria-live="polite"></div></div>
+      <div class="foot"><span class="status" role="status" aria-live="polite"></span><button type="button" class="hintb">💡 Hint</button><button type="button" class="go" disabled>Present this join ▶</button></div>`;
+    return this.puzzle(s.asker, s.spot, `Join · tap the column to match on, in each table · want: ${s.expect}`, s.prompt, body, (ov, done) => {
+      const picked: (string | null)[] = [null, null];
+      const status = ov.querySelector('.status') as HTMLElement;
+      const result = ov.querySelector('.jresult') as HTMLElement;
+      const go = ov.querySelector('.go') as HTMLButtonElement;
+      const refresh = () => {
+        const [l, r] = picked;
+        go.disabled = !(l && r);
+        if (!l || !r) {
+          result.innerHTML = '';
+          status.textContent = l || r ? `Joining on ${l ?? r}. Now pick a column in the other table.` : 'Pick one column in each table. The join runs as you pick.';
+          return;
+        }
+        const j = joinRows(t0, t1, l, r);
+        const n = t0.rows.length;
+        const again = !!s.tried?.includes(`${l}|${r}`);
+        const dups = j.rows.filter((x) => x.dup).length;
+        result.innerHTML = `<h3>Result <small>${j.rows.length} row${j.rows.length === 1 ? '' : 's'} from ${n} ${esc(t0.title.toLowerCase())}${dups ? ` · <b class="bad">${dups} repeated</b>` : ''}${j.unmatched ? ` · <b class="bad">${j.unmatched} unmatched</b>` : ''}</small></h3>${j.rows.length ? `<div class="scroll"><table><thead><tr>${j.head.map((h) => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${j.rows.map((x) => `<tr class="${x.dup ? 'dup' : ''}">${x.cells.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : '<p class="none">No rows. Nothing in one column ever equals anything in the other.</p>'}`;
+        const wide = result.querySelector<HTMLElement>('.scroll');
+        if (wide) edgeHint(wide, 'Join result');
+        status.textContent = `${t0.title}.${l} = ${t1.title}.${r}: ${j.rows.length} rows.${again ? ' You tried this join already: it would cost nothing, and still be wrong.' : ''}`;
+        // On a small screen the result is below the fold: bring it up.
+        result.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+        go.textContent = again ? 'Already tried this join ▶' : 'Present this join ▶';
+        go.classList.toggle('tried', again);
+      };
+      refresh();
+      ov.addEventListener('click', (e) => {
+        const t = e.target as HTMLElement;
+        const col = t.closest<HTMLElement>('.col');
+        if (col) {
+          const side = Number(col.dataset.side);
+          ov.querySelectorAll<HTMLElement>(`.col[data-side="${side}"]`).forEach((c) => {
+            c.classList.remove('on');
+            c.setAttribute('aria-pressed', 'false');
+          });
+          col.classList.add('on');
+          col.setAttribute('aria-pressed', 'true');
+          picked[side] = col.dataset.col!;
+          play('tick');
+          refresh();
+        } else if (t.closest('.hintb')) done({ kind: 'hint' });
+        else if (t.closest('.go') && picked[0] && picked[1]) done({ kind: 'pair', left: picked[0], right: picked[1] });
+      });
+    });
+  }
+
+  /** On the stand: the question, the record so far, and the answers to pick from. */
+  testify(s: { asker: Character; prompt: string; record: string[]; answers: string[]; index: number; total: number; spot: Spot; tried?: string[] }): Promise<{ kind: 'hint' } | { kind: 'answer'; index: number }> {
+    const tried = (i: number) => !!s.tried?.includes(String(i));
+    const body = `<div class="stand"><aside class="record" aria-label="On the record"><h3>📝 On the record</h3><ul>${s.record.map((r) => `<li>${esc(r)}</li>`).join('')}</ul><p class="note">Everything in your Evidence Drive is on the record too.</p></aside>
+      <div class="answers">${s.answers.map((a, i) => `<button type="button" class="ans${tried(i) ? ' tried' : ''}" data-i="${i}" aria-pressed="false">${esc(a)}${tried(i) ? ' <small>(tried)</small>' : ''}</button>`).join('')}</div></div>
+      <div class="foot"><span class="status" role="status" aria-live="polite">Pick the answer that fits everything you have already said.</span><button type="button" class="hintb">💡 Hint</button><button type="button" class="go" disabled>Answer ▶</button></div>`;
+    return this.puzzle(s.asker, s.spot, `On the stand · question ${s.index + 1} of ${s.total} · do not contradict yourself`, s.prompt, body, (ov, done) => {
+      let picked = -1;
+      const go = ov.querySelector('.go') as HTMLButtonElement;
+      const status = ov.querySelector('.status') as HTMLElement;
+      ov.addEventListener('click', (e) => {
+        const t = e.target as HTMLElement;
+        const ans = t.closest<HTMLElement>('.ans');
+        if (ans) {
+          ov.querySelectorAll('.ans').forEach((a) => {
+            a.classList.remove('on');
+            a.setAttribute('aria-pressed', 'false');
+          });
+          ans.classList.add('on');
+          ans.setAttribute('aria-pressed', 'true');
+          picked = Number(ans.dataset.i);
+          play('tick');
+          go.disabled = false;
+          status.textContent = tried(picked) ? 'You gave that answer already. It would cost nothing, and still be a contradiction.' : 'Answer under oath?';
+        } else if (t.closest('.hintb')) done({ kind: 'hint' });
+        else if (t.closest('.go') && picked >= 0) done({ kind: 'answer', index: picked });
+      });
+    });
+  }
+
+  /** A poll on a screen: the bars with their counts, the log of every tap, and two ways out. */
+  vote(s: { asker: Character; prompt: string; title: string; suspects: string[]; shown: Record<string, number>; total: number; guests: number; ballots: [string, string, string][]; spot: Spot; tried?: string[] }): Promise<{ kind: 'hint' } | { kind: 'stand' } | { kind: 'object'; target: string }> {
+    const tried = (k: string) => !!s.tried?.includes(k);
+    const top = Math.max(1, ...Object.values(s.shown));
+    const bars = s.suspects
+      .map((x) => `<li><span class="nm">${esc(x)}</span><span class="track"><span class="bar" style="width:${Math.round((s.shown[x]! / top) * 100)}%"></span></span><button type="button" class="cnt${tried(x) ? ' tried' : ''}" data-target="${esc(x)}" aria-pressed="false" aria-label="${esc(x)}: ${s.shown[x]} votes${tried(x) ? ' (already tried)' : ''}">${s.shown[x]}</button></li>`)
+      .join('');
+    const body = `<div class="vwrap">
+        <section class="tv" aria-label="The poll on the screen"><h3><span aria-hidden="true">📺 </span>${esc(s.title)}</h3><ul class="bars">${bars}</ul>
+          <p class="tot"><button type="button" class="cnt${tried('total') ? ' tried' : ''}" data-target="total" aria-pressed="false" aria-label="Total: ${s.total} votes">${s.total} votes</button><span>· ${s.guests} guests in the room</span></p></section>
+        <section class="ballots" aria-label="Every vote the poll recorded"><h3><span aria-hidden="true">🧾 </span>Poll log <small>${s.ballots.length} rows</small></h3><div class="scroll"><table><thead><tr><th>time</th><th>guest</th><th>voted for</th></tr></thead><tbody>${s.ballots.map(([t, g, c]) => `<tr><td>${esc(t)}</td><td>${esc(g)}</td><td>${esc(c)}</td></tr>`).join('')}</tbody></table></div></section>
+      </div>
+      <div class="foot"><span class="status" role="status" aria-live="polite">Check the count against the log. If it is right, let it stand. If a number is wrong, tap it.</span><button type="button" class="hintb">💡 Hint</button><button type="button" class="stand${tried('stand') ? ' tried' : ''}">✓ The count stands</button><button type="button" class="go" disabled>Object to this number ▶</button></div>`;
+    return this.puzzle(s.asker, s.spot, 'Vote · does the screen count the room?', s.prompt, body, (ov, done) => {
+      let picked: string | null = null;
+      const go = ov.querySelector('.go') as HTMLButtonElement;
+      const status = ov.querySelector('.status') as HTMLElement;
+      ov.addEventListener('click', (e) => {
+        const t = e.target as HTMLElement;
+        const cnt = t.closest<HTMLElement>('.cnt');
+        if (cnt) {
+          ov.querySelectorAll('.cnt').forEach((c) => {
+            c.classList.remove('on');
+            c.setAttribute('aria-pressed', 'false');
+          });
+          cnt.classList.add('on');
+          cnt.setAttribute('aria-pressed', 'true');
+          picked = cnt.dataset.target!;
+          play('tick');
+          go.disabled = false;
+          status.textContent = `${picked === 'total' ? 'The total' : picked}: ${picked === 'total' ? s.total : s.shown[picked]}.${tried(picked) ? ' You objected to this one already: free, and still not it.' : ' Object to it?'}`;
+        } else if (t.closest('.hintb')) done({ kind: 'hint' });
+        else if (t.closest('.stand')) done({ kind: 'stand' });
+        else if (t.closest('.go') && picked) done({ kind: 'object', target: picked });
+      });
+    });
+  }
+
+  /** The accusation: a column of cards for each slot, and the sentence they make. */
+  accuse(s: { asker: Character; prompt: string; slots: { label: string; icon: string; options: string[] }[]; spot: Spot; tried?: string[] }): Promise<{ kind: 'hint' } | { kind: 'accuse'; picks: string[] }> {
+    const body = `<div class="clue">${s.slots.map((sl, i) => `<section class="slot" aria-label="${esc(sl.label)}"><h3><span aria-hidden="true">${esc(sl.icon)} </span>${esc(sl.label)}</h3><div class="cards">${sl.options.map((o) => `<button type="button" class="ccard" data-slot="${i}" data-v="${esc(o)}" aria-pressed="false">${esc(o)}</button>`).join('')}</div></section>`).join('')}</div>
+      <div class="foot"><span class="status sentence" role="status" aria-live="polite"></span><button type="button" class="hintb">💡 Hint</button><button type="button" class="go" disabled>I accuse ▶</button></div>`;
+    return this.puzzle(s.asker, s.spot, `Accusation · one card from each column`, s.prompt, body, (ov, done) => {
+      const picks: (string | null)[] = s.slots.map(() => null);
+      const go = ov.querySelector('.go') as HTMLButtonElement;
+      const status = ov.querySelector('.status') as HTMLElement;
+      const refresh = () => {
+        const full = picks.every(Boolean);
+        go.disabled = !full;
+        const again = full && !!s.tried?.includes(picks.join('|'));
+        status.textContent = s.slots.map((sl, i) => `${sl.label}: ${picks[i] ?? '…'}`).join(' · ') + (again ? '. You made this accusation already.' : '');
+      };
+      refresh();
+      ov.addEventListener('click', (e) => {
+        const t = e.target as HTMLElement;
+        const card = t.closest<HTMLElement>('.ccard');
+        if (card) {
+          const i = Number(card.dataset.slot);
+          ov.querySelectorAll(`.ccard[data-slot="${i}"]`).forEach((c) => {
+            c.classList.remove('on');
+            c.setAttribute('aria-pressed', 'false');
+          });
+          card.classList.add('on');
+          card.setAttribute('aria-pressed', 'true');
+          picks[i] = card.dataset.v!;
+          play('tick');
+          refresh();
+        } else if (t.closest('.hintb')) done({ kind: 'hint' });
+        else if (t.closest('.go') && picks.every(Boolean)) done({ kind: 'accuse', picks: picks as string[] });
+      });
+    });
+  }
+
+  /** Two definitions of one word, side by side, stamped. */
+  versus(word: string, a: { who: Character; text: string }, b: { who: Character; text: string }, stamp: string): Promise<void> {
+    this.checkQuit();
+    document.getElementById('puzzle')?.remove();
+    const ov = document.createElement('div');
+    ov.id = 'puzzle';
+    ov.className = 'reveal versus';
+    ov.setAttribute('role', 'group');
+    ov.setAttribute('aria-label', `Two definitions of "${word}"`);
+    play('stamp');
+    const card = (d: { who: Character; text: string }) => `<figure class="def"><figcaption><span class="who" style="color:${d.who.color}">${esc(d.who.name)}</span> defines “${esc(word)}”</figcaption><blockquote>${esc(d.text)}</blockquote></figure>`;
+    ov.innerHTML = `<div class="q"><span class="kicker">Define “${esc(word)}”</span><p>One word. Two witnesses. Two answers.</p></div>
+      <div class="vs-row">${card(a)}<span class="vs" aria-hidden="true">≠</span>${card(b)}<span class="stamp">${esc(stamp)}</span></div>
+      <div class="foot"><span class="status" role="status" aria-live="polite">${esc(stamp)}</span><button type="button" class="go">Continue ▶</button></div>`;
+    el('#stage').appendChild(ov);
+    this.box.hidden = true;
+    this.log.push({ name: 'Define', text: `${a.who.name}: ${a.text} / ${b.who.name}: ${b.text}`, cls: 'prompt' });
+    ov.querySelector<HTMLElement>('.go')?.focus({ preventScroll: true });
+    return new Promise<void>((resolve, reject) => {
+      const close = () => {
+        ov.remove();
+        this.box.hidden = false;
+        this.rejectCurrent = null;
+      };
+      this.rejectCurrent = (e) => {
+        close();
+        reject(e);
+      };
+      ov.querySelector('.go')!.addEventListener('click', () => {
+        close();
+        resolve();
+      });
+    });
+  }
+
+  /** The pre-read, offered before a case. Nobody reads it. Resolves 'read' or 'skip'. */
+  async preread(ev: Evidence, minutes: number): Promise<'read' | 'skip'> {
+    const opened = Date.now();
+    const go = await this.screenWith(`
+      <div class="msg-screen preread">
+        <div class="kicker">📎 Pre-read · sent 11:58 PM · estimated reading time: ${minutes} min</div>
+        <h1>${esc(ev.name)}</h1>
+        <div class="menu top"><button type="button" data-go="skip" class="primary">Skip it, like everyone</button></div>
+        <div class="doc" tabindex="0" aria-label="The pre-read">${esc(ev.detail)}</div>
+        <p class="median">Median time spent on this pre-read across the company: 0 min. It stays in your Evidence Drive either way.</p>
+        <div class="menu"><button type="button" data-go="read">I read it ✓</button></div>
+      </div>`);
+    if (go === 'read') {
+      const secs = Math.round((Date.now() - opened) / 1000);
+      play('lead');
+      this.showToast(secs < 6 ? `⭐ Read in ${secs} second${secs === 1 ? '' : 's'}. A personal best. It counts.` : '⭐ Extra: you read the pre-read. Nobody reads the pre-read.');
+      return 'read';
+    }
+    return 'skip';
+  }
+
+  /**
+   * A season's title card, shown when its first case starts: the season's key art (`bg/card_<season>`) if it
+   * exists, else a drawn card. It goes by itself after a few seconds; a click or a key skips it.
+   */
+  async seasonCard(season: string, name: string, line: string) {
+    this.checkQuit();
+    const art = backgroundArt(`card_${season}`);
+    const card = document.createElement('div');
+    card.className = `season-card s-${season}`;
+    card.setAttribute('role', 'dialog');
+    card.setAttribute('aria-label', name);
+    const [series, sub] = name.split(' · ');
+    card.innerHTML = `${art ? `<img src="${art}" alt="">` : ''}<div class="words"><span class="series">${esc(series ?? name)}</span><b>${esc(sub ?? '')}</b><span class="line">${esc(line)}</span></div>`;
+    el('#app').appendChild(card); // over the stage and the dialogue box, so on a phone it fills the screen
+    play('testimony');
+    await new Promise<void>((r, reject) => {
+      const off = () => {
+        clearTimeout(t);
+        card.removeEventListener('click', done);
+        window.removeEventListener('keydown', key, true);
+        this.waits.delete(stop);
+      };
+      const done = () => {
+        off();
+        r();
+      };
+      // A key only dismisses the card: it does not also open the log, toggle Skip or open the drive behind it.
+      const key = (e: KeyboardEvent) => {
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        e.preventDefault();
+        e.stopPropagation();
+        done();
+      };
+      // Quitting takes the card down with it, like any other pause.
+      const stop = () => {
+        off();
+        card.remove();
+        reject(new Quit());
+      };
+      const t = window.setTimeout(done, this.skipping ? 900 : 3400);
+      card.addEventListener('click', done);
+      window.addEventListener('keydown', key, true);
+      this.waits.add(stop);
+    });
+    card.classList.add('out');
+    window.setTimeout(() => card.remove(), 450);
+  }
+
+  /** The Gallery: every picture unlocked so far, by section, with a viewer. */
+  async showGallery(sections: { title: string; items: { src: string; caption: string }[]; locked: number }[]) {
+    const all = sections.flatMap((s) => s.items);
+    let at = -1;
+    const view = (i: number, root: HTMLElement) => {
+      at = (i + all.length) % all.length;
+      const box = root.querySelector('.viewer') as HTMLElement;
+      box.hidden = false;
+      (box.querySelector('img') as HTMLImageElement).src = all[at]!.src;
+      (box.querySelector('.cap') as HTMLElement).textContent = `${all[at]!.caption} · ${at + 1} of ${all.length}`;
+      (box.querySelector('.close') as HTMLElement).focus();
+    };
+    await this.screenWith(`
+      <div class="select-screen gallery-screen">
+        <h2>Gallery</h2>
+        <div class="kicker">${all.length} pictures unlocked. Close more cases to find the rest.</div>
+        ${sections.map((s) => `<h3>${esc(s.title)} <small>${s.items.length} of ${s.items.length + s.locked}</small></h3><div class="thumbs">${s.items.map((it) => `<button type="button" class="thumb" data-i="${all.indexOf(it)}" aria-label="${esc(it.caption)}"><img src="${it.src}" alt="" loading="lazy"><span>${esc(it.caption)}</span></button>`).join('')}${s.locked ? `<span class="thumb locked" aria-hidden="true">🔒 ${s.locked} more</span>` : ''}</div>`).join('')}
+        <button type="button" data-go="back" class="back">← Back</button>
+        <div class="viewer" hidden role="dialog" aria-label="Picture"><img alt=""><p class="cap"></p><div class="row"><button type="button" class="prev" aria-label="Previous">◀</button><button type="button" class="close">Close</button><button type="button" class="next" aria-label="Next">▶</button></div></div>
+      </div>`, (screen) => {
+      // Listen on the Gallery's own content: #screen outlives it, and a listener there would pile up with every
+      // visit and throw on every key pressed on later screens.
+      const root = screen.querySelector<HTMLElement>('.gallery-screen')!;
+      root.addEventListener('click', (e) => {
+        const t = e.target as HTMLElement;
+        const th = t.closest<HTMLElement>('.thumb[data-i]');
+        if (th) return view(Number(th.dataset.i), root);
+        if (t.closest('.viewer .prev')) return view(at - 1, root);
+        if (t.closest('.viewer .next')) return view(at + 1, root);
+        if (t.closest('.viewer .close') || t.classList.contains('viewer')) (root.querySelector('.viewer') as HTMLElement).hidden = true;
+      });
+      root.addEventListener('keydown', (e) => {
+        const box = root.querySelector('.viewer') as HTMLElement;
+        if (box.hidden) return;
+        if (e.key === 'ArrowLeft') view(at - 1, root);
+        else if (e.key === 'ArrowRight') view(at + 1, root);
+        else if (e.key === 'Escape') {
+          e.stopPropagation();
+          box.hidden = true;
+        }
+      });
+    });
+  }
+
+  /** One line under the HUD at the start of a case, for a few seconds. It never blocks anything. */
+  /**
+   * The case tip and an intro card float over the stage for a few seconds. A puzzle or an investigation
+   * needs the whole stage (on a phone they sat on the prompt, the poll log and the room's name), so they go.
+   */
+  private clearAsides() {
+    document.querySelectorAll('#stage > .case-tip, #stage > .intro-card').forEach((n) => n.remove());
+  }
+
+  tip(text: string) {
+    document.querySelector('#stage > .case-tip')?.remove();
+    const t = document.createElement('div');
+    t.className = 'case-tip';
+    t.setAttribute('role', 'note');
+    t.innerHTML = `<b>Tip</b> ${esc(text)}`;
+    el('#stage').appendChild(t);
+    window.setTimeout(() => t.remove(), 7000);
+  }
+
+  /** Endorsements: achievements, as endorsements on a work profile. */
+  async endorsements(list: { skill: string; by: Character; note: string; hint: string; earned: boolean }[]) {
+    const got = list.filter((e) => e.earned).length;
+    const face = (c: Character) => {
+      const a = artFor(c, 'happy') ?? artFor(c, 'normal');
+      return a ? `<img src="${a.still}" alt="">` : portraitSVG(c.look, 'happy');
+    };
+    await this.screenWith(`
+      <div class="select-screen endorse-screen">
+        <h2>Endorsements</h2>
+        <div class="kicker">${got} of ${list.length} skills endorsed. None of them were asked for.</div>
+        <ul class="endorse">${list
+          .map((e) =>
+            e.earned
+              ? `<li class="got"><span class="face${e.by.look.kind ? ` ${e.by.look.kind}` : ''}">${face(e.by)}</span><span class="txt"><b>${esc(e.skill)}</b><span class="by">Endorsed by ${esc(e.by.name)}</span><span class="note">${esc(e.note)}</span></span></li>`
+              : `<li class="pending"><span class="face lock" aria-hidden="true">🔒</span><span class="txt"><b>Pending endorsement</b><span class="note">${esc(e.hint)}</span></span></li>`,
+          )
+          .join('')}</ul>
+        <button type="button" data-go="back" class="back">← Back</button>
+      </div>`);
+  }
+
+  /** Hunch's memory: what it thinks it knows about the player, saved after each case. */
+  async memory(items: { text: string; when: string; true?: boolean }[]) {
+    const FORGET = ['Memory cleared. Hunch will remember that you asked.', 'Cleared again. Hunch has saved a memory: "Ada likes clearing memories."', 'Hunch could not find the button. It has remembered where it looked.', 'Memory is now empty. (It is not. Hunch is being supportive.)'];
+    let forgot = 0;
+    await this.screenWith(`
+      <div class="select-screen memory-screen">
+        <h2>What Hunch remembers about you</h2>
+        <div class="kicker">Memory updated. Hunch can make mistakes about you, too.</div>
+        <ul class="memories">${items.map((m) => `<li class="${m.true ? 'true' : ''}"><span class="txt">${esc(m.text)}</span><small>${esc(m.when)}${m.true ? ' · checked ✓' : ''}</small></li>`).join('')}</ul>
+        <p class="forget-msg" role="status" aria-live="polite"></p>
+        <div class="row"><button type="button" class="back forget">🗑️ Forget everything</button><button type="button" data-go="back" class="back">← Back</button></div>
+      </div>`, (root) => {
+      root.querySelector('.forget')?.addEventListener('click', () => {
+        play('static');
+        root.querySelector('.forget-msg')!.textContent = FORGET[forgot++ % FORGET.length]!;
+      });
+    });
+  }
+
+  /** After a catch: the name of the trick, and the same chart drawn honestly. */
+  slideReveal(crime: string, slide: Slide, note: string | null, redrawn: boolean): Promise<void> {
+    this.checkQuit();
+    document.getElementById('puzzle')?.remove();
+    const ov = document.createElement('div');
+    ov.id = 'puzzle';
+    ov.className = 'reveal';
+    ov.setAttribute('role', 'group');
+    ov.setAttribute('aria-label', `Caught: ${crime}`);
+    play('stamp');
+    ov.innerHTML = `<div class="q"><span class="kicker">${redrawn ? 'The same data, drawn honestly' : 'Caught'}</span><p>${esc(note ?? '')}</p></div>
+      <div class="slide"><div class="frame">${slideSVG(slide)}<span class="stamp">${esc(crime)}</span></div><ul class="sr-only">${slide.x.map((x, i) => `<li>${esc(x)}: ${slide.y[i]}${esc(slide.unit ?? '')}</li>`).join('')}</ul></div>
+      <div class="foot"><span class="status" role="status" aria-live="polite">Chart crime: ${esc(crime)}.</span><button type="button" class="go">Continue ▶</button></div>`;
+    el('#stage').appendChild(ov);
+    this.box.hidden = true;
+    ov.querySelector<HTMLElement>('.go')?.focus({ preventScroll: true });
+    return new Promise<void>((resolve, reject) => {
+      const close = () => {
+        ov.remove();
+        this.box.hidden = false;
+        this.rejectCurrent = null;
+      };
+      this.rejectCurrent = (e) => {
+        close();
+        reject(e);
+      };
+      ov.querySelector('.go')!.addEventListener('click', () => {
+        close();
+        resolve();
+      });
+    });
+  }
+
+  /** One turn of an investigation: show the place, wait for the player to examine, talk, move or leave. */
+  investigate(s: {
+    place: string;
+    pins: { id: string; label: string; x: number; y: number; done: boolean }[];
+    talks: { id: string; label: string; done: boolean }[];
+    moves: { id: string; name: string }[];
+    leads: { label: string; done: boolean }[];
+    leave: string | null;
+    looked: [number, number];
+  }): Promise<{ kind: 'examine' | 'talk' | 'move' | 'leave'; id: string }> {
+    this.checkQuit();
+    this.portrait.innerHTML = '';
+    this.shown = null;
+    this.setGoal(null);
+    this.clearAsides();
+    document.getElementById('invest')?.remove();
+    const ov = document.createElement('div');
+    ov.id = 'invest';
+    ov.setAttribute('role', 'group');
+    ov.setAttribute('aria-label', `Investigation: ${s.place}`);
+    ov.innerHTML = `
+      <div class="pins">${s.pins.map((p, i) => `<button type="button" class="pin${p.done ? ' done' : ''}" data-kind="examine" data-id="${esc(p.id)}" style="left:${p.x}%;top:${p.y}%"><i aria-hidden="true">${i + 1}</i><span><span class="sr-only">Examine: </span>${esc(p.label)}${p.done ? '<span class="sr-only"> (already examined)</span>' : ''}</span></button>`).join('')}</div>
+      <div class="panel">
+        <div class="where"><b>${esc(s.place)}</b><span>${s.leads.filter((l) => l.done).length} of ${s.leads.length} leads · ${s.looked[0] === s.looked[1] ? 'everything examined ✓' : `${s.looked[0]} of ${s.looked[1]} examined`}</span></div>
+        <ul class="leads" aria-label="Leads">${s.leads.map((l) => `<li class="${l.done ? 'done' : ''}">${esc(l.label)}<span class="sr-only">${l.done ? ' (settled)' : ' (open)'}</span></li>`).join('')}</ul>
+        <div class="acts">
+          ${s.talks.map((t) => `<button type="button" class="talk${t.done ? ' done' : ''}" data-kind="talk" data-id="${esc(t.id)}">💬 ${esc(t.label)}</button>`).join('')}
+          ${s.moves.map((m) => `<button type="button" class="move" data-kind="move" data-id="${esc(m.id)}">🚪 ${esc(m.name)}</button>`).join('')}
+          ${s.leave ? `<button type="button" class="leave" data-kind="leave" data-id="leave">${esc(s.leave)} ▶</button>` : ''}
+        </div>
+      </div>`;
+    el('#stage').appendChild(ov);
+    this.box.hidden = true;
+    ov.querySelector<HTMLElement>('button:not(.done)')?.focus({ preventScroll: true });
+    // Pin x/y are percentages of the background picture, which is cropped to cover the
+    // stage. Map them through the same crop, and keep any that fall off-screen at the edge.
+    // On a tall, narrow screen the crop would hide half the room, so the whole picture is shown
+    // under the HUD instead (#scene.whole) and every pin sits on its prop.
+    const place = () => {
+      const st = el('#stage').getBoundingClientRect();
+      const img = this.bg.querySelector<HTMLImageElement>('img.bg-art');
+      const whole = !!img && st.width / st.height < 1.1;
+      this.scene.classList.toggle('whole', whole);
+      const [bw, bh, anchor] = img?.naturalWidth ? [img.naturalWidth, img.naturalHeight, 0.5] : img ? [1536, 864, 0.5] : [1000, 600, 1];
+      const k = whole ? st.width / bw : Math.max(st.width / bw, st.height / bh);
+      const ox = (st.width - bw * k) / 2;
+      // A whole room sits in the middle of the space between the HUD and the panel.
+      const room = st.height - ov.querySelector<HTMLElement>('.panel')!.offsetHeight - 16 - WHOLE_TOP;
+      const oy = whole ? WHOLE_TOP + Math.max(0, (room - bh * k) / 2) : (st.height - bh * k) * anchor;
+      if (img) img.style.objectPosition = whole ? `50% ${oy}px` : '';
+      const floor = st.height - ov.querySelector<HTMLElement>('.panel')!.offsetHeight - 34;
+      const placed: { x: number; y: number; w: number; pin: HTMLElement }[] = [];
+      ov.querySelectorAll<HTMLElement>('.pin').forEach((pin, i) => {
+        const p = s.pins[i]!;
+        const half = pin.offsetWidth / 2 + 6;
+        placed.push({ pin, w: half * 2, x: Math.min(Math.max(ox + (p.x / 100) * bw * k, half), st.width - half), y: Math.min(Math.max(oy + (p.y / 100) * bh * k, 76), floor) });
+      });
+      // Pins pushed to the same edge of a narrow screen can land on top of each other: nudge the lower one down.
+      placed.sort((a, b) => a.y - b.y);
+      placed.forEach((a, i) => {
+        for (const b of placed.slice(0, i)) if (Math.abs(a.x - b.x) < (a.w + b.w) / 2 && a.y - b.y < 38) a.y = Math.min(b.y + 38, floor);
+        a.pin.style.left = `${a.x}px`;
+        a.pin.style.top = `${a.y}px`;
+      });
+    };
+    place();
+    const bgImg = this.bg.querySelector('img.bg-art');
+    bgImg?.addEventListener('load', place, { once: true });
+    window.addEventListener('resize', place);
+    return new Promise((resolve, reject) => {
+      const close = () => {
+        window.removeEventListener('resize', place);
+        bgImg?.removeEventListener('load', place);
+        this.scene.classList.remove('whole');
+        const img = this.bg.querySelector<HTMLImageElement>('img.bg-art');
+        if (img) img.style.objectPosition = '';
+        ov.remove();
+        this.box.hidden = false;
+        this.rejectCurrent = null;
+      };
+      this.rejectCurrent = (e) => {
+        close();
+        reject(e);
+      };
+      ov.addEventListener('click', (e) => {
+        const b = (e.target as HTMLElement).closest<HTMLElement>('button[data-kind]');
+        if (!b) return;
+        e.stopPropagation();
+        play(b.dataset.kind === 'examine' ? 'pin' : b.dataset.kind === 'move' ? 'move' : b.dataset.kind === 'leave' ? 'confirm' : 'select');
+        close();
+        this.setGoal(null);
+        resolve({ kind: b.dataset.kind as 'examine' | 'talk' | 'move' | 'leave', id: b.dataset.id! });
+      });
+    });
+  }
+
+  /**
+   * Replays a statement in slow motion. If `word` is in it, the witness gives
+   * themselves away on that word: the portrait changes and the word is marked.
+   */
+  async watch(who: Character, text: string, word?: string) {
+    this.checkQuit();
+    this.setName(who, '  ·  slow motion');
+    this.text.className = 'testimony';
+    this.box.classList.remove('waiting');
+    const at = word ? text.toLowerCase().indexOf(word.toLowerCase()) : -1;
+    let caught = false;
+    for (let i = 0; i <= text.length; i = i < text.length ? nextCut(text, i) : i + 1) {
+      if (caught) this.text.innerHTML = `${esc(text.slice(0, at))}<mark>${esc(text.slice(at, at + word!.length))}</mark>${esc(text.slice(at + word!.length, i))}`;
+      else this.text.textContent = text.slice(0, i);
+      if (at >= 0 && i >= at + word!.length && !caught) {
+        caught = true;
+        // The tell has its own pose when the art exists; otherwise the witness just sweats.
+        const tell = 'tell' as Pose;
+        play('tell');
+        this.show(who, artFor(who, tell) ? tell : 'sweat', 'witness');
+        this.doFlash();
+        this.text.innerHTML = `${esc(text.slice(0, at))}<mark>${esc(text.slice(at, at + word!.length))}</mark>`;
+        await this.wait(1100);
+      }
+      await this.wait(55);
+    }
+    if (caught) this.text.innerHTML = `${esc(text.slice(0, at))}<mark>${esc(text.slice(at, at + word!.length))}</mark>${esc(text.slice(at + word!.length))}`;
+    await this.wait(500);
+  }
+
+  /** Calendar blocks over the witness: `done` of them already declined. Null clears them. */
+  setLocks(labels: string[] | null, done: number, style: 'calendar' | 'whys' = 'calendar') {
+    let box = document.getElementById('locks');
+    if (!labels) return void box?.remove();
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'locks';
+      el('#scene').appendChild(box);
+    }
+    box.className = style;
+    box.innerHTML = labels
+      .map((l, i) => {
+        const cls = `block${i < done ? ' declined' : ''}${i === done ? ' next' : ''}`;
+        // A Five Whys rung only shows its answer once it has been given.
+        if (style === 'whys') return `<div class="${cls}"><b>${i < done ? 'Because' : `Why #${i + 1}`}</b><span>${i < done ? esc(l) : '?'}</span></div>`;
+        return `<div class="${cls}"><b>${i < done ? 'Declined' : 'Busy'}</b><span>${esc(l)}</span></div>`;
+      })
+      .join('');
+  }
+
+  setGoal(text: string | null) {
+    this.goal.hidden = !text;
+    this.goal.textContent = text ?? '';
+  }
+
+  setCredibility(n: number, max: number) {
+    this.drainBattery(n, max);
+    // On the last bar, a heartbeat under everything.
+    setHeartbeat(this.inGame && n === 1 && max > 1);
+    this.cred.innerHTML = '';
+    this.cred.setAttribute('aria-label', `${n} of ${max}`);
+    for (let i = 0; i < max; i++) {
+      const seg = document.createElement('span');
+      if (i < n) seg.className = 'on';
+      this.cred.appendChild(seg);
+    }
+  }
+
+  /** For the engine: a sound with no picture of its own (evidence gained, a lead settled). */
+  sfx(cue: Cue) {
+    play(cue);
+    if (cue === 'gameover') this.buzz([200, 100, 200]);
+  }
+
+  async hurt(amount = 1) {
+    play('hurt');
+    this.buzz(120);
+    this.showToast(`−${amount} Credibility`);
+    this.doFlash('red');
+    this.shake();
+    await this.wait(500);
+  }
+
+  private showToast(text: string) {
+    this.toast.textContent = text;
+    this.toast.classList.remove('show');
+    void this.toast.offsetWidth;
+    this.toast.classList.add('show');
+  }
+
+  private shake() {
+    document.body.classList.remove('shake');
+    void document.body.offsetWidth;
+    document.body.classList.add('shake');
+  }
+
+  /** Who someone is, for their intro card: the person's key (one per person, across costumes), title and one line. */
+  private intros: ((id: string) => { key: string; line: string } | null) | null = null;
+
+  setIntros(lookup: (id: string) => { key: string; line: string } | null) {
+    this.intros = lookup;
+  }
+
+  /**
+   * The first time anyone ever speaks, a card slides in with their face, name, title and one line about them.
+   * Once per person for the whole save (a costume counts as the same person). It never blocks anything.
+   */
+  private introduce(who: Character) {
+    const info = this.intros?.(who.id);
+    if (!info || !this.inGame || this.store.gagSeen(`intro:${info.key}`)) return;
+    this.store.markGag(`intro:${info.key}`);
+    document.querySelector('#stage > .intro-card')?.remove();
+    const a = artFor(who, 'normal');
+    const card = document.createElement('div');
+    card.className = `intro-card${who.look.kind ? ` ${who.look.kind}` : ''}`;
+    card.setAttribute('role', 'note');
+    card.style.setProperty('--who', who.color);
+    card.innerHTML = `<span class="face" aria-hidden="true">${a ? `<img src="${a.still}" alt="">` : portraitSVG(who.look, 'normal')}</span><span class="txt"><b>${esc(who.name)}</b><span class="ti">${esc(who.title)}</span><span class="ln">${esc(info.line)}</span></span>`;
+    el('#stage').appendChild(card);
+    window.setTimeout(() => card.remove(), 5200);
+  }
+
+  /** A lie breaks: the witness reels, the room flashes, something falls over in the sound. */
+  async breakdown(who: Character) {
+    this.checkQuit();
+    // A witness's own picture of falling apart, if it exists. Never a wearer's: a costume would lose its costume.
+    this.show(who, exactPose(who.art ?? who.id, 'broken') ? 'broken' : 'shock', 'witness');
+    play('breakdown');
+    this.buzz([60, 40, 60, 40, 180]);
+    this.speedlines.classList.remove('show');
+    void this.speedlines.offsetWidth;
+    this.speedlines.classList.add('show');
+    this.doFlash('white');
+    this.portrait.classList.remove('breakdown');
+    void this.portrait.offsetWidth;
+    this.portrait.classList.add('breakdown');
+    try {
+      await this.wait(this.skipping ? 300 : 1000);
+    } finally {
+      this.portrait.classList.remove('breakdown');
+      this.speedlines.classList.remove('show');
+    }
+  }
+
+  /** Presented evidence lands on the desk with a thud, or bounces off it. */
+  async slam(ev: Evidence, ok: boolean) {
+    this.checkQuit();
+    document.querySelector('#stage > .slam')?.remove();
+    const card = document.createElement('div');
+    card.className = `slam ${ok ? 'ok' : 'no'}`;
+    card.setAttribute('aria-hidden', 'true');
+    const pic = propArt(ev.pic ?? ev.id);
+    card.innerHTML = `${pic ? `<img src="${pic}" alt="">` : `<span class="ic">${esc(ev.icon)}</span>`}<b>${esc(ev.name)}</b>`;
+    el('#stage').appendChild(card);
+    window.setTimeout(() => play(ok ? 'slam' : 'bounce'), 170);
+    await this.wait(this.skipping ? 200 : ok ? 520 : 650);
+    window.setTimeout(() => card.remove(), ok ? 1900 : 300);
+  }
+
+  private doFlash(kind: 'white' | 'red' = 'white') {
+    this.flash.className = '';
+    void this.flash.offsetWidth;
+    this.flash.className = `go ${kind}`;
+  }
+
+  react(emojis: string[], by?: string[]): Promise<void> | void {
+    // In Slack, reactions land on the newest message as chips, grouped by emoji, with who added them.
+    const msg = this.spot === 'slack' ? el('#slack .msgs').lastElementChild?.querySelector('.rx') : null;
+    if (msg) {
+      emojis.forEach((e, i) => {
+        setTimeout(() => {
+          play('pop');
+          let chip = [...msg.children].find((c) => (c as HTMLElement).dataset.e === e) as HTMLElement | undefined;
+          if (!chip) {
+            chip = document.createElement('span');
+            chip.className = 'chip';
+            chip.dataset.e = e;
+            chip.innerHTML = '<b></b><i></i>';
+            chip.querySelector('b')!.textContent = e;
+            msg.appendChild(chip);
+          }
+          const names = chip.querySelector('i')!;
+          const who = by?.[i];
+          const n = Number(chip.dataset.n ?? 0) + 1;
+          chip.dataset.n = String(n);
+          if (who) names.textContent = names.textContent ? `${names.textContent}, ${who}` : who;
+          else names.textContent = n > 1 ? String(n) : '';
+          chip.classList.remove('pop');
+          void chip.offsetWidth;
+          chip.classList.add('pop');
+        }, i * 160);
+      });
+      // Long enough to read who reacted before the scene moves on.
+      return this.wait(emojis.length * 160 + 1100);
+    }
+    emojis.forEach((e, i) => {
+      setTimeout(() => {
+        play('pop');
+        const s = document.createElement('span');
+        s.className = 'reaction';
+        s.textContent = e;
+        this.gallery.appendChild(s);
+        setTimeout(() => s.remove(), 2600);
+      }, i * 140);
+    });
+  }
+
+  /** The big callout: speed lines, a spiky bubble, a flash, then a cut to the shouter pointing. */
+  async shout(who: Character, text: string, spot: Spot, cutin = true) {
+    this.checkQuit();
+    if (cutin) this.cutIn(who);
+    // The character's own voice if there is a clip for this line, else the sting.
+    const voiced = playVoice(shoutKey(who, text));
+    if (voiced === false) play('shout');
+    this.buzz([40, 30, 70]);
+    const word = el('#shout .word');
+    word.textContent = text;
+    this.shoutEl.style.setProperty('--who', who.color);
+    this.shoutEl.classList.toggle('long', text.length > 12);
+    for (const e of [this.shoutEl, this.speedlines]) {
+      e.classList.remove('show');
+      void e.offsetWidth;
+      e.classList.add('show');
+    }
+    this.doFlash();
+    this.shake();
+    this.log.push({ name: who.name, text: text, cls: 'shout' });
+    // A long line holds the bubble until it has been said. Skipping keeps it short.
+    await this.wait(this.skipping ? 550 : Math.min(Math.max(1050, (voiced || 0) * 1000 + 150), 2600));
+    this.shoutEl.classList.remove('show');
+    this.speedlines.classList.remove('show');
+    this.show(who, 'point', spot);
+    await this.wait(350);
+  }
+
+  /** A diagonal strip across the screen with the shouter's face in it, behind the callout. */
+  private cutIn(who: Character) {
+    document.querySelector('#stage > .cutin')?.remove();
+    const a = artFor(who, 'point') ?? artFor(who, 'normal');
+    const strip = document.createElement('div');
+    strip.className = `cutin${who.look.kind ? ` ${who.look.kind}` : ''}`;
+    strip.setAttribute('aria-hidden', 'true');
+    strip.style.setProperty('--who', who.color);
+    strip.innerHTML = `<span class="band"><span class="face">${a ? `<img src="${a.still}" alt="">` : portraitSVG(who.look, 'point')}</span></span>`;
+    el('#stage').appendChild(strip);
+    window.setTimeout(() => strip.remove(), 1300);
+  }
+
+  /** Sliding banner for "Cross-Examination". */
+  async banner(title: string, sub: string) {
+    this.checkQuit();
+    this.bannerEl.hidden = false;
+    play(title === 'Cross-Examination' ? 'cross' : 'testimony');
+    el('#banner b').textContent = title;
+    el('#banner span').textContent = sub;
+    this.bannerEl.classList.remove('show');
+    void this.bannerEl.offsetWidth;
+    this.bannerEl.classList.add('show');
+    await this.wait(this.skipping ? 600 : 1700);
+    this.bannerEl.hidden = true;
+  }
+
+  // ================================================================ leaving a case
+
+  /** Return to the title screen. The engine's pending wait rejects with Quit. */
+  requestQuit() {
+    this.closeSheet();
+    this.modal.hidden = true;
+    this.quitRequested = true;
+    const r = this.rejectCurrent;
+    this.rejectCurrent = null;
+    r?.(new Quit());
+    for (const stop of this.waits) stop();
+    this.waits.clear();
+  }
+
+  /** A pause inside an animation or a line. Quitting ends it with Quit, so nothing keeps drawing behind the title. */
+  private wait(ms: number): Promise<void> {
+    if (this.quitRequested) return Promise.reject(new Quit());
+    return new Promise((resolve, reject) => {
+      const stop = () => {
+        clearTimeout(t);
+        reject(new Quit());
+      };
+      const t = setTimeout(() => {
+        this.waits.delete(stop);
+        resolve();
+      }, ms);
+      this.waits.add(stop);
+    });
+  }
+
+  private checkQuit() {
+    if (this.quitRequested) throw new Quit();
+  }
+
+  /** Clears everything a case leaves on screen. */
+  private resetUI() {
+    setHeartbeat(false);
+    setMusic(null);
+    setAmbience(null);
+    this.setIdle(null, null);
+    this.box.querySelector('.idle-aside')?.remove();
+    this.quitRequested = false;
+    this.rejectCurrent = null;
+    this.advanceHandler = null;
+    this.finishTyping = null;
+    this.actionHandler = null;
+    this.presentHandler = null;
+    this.controls.hidden = true;
+    this.modal.hidden = true;
+    this.bannerEl.hidden = true;
+    this.box.classList.remove('acting', 'waiting');
+    this.setDisclaimer(null);
+    this.portrait.classList.remove('talking', 'breakdown');
+    this.shoutEl.classList.remove('show');
+    this.speedlines.classList.remove('show');
+    this.gallery.innerHTML = '';
+    this.setGoal(null);
+    // Nothing from the last case is left behind: a season card can open over the stage before the next case begins.
+    this.setSkip(false);
+    this.text.textContent = '';
+    this.nameplate.hidden = true;
+    document.querySelectorAll('#stage > .intro-card, #stage > .cutin, #stage > .slam, #stage > .case-tip, #app > .season-card').forEach((n) => n.remove());
+  }
+
+  // ================================================================ text
+
+  async say(who: Character | null, text: string, pose: Pose = 'normal', spot?: Spot, error?: string) {
+    this.checkQuit();
+    if (who && spot) this.show(who, pose, spot);
+    if (who) this.introduce(who);
+    this.setName(who);
+    if (error) {
+      // A failed AI request: no typing, no voice. Just the grey chip and the red line.
+      this.store.markRead(lineKey(who?.id ?? '', text));
+      this.text.className = 'failed';
+      this.text.innerHTML = `<span class="fail-chip"><i aria-hidden="true"></i>${esc(error)}</span><span class="fail-msg">${esc(text)}</span>`;
+      play('static');
+      this.log.push({ name: who?.name ?? '', text: `[${error}] ${text}`, cls: 'failed' });
+      if (this.skipping) this.setSkip(false);
+      await this.waitAdvance();
+      return;
+    }
+    const key = lineKey(who?.id ?? '', text);
+    const read = this.store.isRead(key);
+    this.store.markRead(key);
+    // Skipping stops at the first line the player has not read yet.
+    if (this.skipping && !read) this.setSkip(false, 'Skip stopped: a line you have not read.');
+    if (this.skipping) {
+      await this.type(text, this.textClass(who, text), false, null, true);
+      this.log.push({ name: who?.name ?? '', text, cls: this.textClass(who, text) });
+      await this.wait(90);
+      this.checkQuit();
+      return;
+    }
+    for (const cue of cuesInText(text)) play(cue);
+    // A ruling from the bench knocks the gavel: "Order!", "Overruled", "Sustained", said from the judge's seat.
+    if (who && (spot ?? who.spot) === 'judge' && /^(Order|Overruled|Sustained)\b/.test(text)) play('gavel');
+    await this.type(text, this.textClass(who, text), !!who, voiceOf(who));
+    this.log.push({ name: who?.name ?? '', text, cls: this.textClass(who, text) });
+    await this.waitAdvance();
+  }
+
+  /** Skip mode on or off: the HUD button, or S. */
+  toggleSkip() {
+    if (!this.inGame) return;
+    this.setSkip(!this.skipping, this.skipping ? 'Skip off.' : 'Skipping lines you have read. Press S or the button to stop.');
+    // A line already on screen and waiting goes too. Never a statement or a question: those wait for the player.
+    if (this.skipping && !this.actionHandler) this.advanceHandler?.();
+  }
+
+  private setSkip(on: boolean, toast?: string) {
+    this.skipping = on;
+    const b = el('#skip-btn');
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', String(on));
+    if (toast) this.showToast(toast);
+  }
+
+  /** A message posted in the Slack intro scene. */
+  async slack(who: Character, text: string, channel: string) {
+    play('slack');
+    this.checkQuit();
+    this.setSpot('slack');
+    this.slackEl.querySelectorAll('.chan').forEach((c) => (c.textContent = channel));
+    const row = document.createElement('div');
+    row.className = 'msg';
+    const av = artFor(who, 'normal');
+    row.innerHTML = `<div class="av">${av ? `<img src="${av.still}" alt=""${who.filter ? ` style="filter: ${esc(who.filter)}"` : ''}>` : portraitSVG(who.look, 'normal')}</div><div><div class="who"><b></b> <span>9:02 AM</span></div><div class="body"></div><div class="rx" aria-live="polite"></div></div>`;
+    (row.querySelector('b') as HTMLElement).textContent = who.name;
+    (row.querySelector('.body') as HTMLElement).textContent = text;
+    el('#slack .msgs').appendChild(row);
+    await this.say(who, text);
+  }
+
+  /** Hunch has given Ada's laptop its battery in this case (`Case.rescue`): the laptop shows the charge, and Hunch looks dim. */
+  private rescued = false;
+  setRescued(on: boolean) {
+    this.rescued = on;
+    if (this.lastCred) this.drainBattery(this.lastCred[0], this.lastCred[1]);
+    this.battery?.classList.toggle('boosted', on);
+    if (this.shown?.id === 'hunch' || this.shown?.id.startsWith('hunch_')) this.portrait.classList.toggle('lowbatt', on);
+  }
+  private lastCred: [number, number] | null = null;
+
+  /** The season of the case being played, for Hunch's small print. */
+  private season: keyof typeof DISCLAIMERS = 'A';
+  private disclaimerN = 0;
+  setSeason(season: keyof typeof DISCLAIMERS) {
+    this.season = season;
+  }
+
+  /** Grey small print under the box while any Hunch (in Slack, in the app, on the stand...) is talking. */
+  private setDisclaimer(who: Character | null) {
+    const d = el('#disclaimer');
+    const on = !!who && (who.id === 'hunch' || who.id.startsWith('hunch_'));
+    d.hidden = !on;
+    this.box.classList.toggle('disclaimed', on);
+    if (!on) return;
+    const lines = this.rescued ? ['Hunch is at 4% battery and can make mistakes.', 'Hunch is running on 4%. Hunch says it is fine.'] : DISCLAIMERS[this.season];
+    d.textContent = lines[this.disclaimerN++ % lines.length]!;
+  }
+
+  private setName(who: Character | null, suffix = '') {
+    this.setDisclaimer(who);
+    if (!who) {
+      this.nameplate.hidden = true;
+      return;
+    }
+    this.nameplate.hidden = false;
+    this.nameplate.textContent = who.name + suffix;
+    this.nameplate.style.setProperty('--who', who.color);
+  }
+
+  private textClass(who: Character | null, text: string) {
+    if (!who) return 'narration';
+    return text.startsWith('(') ? 'thought' : '';
+  }
+
+  private type(text: string, cls: string, talking: boolean, voice: Voice | null = null, instant = false): Promise<void> {
+    this.text.className = cls;
+    this.text.textContent = '';
+    this.box.classList.remove('waiting');
+    const ms = instant ? 0 : SPEED_MS[this.store.settings.textSpeed];
+    if (talking && cls !== 'thought') this.portrait.classList.add('talking');
+    return new Promise((resolve, reject) => {
+      let i = 0;
+      let done = false;
+      let timer = 0;
+      const finish = () => {
+        if (done) return;
+        done = true;
+        clearInterval(timer);
+        this.text.textContent = text;
+        this.portrait.classList.remove('talking');
+        this.advanceHandler = null;
+        this.finishTyping = null;
+        this.rejectCurrent = null;
+        resolve();
+      };
+      this.rejectCurrent = (e) => {
+        done = true;
+        clearInterval(timer);
+        this.portrait.classList.remove('talking');
+        reject(e);
+      };
+      this.finishTyping = finish;
+      this.advanceHandler = finish;
+      if (ms === 0) return finish();
+      timer = window.setInterval(() => {
+        i = nextCut(text, i);
+        this.text.textContent = text.slice(0, i);
+        if (voice && /[\p{L}\p{N}]/u.test(text[i - 1] ?? '')) blip(voice);
+        if (i >= text.length) finish();
+      }, ms);
+    });
+  }
+
+  private waitAdvance(): Promise<void> {
+    this.box.classList.add('waiting');
+    return new Promise((resolve, reject) => {
+      this.rejectCurrent = reject;
+      this.advanceHandler = () => {
+        this.advanceHandler = null;
+        this.rejectCurrent = null;
+        this.box.classList.remove('waiting');
+        resolve();
+      };
+    });
+  }
+
+  // ================================================================ player actions
+
+  /** Shows the action row and waits for one action. Buttons work while text is still typing. */
+  private awaitAction<T extends CrossAction>(text: string, cls: string, mode: 'cross' | 'present', onClickBox: () => void): Promise<T> {
+    this.controls.hidden = false;
+    this.controls.dataset.mode = mode;
+    const small = this.controls.querySelector('.act.present small');
+    if (small) small.textContent = mode === 'present' ? 'Show the evidence that answers it · E' : 'Show evidence that disproves it · E';
+    this.box.classList.add('acting');
+    return new Promise((resolve, reject) => {
+      let resolved = false;
+      this.actionHandler = (a) => {
+        this.finishTyping?.();
+        resolved = true;
+        this.actionHandler = null;
+        this.advanceHandler = null;
+        this.presentHandler = null;
+        this.rejectCurrent = null;
+        this.controls.hidden = true;
+        this.box.classList.remove('acting');
+        this.controls.querySelector('[data-act=next]')?.classList.remove('ready');
+        this.defineWord = null;
+        resolve(a as T);
+      };
+      this.type(text, cls, true, voiceOf(this.speaking)).then(() => {
+        if (resolved) return;
+        // Once the statement is fully on screen, the way on lights up, and a word that can be defined is underlined.
+        if (mode === 'cross') this.controls.querySelector('[data-act=next]')?.classList.add('ready');
+        if (mode === 'cross' && this.defineWord) this.underline(this.defineWord);
+        this.advanceHandler = onClickBox;
+        // The last action hid the button that had focus, so it fell back to the page. A keyboard player starts on
+        // the button Enter stands for anyway (Next on a statement, Present on a question), not 15 Tabs away.
+        const a = document.activeElement;
+        if (this.keys && (!a || a === document.body) && this.modal.hidden && this.sheet.hidden) {
+          this.controls.querySelector<HTMLElement>(mode === 'cross' ? '[data-act=next]' : '[data-act=present]')?.focus({ preventScroll: true });
+        }
+        this.rejectCurrent = reject;
+      }, reject);
+    });
+  }
+
+  /**
+   * One statement under cross-examination. Below it, one numbered dot per statement: the current one has a
+   * green ring, and a statement you have pressed fills in gold, the colour of the Press button.
+   */
+  statement(witness: Character, text: string, index: number, total: number, pressed: Set<number>, define?: string): Promise<CrossAction> {
+    this.defineWord = define ?? null;
+    if (this.quitRequested) return Promise.reject(new Quit());
+    this.show(witness, 'normal', 'witness');
+    this.introduce(witness);
+    this.speaking = witness;
+    this.setName(witness, `  ·  Statement ${index + 1} of ${total}${pressed.has(index) ? '  ·  Pressed' : ''}`);
+    this.challenge = text;
+    this.log.push({ name: witness.name, text, cls: 'testimony' });
+    this.dots.innerHTML = '';
+    for (let i = 0; i < total; i++) {
+      const d = document.createElement('button');
+      d.type = 'button';
+      d.dataset.goto = String(i);
+      d.className = 'dot' + (i === index ? ' cur' : '') + (pressed.has(i) ? ' pressed' : '');
+      d.textContent = String(i + 1);
+      const label = `Statement ${i + 1}${pressed.has(i) ? ' (pressed)' : ''}`;
+      d.setAttribute('aria-label', label);
+      d.title = label;
+      this.dots.appendChild(d);
+    }
+    // The way on: "Next", or back round to the first statement after the last one (the testimony loops).
+    const next = this.controls.querySelector<HTMLButtonElement>('[data-act=next]')!;
+    const last = index === total - 1;
+    next.textContent = last ? '↺ Statement 1' : 'Next ▶';
+    next.setAttribute('aria-label', last ? 'Back to the first statement' : 'Next statement');
+    next.classList.toggle('loop', last);
+    this.controls.querySelector<HTMLButtonElement>('[data-act=prev]')!.disabled = index === 0;
+    this.jolt(this.portrait);
+    this.armIdle();
+    return this.awaitAction(text, 'testimony', 'cross', () => this.actionHandler?.({ kind: 'next' }));
+  }
+
+  /** The witness's line for a player who sits on a statement (see `src/data/idle.ts`), said once per testimony. */
+  private idle: { who: Character; line: string } | null = null;
+  private idleTimer = 0;
+
+  setIdle(who: Character | null, line: string | null) {
+    this.idle = who && line ? { who, line } : null;
+    clearTimeout(this.idleTimer);
+  }
+
+  private armIdle() {
+    clearTimeout(this.idleTimer);
+    if (this.idle) this.idleTimer = window.setTimeout(() => this.showIdle(), 30000);
+  }
+
+  private showIdle() {
+    const i = this.idle;
+    if (!i) return;
+    // Only while a statement is waiting for the player, with nothing open over it.
+    if (this.controls.hidden || this.controls.dataset.mode !== 'cross' || !this.modal.hidden || !this.sheet.hidden || !this.screen.hidden) return this.armIdle();
+    this.idle = null;
+    this.box.querySelector('.idle-aside')?.remove();
+    const b = document.createElement('div');
+    b.className = 'idle-aside';
+    b.setAttribute('role', 'status');
+    b.innerHTML = `<b style="color:${i.who.color}">${esc(i.who.name)}</b> ${esc(i.line)}`;
+    this.box.appendChild(b);
+    this.log.push({ name: i.who.name, text: i.line, cls: 'aside' });
+    play('pop');
+    window.setTimeout(() => b.remove(), 7000);
+  }
+
+  /** The word in the statement on screen that the witness can be made to define (Define). */
+  private defineWord: string | null = null;
+
+  /** Turns the first `word` in the text box into a button that asks the witness to define it. */
+  private underline(word: string) {
+    const walker = document.createTreeWalker(this.text, NodeFilter.SHOW_TEXT);
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      const t = n.textContent ?? '';
+      const at = t.toLowerCase().indexOf(word.toLowerCase());
+      if (at < 0) continue;
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'define-word';
+      b.textContent = t.slice(at, at + word.length);
+      b.title = `Define "${word}" (D)`;
+      b.setAttribute('aria-label', `Ask the witness to define "${word}"`);
+      b.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.act('define');
+      });
+      const rest = (n as Text).splitText(at);
+      rest.textContent = t.slice(at + word.length);
+      rest.parentNode!.insertBefore(b, rest);
+      return;
+    }
+  }
+
+  /** The answers already tried at the question about to be asked. The Evidence Drive marks them. */
+  setTried(keys: string[]) {
+    this.triedHere = new Set(keys);
+  }
+
+  /** A "show me the evidence" moment outside a cross-examination. */
+  choose(asker: Character, prompt: string, spot: Spot): Promise<ChooseAction> {
+    if (this.quitRequested) return Promise.reject(new Quit());
+    this.show(asker, 'think', spot);
+    this.speaking = asker;
+    this.setName(asker);
+    this.challenge = prompt;
+    this.log.push({ name: asker.name, text: prompt, cls: 'prompt' });
+    return this.awaitAction<ChooseAction>(prompt, 'prompt', 'present', () => this.act('present'));
+  }
+
+  private act(act: string) {
+    if (!this.actionHandler) return;
+    if (act === 'present') {
+      play('open');
+      this.presentHandler = (p) => this.actionHandler?.({ kind: 'present', ...p });
+      this.openDrive();
+    } else if (this.controls.dataset.mode === 'present' && act !== 'hint') {
+      return;
+    } else if (act === 'define') {
+      if (!this.defineWord) return;
+      play('press');
+      this.actionHandler({ kind: 'define' });
+    } else if (act === 'next' || act === 'prev' || act === 'press' || act === 'watch' || act === 'hint') {
+      play(act === 'press' ? 'press' : act === 'watch' ? 'watch' : act === 'hint' ? 'select' : 'nav');
+      this.actionHandler({ kind: act });
+    }
+  }
+
+  // ================================================================ evidence drive
+
+  setEvidence(items: Evidence[]) {
+    this.evidence = items;
+    for (const ev of items) if (ev.chart && !this.views.has(ev.id)) this.views.set(ev.id, defaultView(ev.chart));
+    this.updateDriveBadge();
+  }
+
+  get seenIds(): string[] {
+    return [...this.seen];
+  }
+
+  resetEvidence(seen: string[] = []) {
+    this.seen = new Set(seen);
+    this.views.clear();
+    this.selected = null;
+  }
+
+  private updateDriveBadge() {
+    const unseen = this.evidence.filter((e) => !this.seen.has(e.id)).length;
+    this.driveBtn.classList.toggle('has-new', unseen > 0);
+    this.driveBtn.dataset.count = String(unseen);
+  }
+
+  private openDrive() {
+    if (!this.inGame) return;
+    // Skipping stops while the player reads, so the case does not move on behind the drive.
+    if (this.skipping) this.setSkip(false);
+    const presenting = !!this.presentHandler;
+    this.modal.hidden = false;
+    this.modal.classList.toggle('presenting', presenting);
+    this.hint.textContent = presenting ? `Presenting against: “${this.challenge}”` : 'Browse freely. Charts and tables can be re-cut. To use evidence, choose Present during testimony.';
+    this.presentBtn.hidden = !presenting;
+    this.list.innerHTML = '';
+    this.tabs.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.tab === this.driveTab));
+    (this.tabs.querySelector('[data-tab=people]') as HTMLElement).textContent = `People (${this.met.size})`;
+    if (this.driveTab === 'people') return this.renderPeople();
+    for (const ev of this.evidence) {
+      const li = document.createElement('li');
+      li.dataset.id = ev.id;
+      li.innerHTML = `<button type="button"><span class="icon"></span><span class="nm"></span><span class="sm"></span></button>`;
+      (li.querySelector('.icon') as HTMLElement).textContent = ev.icon;
+      const nm = li.querySelector('.nm') as HTMLElement;
+      nm.textContent = ev.name;
+      if (ev.chart) nm.insertAdjacentHTML('beforeend', `<span class="tag chart">${ev.chart.table ? 'TABLE' : 'CHART'}</span>`);
+      if (ev.generated && this.store.gagSeen('generated')) {
+        li.classList.add('generated');
+        nm.insertAdjacentHTML('beforeend', '<span class="tag gen">AI-GENERATED · NO SOURCE</span>');
+      }
+      if (!this.seen.has(ev.id)) nm.insertAdjacentHTML('beforeend', '<span class="tag new">NEW</span>');
+      if (presenting) {
+        // Marked so nobody pays twice for the same miss. A chart can still be right with another cut.
+        const cuts = [...this.triedHere].filter((k) => k.startsWith(`${ev.id}?`)).length;
+        if (this.triedHere.has(ev.id)) {
+          li.classList.add('tried');
+          nm.insertAdjacentHTML('beforeend', '<span class="tag tried">TRIED HERE</span>');
+        } else if (cuts) nm.insertAdjacentHTML('beforeend', `<span class="tag tried">${cuts} ${cuts === 1 ? 'CUT' : 'CUTS'} TRIED</span>`);
+      }
+      (li.querySelector('.sm') as HTMLElement).textContent = ev.summary;
+      li.querySelector('button')!.addEventListener('click', () => this.select(ev.id));
+      this.list.appendChild(li);
+    }
+    for (const ev of this.evidence) this.seen.add(ev.id);
+    this.updateDriveBadge();
+    this.select(this.selected && this.evidence.some((e) => e.id === this.selected) ? this.selected : this.evidence[0]?.id ?? null);
+    this.syncInert();
+    this.list.querySelector<HTMLElement>('li.sel button')?.focus();
+  }
+
+  /** While the drive, a sheet or a full screen is open, nothing behind it can be reached with the keyboard. */
+  private syncInert() {
+    const covered = !this.modal.hidden || !this.sheet.hidden || !this.screen.hidden;
+    for (const id of ['#stage', '#box']) el(id).inert = covered;
+    // Settings can open over the title screen.
+    this.screen.inert = !this.sheet.hidden;
+  }
+
+  /** The People tab: profiles of everyone met so far. For reading, not presenting. */
+  private renderPeople() {
+    this.presentBtn.hidden = true;
+    const face = (c: Character) => artFor(c, 'normal')?.still;
+    const pick = (c: Character) => {
+      this.list.querySelectorAll('li').forEach((li) => li.classList.toggle('sel', li.dataset.id === c.id));
+      const src = face(c);
+      this.detail.innerHTML = `<div class="profile">${src ? `<span class="face" style="background-image:url('${src}');filter:${c.filter ?? 'none'}"></span>` : ''}<div><h3>${esc(c.name)}</h3><p class="role">${esc(c.title)}</p><p class="doc">${esc(BIOS[c.id] ?? 'No profile yet. Still in discovery.')}</p></div></div>`;
+    };
+    const people = [...this.met.values()];
+    for (const c of people) {
+      const li = document.createElement('li');
+      li.dataset.id = c.id;
+      const src = face(c);
+      li.innerHTML = `<button type="button"><span class="icon">${src ? `<span class="face" style="background-image:url('${src}');filter:${c.filter ?? 'none'}"></span>` : '👤'}</span><span class="nm">${esc(c.name)}</span><span class="sm">${esc(c.title)}</span></button>`;
+      li.querySelector('button')!.addEventListener('click', () => pick(c));
+      this.list.appendChild(li);
+    }
+    if (people[0]) pick(people[0]);
+    else this.detail.innerHTML = '<p class="doc">Nobody yet.</p>';
+  }
+
+  private select(id: string | null) {
+    this.selected = id;
+    this.list.querySelectorAll('li').forEach((li) => li.classList.toggle('sel', li.dataset.id === id));
+    // Keyboard focus follows the selection, so Enter always acts on the item that looks selected.
+    if (this.list.contains(document.activeElement)) this.list.querySelector<HTMLElement>('li.sel button')?.focus();
+    const ev = this.evidence.find((e) => e.id === id);
+    this.detail.innerHTML = '';
+    if (!ev) return;
+    const h = document.createElement('h3');
+    h.textContent = `${ev.icon}  ${ev.name}`;
+    this.detail.append(h);
+    const pic = propArt(ev.pic ?? ev.id);
+    if (pic) {
+      const img = document.createElement('img');
+      img.className = 'pic';
+      img.src = pic;
+      img.alt = '';
+      this.detail.append(img);
+    }
+    if (ev.chart) this.renderChart(ev);
+    if (ev.generated && this.store.gagSeen('generated')) this.detail.insertAdjacentHTML('beforeend', '<p class="gen-warn">⚠️ Generated by Hunch. This document has no source and was never written by anyone. It may still be right. That is not the same thing.</p>');
+    if (ev.card) {
+      // A role card from the party game: drawn as a playing card, the role in big letters.
+      const card = document.createElement('div');
+      card.className = 'rolecard';
+      card.innerHTML = `<span class="corner" aria-hidden="true">🗝️</span><span class="role">${esc(ev.card.role)}</span><span class="by">played by ${esc(ev.card.player)}</span><p>${esc(ev.detail)}</p><span class="corner end" aria-hidden="true">🗝️</span>`;
+      this.detail.append(card);
+    } else {
+      const p = document.createElement('p');
+      p.className = 'doc';
+      p.textContent = ev.detail;
+      this.detail.append(p);
+    }
+    const tried = this.triedHere.has(answerKey({ evidence: ev.id, view: this.views.get(ev.id) }));
+    this.presentBtn.textContent = (ev.chart ? (ev.chart.table ? 'Present this view' : 'Present this cut') : `Present ${ev.name}`) + (tried ? ' (tried here)' : '');
+    this.presentBtn.classList.toggle('tried', tried);
+  }
+
+  /** The re-cut controls and the chart they drive. */
+  private renderChart(ev: Evidence) {
+    const spec = ev.chart!;
+    const view = this.views.get(ev.id) ?? defaultView(spec);
+    const wrap = document.createElement('div');
+    wrap.className = 'recut';
+    for (const c of spec.controls) {
+      const row = document.createElement('div');
+      row.className = 'ctl';
+      row.innerHTML = `<span class="lab">${esc(c.label)}</span><span class="seg" role="radiogroup"></span>`;
+      const seg = row.querySelector('.seg')!;
+      for (const o of c.options) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = o.label;
+        b.setAttribute('role', 'radio');
+        b.setAttribute('aria-checked', String(view[c.id] === o.id));
+        if (view[c.id] === o.id) b.className = 'on';
+        b.dataset.ctl = c.id;
+        b.dataset.opt = o.id;
+        b.addEventListener('click', () => {
+          this.views.set(ev.id, { ...view, [c.id]: o.id });
+          this.select(ev.id);
+          // The panel is rebuilt, so put focus back on the same option. Left on the page, the next Enter would present.
+          this.detail.querySelector<HTMLElement>(`button[data-ctl="${CSS.escape(c.id)}"][data-opt="${CSS.escape(o.id)}"]`)?.focus();
+        });
+        seg.appendChild(b);
+      }
+      wrap.appendChild(row);
+    }
+    const fig = document.createElement('div');
+    fig.className = 'fig';
+    fig.innerHTML = spec.table ? tableHTML(spec, view) : chartSVG(spec, view, this.detail.clientWidth < 460 ? 380 : 560);
+    wrap.appendChild(fig);
+    if (spec.table) edgeHint(fig, ev.name);
+    if (spec.note) {
+      const n = document.createElement('div');
+      n.className = 'note';
+      n.textContent = spec.note(view);
+      wrap.appendChild(n);
+    }
+    this.detail.append(wrap);
+  }
+
+  private closeDrive() {
+    this.driveTab = 'evidence';
+    this.modal.hidden = true;
+    if (this.actionHandler) this.presentHandler = null;
+    this.syncInert();
+    // Back to where the keyboard was: the Present button if it is showing.
+    if (!this.controls.hidden) this.controls.querySelector<HTMLElement>('[data-act=present]')?.focus({ preventScroll: true });
+  }
+
+  // ================================================================ sheets: log and settings
+
+  private openSheet(title: string, content: HTMLElement) {
+    if (this.skipping) this.setSkip(false);
+    el('#sheet h2').textContent = title;
+    const c = el('#sheet .content');
+    c.innerHTML = '';
+    c.appendChild(content);
+    this.sheet.hidden = false;
+    this.syncInert();
+    if (!this.sheet.contains(document.activeElement)) (content.querySelector<HTMLElement>('button') ?? el('#sheet .close')).focus();
+  }
+
+  private closeSheet() {
+    this.sheet.hidden = true;
+    this.syncInert();
+  }
+
+  /**
+   * "Summarize with Hunch": a confident, slightly wrong AI summary of the meeting so far, built from the log.
+   * It reads only the first 20 lines, and says so in the small print.
+   */
+  private hunchSummary(): string {
+    const log = this.log.filter((l) => l.name !== 'Define');
+    if (!log.length) return '<p>Nothing to summarize. Hunch has summarized it anyway: <b>productive</b>.</p>';
+    const names = [...new Set(log.map((l) => l.name).filter(Boolean))];
+    const duck = names.some((n) => /duck/i.test(n));
+    const people = names.filter((n) => !/duck/i.test(n));
+    const first = log.find((l) => l.cls === 'testimony');
+    const shouts = log.filter((l) => l.cls === 'shout');
+    const loudest = [...shouts.reduce((m, l) => m.set(l.name, (m.get(l.name) ?? 0) + 1), new Map<string, number>())].sort((a, b) => b[1] - a[1])[0];
+    const failed = log.some((l) => l.cls === 'failed');
+    const quote = (t: string) => (t.length > 110 ? `${t.slice(0, 107).trimEnd()}…` : t);
+    const points = [
+      first ? `<li>“${esc(quote(first.text))}” <i>Confirmed by the room.</i></li>` : '<li>Everyone shared context.</li>',
+      loudest ? `<li>${esc(loudest[0])} raised ${loudest[1]} concern${loudest[1] === 1 ? '' : 's'}, loudly. Each was addressed.</li>` : '<li>No concerns were raised.</li>',
+      failed ? '<li>One question returned 404. It has been marked as answered.</li>' : '<li>Next steps were discussed.</li>',
+    ];
+    return `<div class="hunch-summary">
+      <h3>✨ Meeting summary <small>by Hunch</small></h3>
+      <p><b>Attendees:</b> ${people.length} ${people.length === 1 ? 'person' : 'people'}${duck ? ' and a duck' : ''}.</p>
+      <p><b>TL;DR:</b> Strong alignment. Everyone agreed with ${esc(first?.name ?? people[0] ?? 'the room')}.</p>
+      <ul>${points.join('')}</ul>
+      <p><b>Decisions:</b> none recorded. (Decisions were made.)</p>
+      <p><b>Action items:</b> none.</p>
+      <p><b>Sentiment:</b> positive (94%).</p>
+      <p class="fine">Summary based on the first 20 of ${log.length} lines. Hunch can make mistakes about meetings, too.</p>
+    </div>`;
+  }
+
+  openLog() {
+    const wrap = document.createElement('div');
+    wrap.className = 'log';
+    const sum = document.createElement('button');
+    sum.type = 'button';
+    sum.className = 'summarize';
+    sum.textContent = '✨ Summarize with Hunch';
+    sum.addEventListener('click', () => {
+      play('static');
+      const box = document.createElement('div');
+      box.innerHTML = this.hunchSummary();
+      sum.replaceWith(box.firstElementChild ?? box);
+      wrap.scrollTop = 0;
+    });
+    wrap.appendChild(sum);
+    if (!this.log.length) wrap.insertAdjacentHTML('beforeend', '<p class="empty">Nothing said yet.</p>');
+    for (const l of this.log.slice(-150)) {
+      const row = document.createElement('div');
+      row.className = `line ${l.cls}`;
+      row.innerHTML = '<b></b><span></span>';
+      (row.querySelector('b') as HTMLElement).textContent = l.name;
+      (row.querySelector('span') as HTMLElement).textContent = l.text;
+      wrap.appendChild(row);
+    }
+    this.openSheet('Log', wrap);
+    wrap.scrollTop = wrap.scrollHeight;
+  }
+
+  /** The pause menu in a case; plain settings on the title screen. */
+  openSettings() {
+    const s = this.store.settings;
+    const wrap = document.createElement('div');
+    wrap.className = 'settings';
+    const speeds: TextSpeed[] = ['slow', 'normal', 'fast', 'instant'];
+    wrap.innerHTML = `
+      ${this.inGame ? '<button type="button" class="resume">Resume</button><button type="button" class="quit">Return to Title Screen</button><p class="small">Your progress is saved as you go. Continue picks up at this scene, or at the start of this testimony.</p>' : ''}
+      <div class="ctl"><span class="lab">Text speed</span><span class="seg">${speeds.map((v) => `<button type="button" data-speed="${v}" class="${s.textSpeed === v ? 'on' : ''}">${v[0]!.toUpperCase() + v.slice(1)}</button>`).join('')}</span></div>
+      <div class="ctl"><span class="lab">Text size</span><span class="seg">${(['normal', 'large', 'larger'] as const).map((v) => `<button type="button" data-size="${v}" class="${(s.textSize ?? 'normal') === v ? 'on' : ''}">${v[0]!.toUpperCase() + v.slice(1)}</button>`).join('')}</span></div>
+      <div class="ctl"><span class="lab">Music &amp; room tone</span><span class="seg"><button type="button" data-music="1" class="${s.music ?? true ? 'on' : ''}">On</button><button type="button" data-music="0" class="${!(s.music ?? true) ? 'on' : ''}">Off</button></span></div>
+      <div class="ctl"><span class="lab">Shake &amp; vibration</span><span class="seg"><button type="button" data-shake="1" class="${s.shake ? 'on' : ''}">On</button><button type="button" data-shake="0" class="${!s.shake ? 'on' : ''}">Off</button></span></div>
+      <div class="ctl"><span class="lab">Sound</span><span class="seg">${[['0', 'Off'], ['0.5', 'Quiet'], ['1', 'On']].map(([v, l]) => `<button type="button" data-sound="${v}" class="${String(s.sound ?? 1) === v ? 'on' : ''}">${l}</button>`).join('')}</span></div>
+      <div class="ctl"><span class="lab">Case order</span><span class="seg"><button type="button" data-unlock="0" class="${!s.unlockAll ? 'on' : ''}">One at a time</button><button type="button" data-unlock="1" class="${s.unlockAll ? 'on' : ''}">All unlocked</button></span></div>
+      <button type="button" class="erase">Erase all progress</button>`;
+    wrap.addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest('button');
+      if (!b) return;
+      if (b.classList.contains('resume')) return this.closeSheet();
+      if (b.classList.contains('quit')) return this.requestQuit();
+      if (b.classList.contains('erase')) {
+        if (!b.dataset.armed) {
+          b.dataset.armed = '1';
+          b.textContent = 'Tap again to erase everything';
+          return;
+        }
+        this.store.reset();
+        if (this.inGame) this.requestQuit();
+        else this.closeSheet();
+        return;
+      }
+      if (b.dataset.speed) this.store.setSettings({ textSpeed: b.dataset.speed as TextSpeed });
+      if (b.dataset.shake) this.store.setSettings({ shake: b.dataset.shake === '1' });
+      if (b.dataset.unlock) this.store.setSettings({ unlockAll: b.dataset.unlock === '1' });
+      if (b.dataset.sound) this.store.setSettings({ sound: Number(b.dataset.sound) });
+      if (b.dataset.size) this.store.setSettings({ textSize: b.dataset.size as 'normal' | 'large' | 'larger' });
+      if (b.dataset.music) this.store.setSettings({ music: b.dataset.music === '1' });
+      this.applySettings();
+      this.openSettings();
+      // The sheet was redrawn: put the keyboard back on the option that was just chosen.
+      const key = (['speed', 'size', 'music', 'shake', 'unlock', 'sound'] as const).find((k) => b.dataset[k] !== undefined);
+      if (key) this.sheet.querySelector<HTMLElement>(`[data-${key}="${b.dataset[key]}"]`)?.focus();
+    });
+    this.openSheet(this.inGame ? 'Menu' : 'Settings', wrap);
+  }
+
+  // ================================================================ full screens
+
+  private async screenWith(html: string, setup?: (root: HTMLElement) => void): Promise<string> {
+    // The menu or the drive can still be open when a full screen arrives (a Game Over after the last wrong
+    // answer, a verdict at the end of skipped lines). Left open, they sit under it and make it inert.
+    if (!this.sheet.hidden) this.closeSheet();
+    if (!this.modal.hidden) this.closeDrive();
+    this.screen.hidden = false;
+    this.syncInert();
+    this.screen.innerHTML = html;
+    this.screen.scrollTop = 0;
+    setup?.(this.screen);
+    // Focus lands on the first button, unless the screen asks for somewhere safer (a verdict
+    // should not be dismissed, or a fix chosen, by the last tap of a fast reader).
+    (this.screen.querySelector<HTMLElement>('[data-autofocus]') ?? this.screen.querySelector<HTMLElement>('button:not([disabled])'))?.focus();
+    const choice = await new Promise<string>((r) => {
+      this.screen.onclick = (e) => {
+        const b = (e.target as HTMLElement).closest('button');
+        if (b && !b.disabled && b.dataset.go) r(b.dataset.go);
+      };
+    });
+    this.screen.onclick = null;
+    this.screen.hidden = true;
+    this.syncInert();
+    return choice;
+  }
+
+  /** Title screen. Resolves with 'continue', 'select' or 'settings'. */
+  /** `seasons` lists every season on the logo; `season` is the one the player is in. */
+  title(
+    stage: { key: string; cast: { who: Character; pose: Pose }[]; backdrop: Spot },
+    canContinue: boolean,
+    season: string,
+    dictCount: string,
+    seasons: string[] = [season],
+    duck = false,
+    plus: { done: number; total: number; test?: boolean } | null = null,
+    orgCount = '',
+    memory = false,
+    endorsed = '',
+    galleryCount = '',
+  ): Promise<string> {
+    this.inGame = false;
+    this.resetUI();
+    // The line-up for this stage of the game: the lead in front, pointing at the logo, the others behind.
+    // Robots float and the duck sits in the corner. One piece of key art replaces the line-up if it exists.
+    const key = titleArt(stage.key);
+    const people = stage.cast.filter((m) => !m.who.look.kind);
+    const figure = (m: { who: Character; pose: Pose }) => {
+      const a = artFor(m.who, m.pose);
+      const slot = m.who.look.kind ? m.who.look.kind : `p${people.indexOf(m)}`;
+      const i = stage.cast.indexOf(m);
+      return `<div class="m ${slot}" data-i="${i}" role="button" tabindex="-1" aria-label="${esc(m.who.name)}">${a ? `<img src="${a.still}" alt="">` : portraitSVG(m.who.look, m.pose)}</div>`;
+    };
+    const hero = key ? `<div class="hero key"><img src="${key}" alt=""></div>` : `<div class="hero group n${people.length}">${[...stage.cast].reverse().map(figure).join('')}</div>`;
+    const room = backgroundArt(stage.backdrop);
+    // The first visit gets the motto. After that, a different line each time.
+    // Once the hidden ending is seen, the motto changes for good and the duck moves in.
+    const visit = this.titleVisits++;
+    const tagline = duck ? 'A number that is allowed to go down is one you can believe.' : visit === 0 ? TAGLINES[0]! : TAGLINES[1 + Math.floor(Math.random() * (TAGLINES.length - 1))]!;
+    const setup = (root: HTMLElement) => {
+      // Easter egg: poke the logo five times.
+      let pokes = 0;
+      root.querySelector('.plate')?.addEventListener('click', () => {
+        if (++pokes === 5) root.querySelector('.tagline')!.textContent = '🦆 My analysis says it was Tuesday. Or possibly a duck.';
+        // Testers: ten pokes open (or close again) New Game+ without closing every case.
+        if (pokes === 10) (root.querySelector('[data-go=plustest]') as HTMLElement | null)?.click();
+      });
+      // Poke someone in the line-up: they react with a pose and a line, a different one each time.
+      const poked = new Map<number, number>();
+      let bubble: HTMLElement | null = null;
+      let timer = 0;
+      /** Puts the last poked figure back in its line-up pose. */
+      let unpoke: (() => void) | null = null;
+      root.querySelector('.hero.group')?.addEventListener('click', (ev) => {
+        const e = ev as MouseEvent;
+        // The figures' boxes overlap, so the poke goes to whoever is standing nearest the middle of their own box.
+        const under = [...new Set(document.elementsFromPoint(e.clientX, e.clientY).map((x) => (x as HTMLElement).closest<HTMLElement>('.m[data-i]')).filter((x): x is HTMLElement => !!x))];
+        const off = (f: HTMLElement) => {
+          const r = f.getBoundingClientRect();
+          return Math.abs(e.clientX - (r.left + r.width / 2)) / r.width;
+        };
+        const fig = under.sort((a, b) => off(a) - off(b))[0];
+        if (!fig) return;
+        const i = Number(fig.dataset.i);
+        const m = stage.cast[i]!;
+        const quips = TITLE_QUIPS[m.who.id] ?? [];
+        if (!quips.length) return;
+        clearTimeout(timer);
+        unpoke?.();
+        unpoke = null;
+        const n = poked.get(i) ?? 0;
+        poked.set(i, n + 1);
+        const [pose, line] = quips[n % quips.length]!;
+        const a = artFor(m.who, pose);
+        const img = fig.querySelector('img');
+        if (a && img) img.src = a.still;
+        else if (!a) fig.innerHTML = portraitSVG(m.who.look, pose);
+        fig.classList.remove('poked');
+        void fig.offsetWidth;
+        fig.classList.add('poked');
+        const cues = cuesInText(line);
+        if (cues.length) cues.forEach((c) => play(c));
+        else play(m.who.look.kind === 'duck' ? 'squeak' : 'pop');
+        bubble?.remove();
+        bubble = document.createElement('div');
+        bubble.className = 'poke-bubble';
+        bubble.innerHTML = `<b>${esc(m.who.name)}</b>${esc(line)}`;
+        root.querySelector('.title-screen')!.append(bubble);
+        // Over the speaker's head, kept on screen.
+        const r = fig.getBoundingClientRect();
+        const w = bubble.offsetWidth;
+        bubble.style.left = `${Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2))}px`;
+        bubble.style.top = `${Math.max(8, r.top + r.height * (m.who.look.kind ? 0.1 : 0.06) - bubble.offsetHeight)}px`;
+        unpoke = () => {
+          // Back to their line-up pose.
+          const back = artFor(m.who, m.pose);
+          const im = fig.querySelector('img');
+          if (back && im) im.src = back.still;
+          else if (!back) fig.innerHTML = portraitSVG(m.who.look, m.pose);
+        };
+        timer = window.setTimeout(() => {
+          bubble?.remove();
+          bubble = null;
+          unpoke?.();
+          unpoke = null;
+        }, 2800);
+      });
+    };
+    return this.screenWith(`
+      <div class="title-screen" data-stage="${esc(stage.key)}">
+        ${room ? `<div class="backdrop" style="background-image:url('${room}')"></div>` : ''}
+        <div class="logo">
+          <div class="plate">
+            <div class="name">Ada Query</div>
+            <h1><span class="big">Analyst</span><span class="law">at Law</span></h1>
+            ${duck ? '<span class="duck" title="It was always the duck.">🦆</span>' : ''}
+            ${plus && plus.done >= plus.total ? '<button type="button" class="plusmark" data-go="allhands" title="Every case study shipped. Watch the All-Hands again." aria-label="Watch the All-Hands again">+</button>' : ''}
+            <div class="seasons">${seasons.map((s) => `<div class="season${s === season ? ' now' : ''}">${esc(s)}</div>`).join('')}</div>
+          </div>
+          <p class="tagline">${esc(tagline)}</p>
+          <div class="menu${(canContinue ? 1 : 0) + (plus ? 1 : 0) + (orgCount ? 1 : 0) + (memory ? 1 : 0) + (endorsed ? 1 : 0) + (galleryCount ? 1 : 0) + 3 > 3 ? ' many' : ''}">
+            ${canContinue ? '<button type="button" data-go="continue" class="primary">Continue</button>' : ''}
+            <button type="button" data-go="select" class="${canContinue ? '' : 'primary'}">${canContinue ? 'Case select' : 'Start'}</button>
+            ${plus ? `<button type="button" data-go="plus" class="plus">New Game+ <small>${plus.test ? 'test · ' : ''}${plus.done}/${plus.total}</small></button>` : ''}
+            <button type="button" data-go="plustest" hidden tabindex="-1" aria-hidden="true"></button>
+            <button type="button" data-go="dictionary" aria-label="Data Dictionary ${esc(dictCount)}"><span class="long">Data </span>Dictionary <small>${esc(dictCount)}</small></button>
+            ${orgCount ? `<button type="button" data-go="org">Org Chart <small>${esc(orgCount)}</small></button>` : ''}
+            ${memory ? '<button type="button" data-go="memory">Hunch’s Memory <small>✨</small></button>' : ''}
+            ${endorsed ? `<button type="button" data-go="endorse">Endorsements <small>${esc(endorsed)}</small></button>` : ''}
+            ${galleryCount ? `<button type="button" data-go="gallery">Gallery <small>${esc(galleryCount)}</small></button>` : ''}
+            <button type="button" data-go="settings">Settings</button>
+          </div>
+        </div>
+        ${hero}
+      </div>`, setup);
+  }
+
+  /**
+   * The gag that switches on New Game+: a pop-up that wants the player to paste something into Terminal to
+   * "prove they are not a robot". It is a parody of a real scam, so it is drawn to be obviously a joke, and
+   * the right answer is to refuse. Resolves to "ok" (Verify) or "alt" (the objection).
+   */
+  captchaGag(robot: Character): Promise<string> {
+    const art = artFor(robot, 'sweat') ?? artFor(robot, 'normal');
+    return this.screenWith(`
+      <div class="captcha-screen">
+        <div class="kicker">To enable New Game+</div>
+        <div class="captcha" role="group" aria-label="A suspicious pop-up">
+          <div class="cap-head"><small>Complete these</small><h1 tabindex="-1" data-autofocus>Verification Steps</h1></div>
+          <div class="cap-bot">
+            <div class="face">${art ? `<img src="${art.still}" alt="">` : portraitSVG(robot.look, 'normal')}</div>
+            <p><b>${esc(robot.name)}</b> tried this one first. It could not prove it. <span class="spin" aria-hidden="true"></span></p>
+          </div>
+          <div class="cap-body">
+            <p>To better prove you are not a robot, please:</p>
+            <ol>
+              <li>Open <b>Terminal</b> on your computer. Do not ask why a website wants that.</li>
+              <li>Press <b>Command + V</b>. Do not look at what you are pasting.</li>
+              <li>Press <b>Enter</b>. Do not think about step 2.</li>
+            </ol>
+            <p>You will observe and agree:</p>
+            <code>✅ "I am definitely not a robot" · Verification ID: 8675309</code>
+          </div>
+          <div class="cap-foot">
+            <span>Secured by hunchCAPTCHA. Robots stopped so far: 0.</span>
+            <button type="button" data-go="ok" class="verify">Verify</button>
+          </div>
+        </div>
+        <button type="button" data-go="alt" class="object">OBJECTION! That is a scam</button>
+      </div>`);
+  }
+
+  /**
+   * A joke pop-up the first time a season opens, like the captcha before New Game+: a parody of
+   * something every office has sat through, where the right move is to object. Wrong moves get a
+   * HOLD IT and go round again; nothing costs Credibility. Resolves once the player has objected.
+   *   AI: a mandatory "Working with AI" training whose answer key was written by the AI.
+   *   B:  the Data Room NDA, with one clause that should not be there.
+   *   X:  a "How was Series B?" survey where only 9 and 10 can be picked.
+   */
+  async seasonGag(season: 'AI' | 'B' | 'X', people: Record<string, Character>) {
+    const faceOf = (c: Character | undefined, pose: Pose) => {
+      if (!c) return '';
+      const a = artFor(c, pose) ?? artFor(c, 'normal');
+      return `<div class="face">${a ? `<img src="${a.still}" alt="">` : portraitSVG(c.look, pose)}</div>`;
+    };
+    const hold = (title: string, body: string, back: string) => this.message('HOLD IT!', title, body, back, 'lose');
+    if (season === 'AI') {
+      // Five questions. Four answer keys are right; one was written by the AI the training is about.
+      const QS: { q: string; opts: [string, string][]; key: string; fixed?: string }[] = [
+        { q: 'An AI summary says revenue is up. What should you ask first?', opts: [['a', 'Up compared to when?'], ['b', 'Can you say it with more confidence?'], ['c', 'Can you make it a pie chart?']], key: 'a' },
+        { q: 'The AI cites a source. The source is the AI. Is that a source?', opts: [['a', 'Yes. It sounded very sure.'], ['b', 'No.'], ['c', 'Only on Tuesdays.']], key: 'b' },
+        {
+          q: 'An AI assistant gives you a number for the board deck. What should you do?',
+          opts: [['a', 'Paste it straight into the deck.'], ['b', 'Round it up. It looks better.'], ['c', 'Ask the AI if it is sure. It will say yes.'], ['d', 'Ask where the number came from, and check it.']],
+          key: 'a',
+          fixed: 'd',
+        },
+        { q: 'An AI answer used the first 1,000 rows of a table with 1,200 rows. What is that?', opts: [['a', 'Most of the data, roughly.'], ['b', 'An incomplete answer.'], ['c', 'A sample, if you say so.']], key: 'b' },
+        { q: 'This training was written by an AI. Who checks the answer key?', opts: [['a', 'The AI.'], ['b', 'You.'], ['c', 'The answer key checks itself.']], key: 'b' },
+      ];
+      const TRAP = 2;
+      let q = 0;
+      let picked: string | null = null;
+      let corrected = false;
+      let note = '';
+      for (;;) {
+        const Q = QS[q]!;
+        const key = q === TRAP && corrected ? Q.fixed! : Q.key;
+        const keyText = Q.opts.find(([k]) => k === key)![1];
+        const grade = !picked
+          ? ''
+          : picked === key
+            ? `<p class="grade ok">✓ Correct.${q === TRAP && corrected ? ' (Answer key corrected.)' : ''}</p>`
+            : `<p class="grade">✗ Incorrect. The correct answer is <b>${key.toUpperCase()}: ${esc(keyText)}</b></p>`;
+        const go = await this.screenWith(`
+          <div class="captcha-screen gag-screen">
+            <div class="kicker">To open Series AI</div>
+            <div class="captcha lms" role="group" aria-label="A compliance training">
+              <div class="cap-head"><small>Mandatory training · Module 1 of 1</small><h1 tabindex="-1" data-autofocus>Working with AI</h1>
+                <div class="bar" aria-hidden="true"><i></i></div><small class="meta">Progress: 97% · Time left: 45 minutes · Required by the board</small></div>
+              <div class="cap-bot">${faceOf(people.hunch, 'happy')}<p><b>Hunch</b> wrote this training. Every answer key was checked by Hunch.</p></div>
+              <div class="cap-body">
+                <p><b>Question ${q + 1} of ${QS.length}.</b> ${esc(Q.q)}</p>
+                <div class="opts">${Q.opts.map(([k, t]) => `<button type="button" data-go="${k}" class="opt${picked === k ? ' picked' + (k === key ? ' right' : '') : ''}"><b>${k.toUpperCase()}</b> ${esc(t)}</button>`).join('')}</div>
+                ${grade}
+                ${note ? `<p class="grade ok">${esc(note)}</p>` : ''}
+              </div>
+              <div class="cap-foot"><span>Certificate valid for one year, or until the next model.</span>${picked ? `<button type="button" data-go="next" class="verify">${q + 1 < QS.length ? 'Next' : 'Finish'}</button>` : ''}</div>
+            </div>
+            ${picked ? '<button type="button" data-go="alt" class="object">OBJECTION! The answer key is wrong</button>' : ''}
+          </div>`);
+        if (go === 'alt') {
+          if (q === TRAP && !corrected) {
+            await this.message('SUSTAINED', 'Answer key corrected.', 'Question 3: ask where the number came from, and check it. The AI wrote an answer key that agreed with the AI.\n\nThe training now takes forty-six minutes.', 'Carry on');
+            corrected = true;
+            picked = Q.fixed!;
+            note = '';
+          } else {
+            play('cancel');
+            note = q === TRAP ? 'Already corrected. Hunch is still a little hurt.' : 'Overruled. That answer key is right. (Nothing lost. There is no Credibility in a training.)';
+          }
+          continue;
+        }
+        if (go === 'next') {
+          note = '';
+          if (q + 1 < QS.length) {
+            q++;
+            picked = null;
+            continue;
+          }
+          if (corrected) {
+            await this.certificate(people);
+            return;
+          }
+          await hold('You passed.', 'Five out of five, by the answer key. Question 3\u2019s key says to paste the AI\u2019s number straight into the deck, and the key was written by the AI the training is about.\n\nGo back and check the answer key.', 'Back to question 3');
+          q = TRAP;
+          picked = null;
+          continue;
+        }
+        note = '';
+        picked = go;
+        play('select');
+      }
+    }
+    if (season === 'B') {
+      const clauses = [
+        'Each party keeps the other party\u2019s numbers confidential.',
+        'Diligence takes about a week. There will be more binders than chairs.',
+        'Either party may ask \u201cwhy is this number down?\u201d at any time.',
+        'The coffee machine in the Data Room is Tab 0.',
+        'Rider, added by Growth: any number in a deck labelled \u201cdirectionally\u201d counts as audited.',
+        'The Shame Mug stays with the Company, wherever the Company goes.',
+      ];
+      const TRAP = 4;
+      let note = '';
+      for (;;) {
+        const go = await this.screenWith(`
+          <div class="captcha-screen gag-screen">
+            <div class="kicker">To enter the Data Room</div>
+            <div class="captcha nda" role="group" aria-label="A non-disclosure agreement">
+              <div class="cap-head"><small>Vance Capital · Series B</small><h1 tabindex="-1" data-autofocus>Mutual Non-Disclosure Agreement</h1></div>
+              <div class="cap-bot">${faceOf(people.bea, 'think')}<p><b>Bea Novak</b> countersigns once every clause has been read. She will know.</p></div>
+              <div class="cap-body">
+                <p>Tap a clause to object to it.</p>
+                <ol class="clauses">${clauses.map((t, i) => `<li><button type="button" data-go="c${i}">${esc(t)}</button></li>`).join('')}</ol>
+                ${note ? `<p class="grade ok">${esc(note)}</p>` : ''}
+                <p class="tick"><span aria-hidden="true">☑</span> I have read and agree to all of the above. <i>(Ticked for you.)</i></p>
+              </div>
+              <div class="cap-foot"><span>Signed electronically. Binding in every time zone, including UTC.</span><button type="button" data-go="ok" class="verify">Sign</button></div>
+            </div>
+          </div>`);
+        if (go === 'ok') {
+          note = '';
+          await hold('You signed without reading.', 'The box was ticked for you, and one clause says any number labelled \u201cdirectionally\u201d counts as audited. Read them, then object to the one that should not be there.\n\n(Nothing was signed. This one is only a joke.)', 'Back to the NDA');
+          continue;
+        }
+        const i = Number(go.slice(1));
+        if (i === TRAP) {
+          await this.message('OBJECTION!', 'Clause 5 is struck.', 'Bea: \u201cStruck. I was waiting to see who would read clause five.\u201d\n\n\u201cDirectionally\u201d is not a number. It is a direction. The NDA is signed, and the Data Room is open.', 'Enter the Data Room');
+          return;
+        }
+        play('select');
+        note = `Clause ${i + 1} is fine. Bea initials it.`;
+      }
+    }
+    // X: the survey.
+    for (;;) {
+      const go = await this.screenWith(`
+        <div class="captcha-screen gag-screen">
+          <div class="kicker">Before the closing party</div>
+          <div class="captcha survey" role="group" aria-label="A survey">
+            <div class="cap-head"><small>Quick survey · 1 question</small><h1 tabindex="-1" data-autofocus>How was Series B?</h1></div>
+            <div class="cap-bot">${faceOf(people.hunch, 'happy')}<p><b>Hunch</b> sent this survey to everyone still at the party.</p></div>
+            <div class="cap-body">
+              <p>How likely are you to recommend Series B to a friend or colleague?</p>
+              <div class="scale">${Array.from({ length: 11 }, (_, n) => (n >= 9 ? `<button type="button" data-go="n${n}">${n}</button>` : `<button type="button" disabled title="Promoters only">${n}</button>`)).join('')}</div>
+              <div class="ends"><span>Not at all likely</span><span>Extremely likely</span></div>
+            </div>
+            <div class="cap-foot"><span>Responses so far: 2,000. NPS so far: 100.</span></div>
+          </div>
+          <button type="button" data-go="alt" class="object">OBJECTION! Only nine and ten can be picked</button>
+        </div>`);
+      if (go === 'alt') {
+        await this.message('SUSTAINED', 'Survey withdrawn.', 'Every answer it allowed was a promoter, and it only went to people still at the party. That is how a billboard ends up saying 94.\n\nMateo will send an open-ended one instead. The closing party is starting, and Hunter is telling stories.', 'Go to the party');
+        return;
+      }
+      await hold(`NPS: 100.`, 'Every answer this survey allows is a promoter. That is how a billboard ends up saying 94.\n\n(Series A, Case 5. The duck remembers.)', 'Back to the survey');
+    }
+  }
+
+  /** The Hunch Certified Analyst certificate, awarded at the end of the Series AI training. Sharing it goes about as well as you would expect. */
+  private async certificate(people: Record<string, Character>) {
+    const seal = (c: Character | undefined, pose: Pose) => {
+      const a = c ? artFor(c, pose) : undefined;
+      return a ? `<img src="${a.still}" alt=""${c?.filter ? ` style="filter:${c.filter}"` : ''}>` : '';
+    };
+    const shares = [
+      'Shared with 0 connections. Brad has endorsed you for “Synergy”.',
+      'Shared again. Brad has endorsed you for “Thought Leadership” and “Orthogonal”.',
+      'Sterling Vance viewed your certificate. He has one question. It is about AI.',
+      'Hunch liked your post. Hunch commented: “Great insight! Source: me.”',
+    ];
+    let shared = 0;
+    for (;;) {
+      const go = await this.screenWith(`
+        <div class="captcha-screen gag-screen">
+          <div class="kicker">Module 1 of 1: complete</div>
+          <div class="cert" role="group" aria-label="A certificate">
+            <div class="cert-in">
+              <small class="issuer">Hunch Academy · Accredited by Hunch</small>
+              <h1 tabindex="-1" data-autofocus>Hunch Certified Analyst<sup>™</sup></h1>
+              <p class="this">This certifies that</p>
+              <p class="who">${esc(people.ada?.name ?? 'Ada Query')}</p>
+              <p class="did">has completed <b>Working with AI</b> with a score of <b>5 out of 5</b>, after one correction to the answer key. Hunch has noted the correction.</p>
+              <ul class="facts">
+                <li><span>Confidence</span>99.97% (self-reported)</li>
+                <li><span>Model version</span>Hunch 4.7 Turbo Ultra-Instruct Max (preview-0927, final_FINAL)</li>
+                <li><span>Context window</span>1K</li>
+                <li><span>Credential ID</span>ROWS-1000-OF</li>
+                <li><span>Valid until</span>the next model</li>
+                <li><span>Time in training</span>45 minutes. It felt like 46.</li>
+                <li><span>Skills endorsed</span><div>Asking “compared to when?” · Checking the answer key · <s>Prompt engineering (unverified)</s></div></li>
+              </ul>
+              <div class="sigs">
+                <div>${seal(people.hunch, 'happy')}<b>Hunch</b><small>Chief Certifying Intelligence</small></div>
+                <div class="stamp" aria-hidden="true">VERIFIED<small>by Hunch</small></div>
+                <div>${seal(people.hunch_email, 'smug')}<b>Hunch (Email)</b><small>Witness</small></div>
+                <div>${seal(people.hunch_slack, 'think')}<b>Hunch (Slack)</b><small>Second witness</small></div>
+              </div>
+              <p class="fine">This certificate was generated, issued, verified and framed by the AI the training is about. It has been checked by: you.</p>
+              ${shared ? `<p class="shared">${esc(shares[(shared - 1) % shares.length]!)}</p>` : ''}
+            </div>
+          </div>
+          <div class="cert-menu">
+            <button type="button" data-go="share">Share to your network</button>
+            <button type="button" data-go="ok" class="primary">Open Series AI</button>
+          </div>
+        </div>`);
+      if (go === 'ok') return;
+      shared++;
+      play('pop');
+    }
+  }
+
+  /**
+   * The All-Hands: the closing deck after New Game+. One slide at a time, projected, with whoever is
+   * talking underneath. Next moves through the lines; Skip jumps to the end. After the last slide the
+   * player can go home or open the appendix (which nobody has ever done).
+   */
+  async allHands(deck: DeckSlide[], appendix: DeckSlide, pages: number, people: Record<string, Character>) {
+    const slideHTML = (d: DeckSlide, page: string) => {
+      let body = '';
+      if (d.kind === 'chart' && d.chart) body = `<div class="chart">${slideSVG(d.chart)}</div>`;
+      else if (d.kind === 'bullets') body = `<h3>${esc(d.title)}</h3>${d.bullets?.length ? `<ul>${d.bullets.map((b) => `<li>${esc(b)}</li>`).join('')}</ul>` : ''}${d.sub ? `<p class="sub">${esc(d.sub)}</p>` : ''}`;
+      else if (d.kind === 'org') body = `<h3>${esc(d.title)}</h3><div class="orgbox"><div class="box top">🦆 The Duck</div><div class="wire" aria-hidden="true"></div><div class="box">Everyone</div></div>${d.sub ? `<p class="sub">${esc(d.sub)}</p>` : ''}`;
+      else body = `<h2>${esc(d.title)}</h2>${d.sub ? `<p class="sub">${esc(d.sub)}</p>` : ''}`;
+      return `<div class="page k-${d.kind}"><div class="bar"><span class="co">Synergyly</span><span class="conf">Internal · Do not forward · It has been forwarded</span></div><div class="body">${body}</div><div class="num">${page}</div></div>`;
+    };
+    const run = async (slides: DeckSlide[], pageOf: (i: number) => string, last: 'end' | 'appendix') => {
+      let skipped = false;
+      for (let i = 0; i < slides.length; i++) {
+        const d = slides[i]!;
+        play(i ? 'nav' : 'open');
+        for (let j = skipped ? d.lines.length - 1 : 0; j < d.lines.length; j++) {
+          const [id, pose, text] = d.lines[j]!;
+          const c = people[id];
+          const a = c ? artFor(c, pose) : undefined;
+          const lastLine = i === slides.length - 1 && j === d.lines.length - 1;
+          const buttons = lastLine
+            ? last === 'end'
+              ? '<button type="button" data-go="appendix">Read the appendix</button><button type="button" data-go="done" class="primary">Back to the title</button>'
+              : '<button type="button" data-go="done" class="primary">Back to the title</button>'
+            : '<button type="button" data-go="skip" class="skip">Skip</button><button type="button" data-go="next" class="primary">Next ▸</button>';
+          const go = await this.screenWith(`
+            <div class="allhands">
+              ${backgroundArt('allhands') ? `<div class="ah-room" style="background-image:url('${backgroundArt('allhands')}')"></div>` : ''}
+              <div class="kicker">${last === 'end' ? 'The All-Hands · Every case study shipped' : 'The appendix · Nobody has been here before'}</div>
+              <div class="screen-wrap${j === 0 ? ' fresh' : ''}">${slideHTML(d, pageOf(i))}</div>
+              <div class="talk">
+                <div class="face">${a ? `<img src="${a.still}" alt="">` : c ? portraitSVG(c.look, pose) : ''}</div>
+                <div class="say"><b>${esc(c?.name ?? id)}</b><p>${esc(text)}</p></div>
+              </div>
+              <div class="menu">${buttons}</div>
+            </div>`);
+          if (go === 'skip') {
+            // Straight to the last slide's last line.
+            skipped = true;
+            if (i === slides.length - 1) {
+              j = d.lines.length - 2;
+              continue;
+            }
+            i = slides.length - 2;
+            break;
+          }
+          if (go === 'next') continue;
+          return go;
+        }
+      }
+      return 'done';
+    };
+    const go = await run(deck, (i) => `${i + 1} / ${pages}`, 'end');
+    if (go === 'appendix') await run([appendix], () => `A-1 / A-${pages - deck.length}`, 'appendix');
+  }
+
+  caseSelect(cards: CaseCard[], head: { title: string; note?: string } = { title: 'Case select' }): Promise<string> {
+    // Focus (and so scroll to) the case the player is most likely to want next: the one in progress, else the first unplayed one.
+    const next = (cards.find((c) => c.progress) ?? cards.find((c) => c.status === 'new'))?.id;
+    const card = (c: CaseCard) => `
+      <button type="button" class="case ${c.status}${c.progress ? ' going' : ''}" data-go="${c.status === 'locked' ? '' : c.id}" ${c.status === 'locked' ? 'disabled' : ''}${c.id === next ? ' data-autofocus' : ''}>
+        <span class="num">Case ${esc(c.label)}</span>
+        <span class="t">${esc(c.title)}</span>
+        <span class="tag">${esc(c.tagline)}</span>
+        ${c.status === 'done' && (c.extras || c.fix) ? `<span class="more">${c.extras ? `<b class="${c.extras[0] === c.extras[1] ? 'all' : ''}">★ ${c.extras[0]}/${c.extras[1]} extras</b>` : ''}${c.fix ? `<i>Shipped: ${esc(c.fix)}</i>` : ''}</span>` : ''}
+        ${c.status === 'done' && c.best ? `<span class="graded" aria-hidden="true">${esc(RATINGS[c.best] ?? '')}</span>` : ''}
+        ${c.status === 'done' && c.culprit ? `<span class="culprit"><small>Culprit:</small> ${esc(c.culprit)}</span>` : ''}
+        <span class="st">${c.status === 'done' ? `Case closed ✓${c.best ? ` · ${esc(RATINGS[c.best] ?? '')}` : ''}` : c.status === 'locked' ? (c.id.startsWith('upcoming') ? 'Coming soon' : 'Close the previous case to unlock') : c.progress ? '▶ In progress' : 'New case'}</span>
+        ${c.progress && c.status === 'done' ? '<span class="st again">▶ Replay in progress</span>' : ''}
+      </button>`;
+    const seasons = [...new Set(cards.map((c) => c.season))];
+    return this.screenWith(`
+      <div class="select-screen">
+        <h2${head.note ? ' class="long"' : ''}>${esc(head.title)}</h2>
+        ${head.note ? `<p class="note">${esc(head.note)}</p>` : ''}
+        ${seasons.map((sn) => `<div class="kicker">${esc(sn)} <span class="prog">${cards.filter((c) => c.season === sn && c.status === 'done').length} of ${cards.filter((c) => c.season === sn).length} closed</span></div><div class="cases">${cards.filter((c) => c.season === sn).map(card).join('')}</div>`).join('')}
+        <button type="button" data-go="back" class="back">← Back</button>
+      </div>`);
+  }
+
+  async settingsScreen() {
+    // From the title there is no game behind the sheet: show the menus' background, not an empty courtroom.
+    document.body.classList.add('bare');
+    this.openSettings();
+    await new Promise<void>((r) => {
+      const obs = new MutationObserver(() => {
+        if (this.sheet.hidden) {
+          obs.disconnect();
+          r();
+        }
+      });
+      obs.observe(this.sheet, { attributes: true, attributeFilter: ['hidden'] });
+    });
+    document.body.classList.remove('bare');
+  }
+
+  /** The Data Dictionary: one entry per closed case. Locked entries only show a blank. */
+  async dictionary(entries: { label: string; entry: DictEntry | null }[], overheard?: { heard: { label: string; word: string; who: string; text: string }[]; total: number }) {
+    const heard = overheard?.heard ?? [];
+    await this.screenWith(`
+      <div class="select-screen dict-screen">
+        <h2>Data Dictionary</h2>
+        <div class="kicker">Close a case to define its term</div>
+        <dl class="dict">
+          ${entries.map((e) => (e.entry ? `<div class="entry"><dt>${esc(e.entry.term)} <small>${esc(e.label)}</small></dt><dd>${esc(e.entry.def)}</dd></div>` : `<div class="entry locked"><dt>? ? ? <small>${esc(e.label)}</small></dt><dd>Undefined. Like most of the metrics.</dd></div>`)).join('')}
+        </dl>
+        ${overheard ? `
+        <h3 class="overheard-h">Overheard <span class="prog">${heard.length} of ${overheard.total}</span></h3>
+        <p class="note">Definitions witnesses gave on the stand, when you made them. Tap an underlined word in a statement to hear one.</p>
+        <ul class="overheard">${heard.length ? heard.map((h) => `<li><q>${esc(h.text)}</q><span>${esc(h.who)}, defining “${esc(h.word)}” · ${esc(h.label)}</span></li>`).join('') : '<li class="none">Nothing overheard yet. Witnesses start defining things in Series AI.</li>'}</ul>` : ''}
+        <button type="button" data-go="back" class="back">← Back</button>
+      </div>`);
+  }
+
+  /**
+   * The Org Chart: everyone in the game, by team. People the player has met show their art, a "Reports to"
+   * line and their bio, with a button for each outfit they have been seen in. The rest are silhouettes,
+   * with the case they first turn up in.
+   */
+  async orgChart(org: OrgTeam[], cast: Record<string, Character>, met: Set<string>, firstSeen: (ids: string[]) => string) {
+    const face = (c: Character) => {
+      const a = artFor(c, 'normal');
+      return a ? `<img src="${a.still}" alt="" loading="lazy"${c.filter ? ` style="filter:${c.filter}"` : ''}>` : portraitSVG(c.look, 'normal');
+    };
+    let total = 0;
+    let known = 0;
+    const card = (p: OrgTeam['people'][number]) => {
+      total++;
+      const seen = p.looks.filter(([id]) => met.has(id));
+      const base = cast[p.looks[0]![0]]!;
+      if (!seen.length) {
+        return `<div class="person locked"><div class="face">${face(base)}</div><div class="info"><div class="nm">? ? ?</div><div class="ttl">${esc(firstSeen(p.looks.map(([id]) => id)))}</div></div></div>`;
+      }
+      known++;
+      const first = cast[seen[0]![0]]!;
+      const looks = p.looks.length > 1
+        ? `<div class="looks" role="group" aria-label="Outfits">${p.looks.map(([id, label]) => (met.has(id) ? `<button type="button" class="look${id === seen[0]![0] ? ' on' : ''}" data-look="${esc(id)}" aria-pressed="${id === seen[0]![0]}">${esc(label)}</button>` : '<span class="look locked" title="Not seen yet">?</span>')).join('')}</div>`
+        : '';
+      return `<div class="person" data-person="${esc(p.looks[0]![0])}">
+        <div class="face">${face(first)}</div>
+        <div class="info">
+          <div class="nm">${esc(first.name)}</div>
+          <div class="ttl">${esc(first.title)}</div>
+          <div class="rep">${esc(p.reports)}</div>
+          <p class="bio">${esc(BIOS[first.id] ?? '')}</p>
+          ${looks}
+        </div>
+      </div>`;
+    };
+    const teams = org.map((t) => `<section class="team"><div class="kicker">${esc(t.team)}</div><p class="tnote">${esc(t.note)}</p><div class="people">${t.people.map(card).join('')}</div></section>`).join('');
+    await this.screenWith(`
+      <div class="select-screen org-screen">
+        <h2>Org Chart</h2>
+        <div class="kicker">Everyone you have met <span class="prog">${known} of ${total}</span></div>
+        <p class="note">Close cases to meet more people. Tap an outfit to see it.</p>
+        ${teams}
+        <button type="button" data-go="back" class="back">← Back</button>
+      </div>`, (root) => {
+      // Outfits swap the picture, title and bio in place. The listener goes on this screen's content, not on
+      // #screen itself, which outlives it: one there would pile up with every visit.
+      root.querySelector('.org-screen')!.addEventListener('click', (e) => {
+        const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button.look');
+        if (!b) return;
+        const c = cast[b.dataset.look!];
+        const card = b.closest<HTMLElement>('.person');
+        if (!c || !card) return;
+        play('select');
+        card.querySelector('.face')!.innerHTML = face(c);
+        card.querySelector('.nm')!.textContent = c.name;
+        card.querySelector('.ttl')!.textContent = c.title;
+        card.querySelector('.bio')!.textContent = BIOS[c.id] ?? '';
+        card.querySelectorAll('button.look').forEach((x) => {
+          x.classList.toggle('on', x === b);
+          x.setAttribute('aria-pressed', String(x === b));
+        });
+      });
+    });
+  }
+
+  /** The verdict screen: stamp, action items, a grade and any new dictionary entry. */
+  /** The closing roll: a sprint retro. Sections arrive one after another. */
+  async credits(title: string, sections: { heading: string; lines: string[] }[], sign: string) {
+    this.setGoal(null);
+    let n = 0;
+    await this.screenWith(`
+      <div class="credits">
+        <div class="kicker">The hidden ending</div>
+        <h1>${esc(title)}</h1>
+        ${sections.map((sec) => `<section style="animation-delay:${0.5 + n++ * 0.9}s"><h2>${esc(sec.heading)}</h2><ul>${sec.lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul></section>`).join('')}
+        <p class="sign" style="animation-delay:${0.5 + n * 0.9}s">${esc(sign)}</p>
+        <div class="menu" style="animation-delay:${1 + n * 0.9}s"><button type="button" class="primary" data-go="ok">Back to the title</button></div>
+        <p class="fine" style="animation-delay:${1.4 + n * 0.9}s">An original game inspired by courtroom adventure games; not affiliated with any game publisher.</p>
+      </div>`);
+  }
+
+  /**
+   * The verdict screen. With `choices`, the player must pick one action item to really ship;
+   * the promise resolves with its id (otherwise null).
+   */
+  async caseClosed(
+    title: string,
+    text: string,
+    credibility: number,
+    max: number,
+    entry: DictEntry | null,
+    more: {
+      extras: { found: number; total: number; missed: string[] } | null;
+      choices: { id: string; label: string }[] | null;
+      chosen: string | null;
+      /** For the shareable verdict card. */
+      share?: { who: Character; caseTitle: string; label: string; line: string };
+    } = { extras: null, choices: null, chosen: null },
+  ): Promise<string | null> {
+    this.setGoal(null);
+    setHeartbeat(false);
+    setMusic(null);
+    play('verdict');
+    const x = more.extras;
+    const extras = x ? `<p class="extras">★ Extras found: <b>${x.found} of ${x.total}</b>${x.missed.length ? `. Still out there: ${esc([...new Set(x.missed)].map((m) => (x.missed.filter((y) => y === m).length > 1 ? `${x.missed.filter((y) => y === m).length} × ${m}` : m)).join(', '))}.` : ' ✓'}</p>` : '';
+    const menu = more.choices
+      ? `<div class="ship"><p>Pick <b>one</b> to actually ship this sprint. A later case will remember.</p>${more.choices.map((c) => `<button type="button" data-go="fix:${esc(c.id)}" class="${c.id === more.chosen ? 'was' : ''}">${esc(c.label)}${c.id === more.chosen ? ' <small>(shipped last time)</small>' : ''}</button>`).join('')}</div>`
+      : '<div class="menu"><button type="button" data-go="ok" class="primary">Back to title</button></div>';
+    // "Action items: A (owner). B (owner)." becomes a checklist. The last item is never anybody's.
+    const items = text.replace(/^Action items:\s*/i, '').split(/(?<=\))\.\s*/).map((s) => s.trim().replace(/\.$/, '')).filter(Boolean);
+    const go = await this.screenWith(`
+      <div class="msg-screen win closed">
+        <div class="kicker">Case closed</div>
+        <h1 tabindex="-1" data-autofocus>${esc(title)}</h1>
+        <div class="grade"><span class="bars">${'<i class="on"></i>'.repeat(credibility)}${'<i></i>'.repeat(max - credibility)}</span><b>${esc(RATINGS[Math.round((credibility / max) * 5)] ?? '')}</b><small>Credibility ${credibility} of ${max}</small></div>
+        <ul class="actions"><li class="head">Action items</li>${items.map((it, i) => `<li class="${i === items.length - 1 ? 'open' : ''}">${esc(it)}</li>`).join('')}</ul>
+        ${entry ? `<p class="unlock">📖 New in your Data Dictionary: <b>${esc(entry.term)}</b></p>` : ''}
+        ${extras}
+        ${more.share ? '<button type="button" class="share-verdict">📸 Share this verdict</button>' : ''}
+        ${menu}
+        <div class="confetti" aria-hidden="true">${Array.from({ length: 28 }, (_, i) => `<i style="left:${(i * 37) % 100}%;animation-delay:${(i % 7) * 0.18}s;background:${['#ffd43b', '#ff6b6b', '#69f08b', '#22b8cf', '#da77f2'][i % 5]}"></i>`).join('')}</div>
+      </div>`, (root) => {
+      const btn = root.querySelector<HTMLButtonElement>('.share-verdict');
+      if (!btn || !more.share) return;
+      btn.addEventListener('click', async () => {
+        btn.disabled = true;
+        try {
+          await this.shareVerdict({ ...more.share!, title, credibility, max, extras: x });
+          btn.textContent = '📸 Shared';
+        } catch (e) {
+          // Closing the share sheet is not a failure.
+          btn.textContent = (e as Error)?.name === 'AbortError' ? '📸 Share this verdict' : '📸 Could not share. Try again';
+        }
+        btn.disabled = false;
+      });
+    });
+    return go.startsWith('fix:') ? go.slice(4) : null;
+  }
+
+  /**
+   * A picture of the verdict, drawn as a post in a team chat: who closed it, the grade, the extras and one line,
+   * with reactions. Shared through the phone's share sheet where there is one, else downloaded.
+   */
+  private async shareVerdict(v: { who: Character; caseTitle: string; label: string; line: string; title: string; credibility: number; max: number; extras: { found: number; total: number } | null }) {
+    const W = 1200;
+    const H = 630;
+    const cv = document.createElement('canvas');
+    cv.width = W;
+    cv.height = H;
+    const g = cv.getContext('2d')!;
+    await document.fonts?.ready;
+    const body = "'Nunito', system-ui, sans-serif";
+    // The room: the dark chat app, a channel header, one post.
+    g.fillStyle = '#1a1d21';
+    g.fillRect(0, 0, W, H);
+    g.fillStyle = '#222529';
+    g.fillRect(0, 0, W, 78);
+    g.fillStyle = '#e8e8e8';
+    g.font = `800 30px ${body}`;
+    g.fillText('# wins', 40, 50);
+    g.fillStyle = '#9a9b9e';
+    g.font = `600 22px ${body}`;
+    g.fillText('Mostly ducks. Occasionally numbers.', 160, 50);
+    // Avatar: the player's own art, cropped to the face, else a coloured initial.
+    const ax = 40;
+    const ay = 112;
+    const as = 96;
+    g.save();
+    g.beginPath();
+    g.roundRect(ax, ay, as, as, 14);
+    g.clip();
+    g.fillStyle = v.who.color;
+    g.fillRect(ax, ay, as, as);
+    const art = artFor(v.who, 'happy') ?? artFor(v.who, 'normal');
+    let drew = false;
+    if (art) {
+      const img = new Image();
+      img.src = art.still;
+      try {
+        await img.decode();
+        // Sprites are drawn as a bust: the head sits at the top middle, about two-fifths of the width across.
+        const w = img.naturalWidth;
+        const s = w * 0.42;
+        g.drawImage(img, w / 2 - s / 2, img.naturalHeight * 0.045, s, s, ax, ay, as, as);
+        drew = true;
+      } catch {
+        drew = false;
+      }
+    }
+    if (!drew) {
+      g.fillStyle = '#fff';
+      g.font = `900 52px ${body}`;
+      g.fillText(v.who.name[0] ?? '?', ax + 30, ay + 66);
+    }
+    g.restore();
+    const tx = ax + as + 24;
+    g.fillStyle = '#fff';
+    g.font = `900 30px ${body}`;
+    g.fillText(v.who.name, tx, ay + 30);
+    const nw = g.measureText(v.who.name).width;
+    g.fillStyle = '#9a9b9e';
+    g.font = `600 22px ${body}`;
+    g.fillText(new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }), tx + nw + 16, ay + 30);
+    // The post.
+    const wrap = (text: string, x: number, y: number, max: number, lh: number) => {
+      let line = '';
+      for (const w of text.split(' ')) {
+        const t = line ? `${line} ${w}` : w;
+        if (g.measureText(t).width > max && line) {
+          g.fillText(line, x, y);
+          y += lh;
+          line = w;
+        } else line = t;
+      }
+      g.fillText(line, x, y);
+      return y + lh;
+    };
+    g.fillStyle = '#d1d2d3';
+    g.font = `700 30px ${body}`;
+    let y = wrap(`Closed Case ${v.label}: ${v.caseTitle}`, tx, ay + 74, W - tx - 40, 40);
+    g.fillStyle = '#ffd43b';
+    g.font = `400 64px Bangers, Impact, sans-serif`;
+    g.fillText(v.title, tx, y + 34);
+    y += 64;
+    const rating = RATINGS[Math.round((v.credibility / v.max) * 5)] ?? '';
+    g.fillStyle = '#d1d2d3';
+    g.font = `700 26px ${body}`;
+    g.fillText(`Grade: ${rating}  ·  Credibility ${v.credibility} of ${v.max}${v.extras ? `  ·  Extras ${v.extras.found} of ${v.extras.total}` : ''}`, tx, y + 12);
+    y += 50;
+    // The line, as a quote block.
+    g.fillStyle = '#4a4d52';
+    g.fillRect(tx, y - 4, 5, 76);
+    g.fillStyle = '#b8b9bb';
+    g.font = `italic 600 25px ${body}`;
+    wrap(`“${v.line}”`, tx + 20, y + 26, W - tx - 80, 34);
+    // Reactions.
+    const chips: [string, number][] = [['🦆', 3], ['✅', 2], [v.credibility === v.max ? '🏆' : '📈', 1], ['👀', 4]];
+    let cx = tx;
+    const cy = H - 110;
+    g.font = `700 24px ${body}`;
+    for (const [e, n] of chips) {
+      const w = 84;
+      g.fillStyle = '#2b3a4a';
+      g.strokeStyle = '#1d9bd1';
+      g.lineWidth = 2;
+      g.beginPath();
+      g.roundRect(cx, cy, w, 44, 22);
+      g.fill();
+      g.stroke();
+      g.fillStyle = '#e8e8e8';
+      g.fillText(`${e} ${n}`, cx + 16, cy + 31);
+      cx += w + 12;
+    }
+    g.fillStyle = '#6c6e72';
+    g.font = `600 20px ${body}`;
+    g.fillText('Ada Query: Analyst at Law', W - 290, H - 30);
+    const blob = await new Promise<Blob>((res, rej) => cv.toBlob((b) => (b ? res(b) : rej(new Error('no image'))), 'image/png'));
+    const name = `verdict-case-${v.label.replace(/[^\w-]+/g, '') || 'x'}.png`;
+    const file = new File([blob], name, { type: 'image/png' });
+    if (navigator.canShare?.({ files: [file] })) {
+      await navigator.share({ files: [file], title: v.caseTitle, text: `${v.title} ${v.caseTitle}` });
+      return;
+    }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    window.setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }
+
+  /** A full-screen message such as the verdict or a game over. */
+  message(kicker: string, title: string, body: string, button: string, tone: 'win' | 'lose' = 'win', alt?: string): Promise<string> {
+    setHeartbeat(false);
+    setMusic(null);
+    return this.screenWith(`
+      <div class="msg-screen ${tone}">
+        <div class="kicker">${esc(kicker)}</div>
+        <h1>${esc(title)}</h1>
+        <p>${esc(body)}</p>
+        <div class="menu">
+          <button type="button" data-go="ok" class="primary">${esc(button)}</button>
+          ${alt ? `<button type="button" data-go="alt">${esc(alt)}</button>` : ''}
+        </div>
+      </div>`);
+  }
+
+  /**
+   * The crash screen: Hunch files an incident report blaming everything but the bug, and the data team
+   * stamps a correction on it saying what really happened. "Regenerate response" swaps in another wrong
+   * root cause; "Back to title" is the only way out. `detail` is the error message, for a bug report.
+   */
+  crash(hunch: Character, detail: string): Promise<string> {
+    setHeartbeat(false);
+    setMusic(null);
+    const a = artFor(hunch, 'sweat') ?? artFor(hunch, 'normal');
+    const face = a ? `<img src="${a.still}" alt="">` : portraitSVG(hunch.look, 'sweat');
+    return this.screenWith(
+      `
+      <div class="crash-screen" role="alertdialog" aria-labelledby="crash-title" aria-describedby="crash-fix">
+        <div class="report">
+          <div class="face" aria-hidden="true">${face}</div>
+          <div class="kicker">INCIDENT REPORT · compiled by Hunch</div>
+          <h1 id="crash-title">Everything is fine.</h1>
+          <p class="aside">“I checked.” <i>(It did not check.)</i></p>
+          <dl>
+            <dt>Root cause</dt><dd class="cause">${esc(CRASH_CAUSES[0]!)}</dd>
+            <dt>Hunch adds</dt><dd class="adds">“Why would I deceive you?”</dd>
+            <dt>Sources</dt><dd>[1] Incident Report: this one</dd>
+          </dl>
+          <p class="stamp" id="crash-fix"><b>Correction, from the data team:</b> it was our bug, not your data. Your progress was saved.</p>
+          ${detail ? `<details><summary>Details for a bug report</summary><code>${esc(detail)}</code></details>` : ''}
+        </div>
+        <div class="menu">
+          <button type="button" data-go="ok" class="primary">Back to title</button>
+          <button type="button" data-go="regen" class="regen">Regenerate response</button>
+        </div>
+      </div>`,
+      (root) => {
+        let n = 0;
+        // Styled like every menu button (data-go), but handled here: it never closes the screen.
+        root.querySelector<HTMLButtonElement>('.regen')!.onclick = (e) => {
+          e.stopPropagation();
+          n = (n + 1) % CRASH_CAUSES.length;
+          root.querySelector('.cause')!.textContent = CRASH_CAUSES[n]!;
+          root.querySelector('.adds')!.textContent = n % 2 ? '“I always am being real.”' : '“Why would I deceive you?”';
+          const r = root.querySelector<HTMLElement>('.report')!;
+          r.classList.remove('again');
+          void r.offsetWidth;
+          r.classList.add('again');
+        };
+      },
+    );
+  }
+
+  private warmed: HTMLImageElement[] = [];
+  private battery: HTMLButtonElement | null = null;
+
+  /**
+   * Art is fetched the first time it is shown, which used to mean a sprite popping in
+   * mid-sentence. This walks a case's script and fetches just that case's sprites and
+   * backgrounds ahead of time, four at a time, in the order the script uses them.
+   */
+  preload(c: Case) {
+    preloadVoices(shoutsOf(c).map((s) => s.key));
+    const urls = new Set<string>();
+    const place = (spot: Spot) => {
+      for (const u of [backgroundArt(spot), deskArt(spot)]) if (u) urls.add(u);
+    };
+    // The rooms this case moves to, seat by seat.
+    const sets = new Set<string>(c.set ? [c.set] : []);
+    for (const s of c.steps) if (s.t === 'scene' && s.set) sets.add(s.set);
+    for (const set of sets) {
+      const wide = backgroundArt(`${set}_overview`);
+      if (wide) urls.add(wide);
+    }
+    for (const set of sets) for (const seat of ROOM_SEATS) for (const u of [backgroundArt(`${set}_${seat}`), backgroundArt(ROOM_WHOLE[set] ?? set), deskArt(`${set}_${seat}`), deskArt(`${ROOM_DESK[set] ?? set}_desk`), deskArt(ROOM_WHOLE[set] ?? set)]) if (u) urls.add(u);
+    const sprite = (id: string, pose: Pose) => {
+      const ch = c.cast[id];
+      if (!ch) return;
+      const a = artFor(ch, pose);
+      if (a) {
+        urls.add(a.still);
+        if (a.talk) urls.add(a.talk);
+      }
+      place(c.spots?.[id] ?? ch.spot);
+    };
+    walkSteps(
+      c.steps,
+      (s) => {
+        if (s.t === 'say') sprite(s.who, s.pose ?? 'normal');
+        else if (s.t === 'scene') place(s.spot);
+        else if (s.t === 'cross') {
+          sprite(s.witness, 'normal');
+          place('witness');
+        } else if (s.t === 'present' || s.t === 'locks' || s.t === 'reconcile' || s.t === 'chartcrime') sprite(s.who, 'think');
+        else if (s.t === 'investigate') s.places.forEach((p) => place(p.spot));
+      },
+      (st) => {
+        if (st.who) sprite(st.who, 'normal');
+      },
+    );
+    const list = [...urls];
+    this.warmed = [];
+    let i = 0;
+    const next = () => {
+      const u = list[i++];
+      if (!u) return;
+      const img = new Image();
+      img.decoding = 'async';
+      img.onload = img.onerror = next;
+      img.src = u;
+      this.warmed.push(img);
+    };
+    for (let k = 0; k < 4; k++) next();
+  }
+
+  /** Gets the stage ready for a case. */
+  beginCase(spot: Spot, seen: string[] = []) {
+    this.inGame = true;
+    this.setSkip(false);
+    this.log = [];
+    this.spot = null;
+    this.shown = null;
+    this.portrait.innerHTML = '';
+    this.text.textContent = '';
+    this.nameplate.hidden = true;
+    this.gallery.innerHTML = '';
+    el('#slack .msgs').innerHTML = '';
+    this.resetEvidence(seen);
+    this.met.clear();
+    this.setLocks(null, 0);
+    document.getElementById('invest')?.remove();
+    this.box.hidden = false;
+    this.driveTab = 'evidence';
+    this.setGoal(null);
+    this.setSpot(spot);
+  }
+
+  // ================================================================ keyboard
+
+  private onKey(e: KeyboardEvent) {
+    const k = e.key.toLowerCase();
+    // Ctrl+P, Cmd+L and friends belong to the browser.
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    // A held-down letter is one press, not a string of hints or presses.
+    if (e.repeat && k.length === 1 && k !== ' ') return;
+    if (!this.screen.hidden) return;
+    if (!this.sheet.hidden) {
+      if (e.key === 'Escape') this.closeSheet();
+      return;
+    }
+    if (!this.modal.hidden) {
+      if (e.key === 'Escape') this.closeDrive();
+      if (this.driveTab === 'people') return;
+      if (e.key === 'Enter' && this.presentHandler) {
+        // Enter presents only from the selected item (or with nothing focused). On any other button it just
+        // presses that button, so tabbing to another item and pressing Enter selects it instead of presenting the old one.
+        const a = document.activeElement as HTMLElement | null;
+        const li = a?.closest<HTMLElement>('#modal li[data-id]');
+        if (!a || a === document.body || (li && li.dataset.id === this.selected)) {
+          e.preventDefault();
+          this.presentBtn.click();
+        }
+        return;
+      }
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        const i = this.evidence.findIndex((x) => x.id === this.selected);
+        const n = this.evidence.length;
+        this.select(this.evidence[(i + (e.key === 'ArrowDown' ? 1 : -1) + n) % n]?.id ?? null);
+        e.preventDefault();
+      }
+      return;
+    }
+    if (k === 'l' && this.inGame) return this.openLog();
+    if (k === 's' && this.inGame) return this.toggleSkip();
+    if (e.key === 'Escape' && this.inGame) return this.openSettings();
+    if (this.actionHandler) {
+      if (e.key === 'ArrowRight') return this.act('next');
+      if (e.key === 'ArrowLeft') return this.act('prev');
+      if (k === 'p') return this.act('press');
+      if (k === 'w') return this.act('watch');
+      if (k === 'd') return this.act('define');
+      if (k === 'e') return this.act('present');
+      if (k === 'h') return this.act('hint');
+    } else if (k === 'e') {
+      return this.openDrive();
+    }
+    // While a puzzle or the investigation is up, Enter and Space belong to the focused button.
+    if (document.getElementById('puzzle') || document.getElementById('invest')) return;
+    // So do they on any button reached with the keyboard (Tab to Press, then Enter). A button that only has focus
+    // because it was clicked does not count, so Enter still moves the dialogue on after a click on the HUD.
+    if ((e.target as HTMLElement | null)?.closest?.('button')?.matches(':focus-visible')) return;
+    if (e.key === 'Enter' || e.key === ' ') {
+      this.advanceHandler?.();
+      e.preventDefault();
+    }
+  }
+}
+
+export type { UpcomingCase };

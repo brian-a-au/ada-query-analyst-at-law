@@ -1,0 +1,95 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+const SAVE = 'objection-handling.save.v1';
+const READ = 'objection-handling.read.v1';
+
+/** Stand-ins for the browser: a localStorage backed by a Map, and window/document as plain event targets. */
+function browser(initial: Record<string, string> = {}, opts: { failWrites?: boolean } = {}) {
+  const data = new Map(Object.entries(initial));
+  const localStorage = {
+    getItem: (k: string) => data.get(k) ?? null,
+    setItem: (k: string, v: string) => {
+      if (opts.failWrites) throw new DOMException('full', 'QuotaExceededError');
+      data.set(k, v);
+    },
+    removeItem: (k: string) => void data.delete(k),
+  };
+  const win = Object.assign(new EventTarget(), {
+    setTimeout: (fn: () => void, ms: number) => setTimeout(fn, ms),
+    clearTimeout: (id: number) => clearTimeout(id),
+  });
+  const doc = Object.assign(new EventTarget(), { visibilityState: 'visible' as DocumentVisibilityState });
+  vi.stubGlobal('localStorage', localStorage);
+  vi.stubGlobal('window', win);
+  vi.stubGlobal('document', doc);
+  return { data, win, doc };
+}
+
+async function freshStore() {
+  vi.resetModules();
+  const { Store } = await import('../src/engine/save');
+  return new Store();
+}
+
+beforeEach(() => vi.useFakeTimers());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+describe('Store', () => {
+  it('starts empty and saves what it is given', async () => {
+    const { data } = browser();
+    const store = await freshStore();
+    expect(store.isCompleted('case1')).toBe(false);
+    store.complete('case1');
+    expect(JSON.parse(data.get(SAVE)!).completed).toEqual(['case1']);
+    expect((await freshStore()).isCompleted('case1')).toBe(true);
+  });
+
+  it('ignores a save it cannot read', async () => {
+    browser({ [SAVE]: '{not json' });
+    const store = await freshStore();
+    expect(store.isCompleted('case1')).toBe(false);
+  });
+
+  it('keeps playing when storage is full', async () => {
+    browser({}, { failWrites: true });
+    const store = await freshStore();
+    expect(() => store.complete('case1')).not.toThrow();
+    expect(store.isCompleted('case1')).toBe(true);
+  });
+
+  it('writes read lines in a batch', async () => {
+    const { data } = browser();
+    const store = await freshStore();
+    store.markRead('a');
+    store.markRead('b');
+    expect(data.has(READ)).toBe(false);
+    vi.advanceTimersByTime(800);
+    expect(data.get(READ)).toBe('a b');
+    expect((await freshStore()).isRead('b')).toBe(true);
+  });
+
+  it('writes the waiting batch when the page is hidden or closed', async () => {
+    const { data, win, doc } = browser();
+    const store = await freshStore();
+    store.markRead('a');
+    win.dispatchEvent(new Event('pagehide'));
+    expect(data.get(READ)).toBe('a');
+    store.markRead('b');
+    doc.visibilityState = 'hidden';
+    doc.dispatchEvent(new Event('visibilitychange'));
+    expect(data.get(READ)).toBe('a b');
+  });
+
+  it('does not bring read lines back after "Erase all progress"', async () => {
+    const { data } = browser();
+    const store = await freshStore();
+    store.markRead('a');
+    store.reset();
+    vi.advanceTimersByTime(800);
+    expect(data.has(READ)).toBe(false);
+    expect(store.isRead('a')).toBe(false);
+  });
+});

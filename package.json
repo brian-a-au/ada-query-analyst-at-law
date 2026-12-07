@@ -1,0 +1,46 @@
+{
+  "name": "objection-handling",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A lighthearted courtroom game where a Data Analyst defends PMs wrongly blamed for bad metrics.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tests",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "play:browser": "node tools/play/play.mjs",
+    "art": "node tools/art/gen.mjs",
+    "art:test": "node tools/art/gen.mjs test",
+    "art:refs": "node tools/art/gen.mjs refs",
+    "art:poses": "node tools/art/gen.mjs poses",
+    "art:scenes": "node tools/art/gen.mjs scenes",
+    "art:pack": "node tools/art/gen.mjs pack",
+    "art:review": "node tools/art/gen.mjs review",
+    "voice": "node tools/audio/gen.mjs",
+    "voice:list": "node tools/audio/gen.mjs list",
+    "voice:test": "node tools/audio/gen.mjs test",
+    "voice:make": "node tools/audio/gen.mjs make",
+    "voice:pack": "node tools/audio/gen.mjs pack",
+    "voice:review": "node tools/audio/gen.mjs review"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@types/node": "^22.20.7",
+    "playwright": "^1.65.2",
+    "sharp": "^0.35.6",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "@fontsource/bangers": "^5.3.0",
+    "@fontsource/nunito": "^5.3.0"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

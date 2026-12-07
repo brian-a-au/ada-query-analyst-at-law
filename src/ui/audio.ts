@@ -1,0 +1,667 @@
+/**
+ * Sound. Every cue is synthesised in the browser with Web Audio, so the game
+ * ships no audio files and every sound is original. A cue can be replaced by a
+ * recorded or generated file: drop `src/assets/audio/<cue>.ogg` (or .mp3/.wav)
+ * and it plays instead of the synth. See tools/audio/README.md.
+ *
+ * Layout: Master (with a limiter as a safety net) <- SFX, UI, Voice.
+ * The Voice bus (text blips) ducks while a shout or sting plays.
+ * Repeated sounds get a small random pitch offset so they do not machine-gun.
+ */
+
+export type Cue =
+  | 'select' | 'confirm' | 'cancel' | 'nav' | 'open' | 'tick'
+  | 'press' | 'shout' | 'hurt' | 'gameover'
+  | 'gain' | 'update' | 'testimony' | 'cross'
+  | 'verdict' | 'gavel' | 'lead' | 'pin' | 'move' | 'stamp'
+  | 'watch' | 'tell' | 'pop' | 'gong' | 'squeak' | 'static' | 'slack'
+  | 'breakdown' | 'slam' | 'bounce';
+
+/** How a character's text sounds. */
+export interface Voice {
+  /** Base pitch in Hz. */
+  pitch: number;
+  wave: OscillatorType;
+  /** 'duck' squeaks, 'phone' is band-limited, 'robot' has a ring to it. */
+  kind?: 'duck' | 'phone' | 'robot';
+}
+
+const files = import.meta.glob('../assets/audio/*.{ogg,mp3,wav}', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+const fileFor = new Map<string, string>();
+for (const [k, v] of Object.entries(files)) fileFor.set(k.replace('../assets/audio/', '').replace(/\.(ogg|mp3|wav)$/, ''), v);
+
+/**
+ * Voiced callouts: `src/assets/audio/voice/<who>/<line>.wav`, made by `npm run voice:make` (tools/audio).
+ * A callout with no clip keeps the synthesised sting. Clips are fetched a case at a time, not up front.
+ */
+const voiceFiles = import.meta.glob('../assets/audio/voice/*/*.{ogg,mp3,wav}', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+const voiceUrl = new Map<string, string>();
+for (const [k, v] of Object.entries(voiceFiles)) voiceUrl.set(k.replace('../assets/audio/voice/', '').replace(/\.(ogg|mp3|wav)$/, ''), v);
+const voiceBuf = new Map<string, AudioBuffer>();
+const voiceLoading = new Map<string, Promise<AudioBuffer | null>>();
+
+let ctx: AudioContext | null = null;
+let master: GainNode;
+let sfx: GainNode;
+let ui: GainNode;
+let voice: GainNode;
+/** The season's loop during cross-examinations, and the room's tone. Both under the master volume. */
+let music: GainNode;
+let amb: GainNode;
+let noiseBuf: AudioBuffer;
+let volume = 1;
+const samples = new Map<string, AudioBuffer>();
+let lastBlip = 0;
+
+/** A 0..1 slider is not a gain: squaring it gives an even-feeling fade (about 40·log10 dB). */
+const sliderGain = (v: number) => (v <= 0 ? 0 : v * v);
+const vary = () => 0.94 + Math.random() * 0.12;
+
+function ensure(): AudioContext | null {
+  if (ctx) return ctx;
+  const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!AC) return null;
+  ctx = new AC();
+  const limiter = ctx.createDynamicsCompressor();
+  limiter.threshold.value = -6;
+  limiter.knee.value = 6;
+  limiter.ratio.value = 12;
+  limiter.attack.value = 0.003;
+  limiter.release.value = 0.25;
+  master = ctx.createGain();
+  master.gain.value = sliderGain(volume) * 0.8;
+  master.connect(limiter).connect(ctx.destination);
+  sfx = ctx.createGain();
+  ui = ctx.createGain();
+  voice = ctx.createGain();
+  sfx.gain.value = 0.9;
+  ui.gain.value = 0.5;
+  voice.gain.value = 0.42;
+  music = ctx.createGain();
+  music.gain.value = 0;
+  amb = ctx.createGain();
+  amb.gain.value = 0;
+  for (const b of [sfx, ui, voice, music, amb]) b.connect(master);
+  noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+  const d = noiseBuf.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  for (const [name, url] of fileFor) {
+    fetch(url)
+      .then((r) => r.arrayBuffer())
+      .then((a) => ctx!.decodeAudioData(a))
+      .then((buf) => samples.set(name, buf))
+      .catch(() => undefined);
+  }
+  return ctx;
+}
+
+/** Browsers only start audio after a click or a key press. Call this from one. */
+export function unlockAudio() {
+  const c = ensure();
+  if (c && c.state === 'suspended') void c.resume();
+}
+
+let heart = 0;
+
+/**
+ * A low double thump, a little under once a second, while the player is down to the last bar of Credibility.
+ * It is the only music in the game, so it is quiet, and it stops the moment the bar comes back or the case ends.
+ */
+export function setHeartbeat(on: boolean) {
+  ducked = on;
+  if (ctx) musicLevel();
+  if (!on) {
+    clearInterval(heart);
+    heart = 0;
+    return;
+  }
+  if (heart || !ensure()) return;
+  const beat = () => {
+    // It stands in for the music, so the "Music & room tone" switch silences it too.
+    if (!ctx || ctx.state !== 'running' || document.hidden || !musicOn) return;
+    tone(62, { type: 'sine', dur: 0.18, gain: 0.55, to: 44, attack: 0.01 });
+    tone(55, { type: 'sine', at: 0.26, dur: 0.22, gain: 0.38, to: 40, attack: 0.01 });
+  };
+  beat();
+  heart = window.setInterval(beat, 1100);
+}
+
+/** 0 is silent, 1 is full. */
+export function setVolume(v: number) {
+  volume = Math.min(Math.max(v, 0), 1);
+  if (ctx) master.gain.setTargetAtTime(sliderGain(volume) * 0.8, ctx.currentTime, 0.02);
+}
+
+interface ToneOpts {
+  type?: OscillatorType;
+  /** Seconds from now. */
+  at?: number;
+  dur: number;
+  gain?: number;
+  /** Glide to this frequency over the note. */
+  to?: number;
+  attack?: number;
+  bus?: GainNode;
+}
+
+function tone(freq: number, o: ToneOpts) {
+  const c = ctx!;
+  const t = c.currentTime + (o.at ?? 0);
+  const osc = c.createOscillator();
+  const g = c.createGain();
+  osc.type = o.type ?? 'square';
+  osc.frequency.setValueAtTime(freq, t);
+  if (o.to) osc.frequency.exponentialRampToValueAtTime(Math.max(o.to, 1), t + o.dur);
+  const peak = o.gain ?? 0.3;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.linearRampToValueAtTime(peak, t + (o.attack ?? 0.005));
+  g.gain.exponentialRampToValueAtTime(0.0001, t + o.dur);
+  osc.connect(g).connect(o.bus ?? sfx);
+  osc.start(t);
+  osc.stop(t + o.dur + 0.02);
+}
+
+interface NoiseOpts {
+  at?: number;
+  dur: number;
+  gain?: number;
+  filter?: BiquadFilterType;
+  freq?: number;
+  to?: number;
+  q?: number;
+  bus?: GainNode;
+}
+
+function noise(o: NoiseOpts) {
+  const c = ctx!;
+  const t = c.currentTime + (o.at ?? 0);
+  const src = c.createBufferSource();
+  src.buffer = noiseBuf;
+  src.loop = true;
+  const f = c.createBiquadFilter();
+  f.type = o.filter ?? 'bandpass';
+  f.frequency.setValueAtTime(o.freq ?? 1200, t);
+  if (o.to) f.frequency.exponentialRampToValueAtTime(o.to, t + o.dur);
+  f.Q.value = o.q ?? 1;
+  const g = c.createGain();
+  g.gain.setValueAtTime(o.gain ?? 0.3, t);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + o.dur);
+  src.connect(f).connect(g).connect(o.bus ?? sfx);
+  src.start(t, Math.random() * 0.5);
+  src.stop(t + o.dur + 0.02);
+}
+
+/** Pull the text blips down while something big plays, then let them back up. */
+function duck(seconds: number) {
+  const t = ctx!.currentTime;
+  voice.gain.cancelScheduledValues(t);
+  voice.gain.setTargetAtTime(0.1, t, 0.05);
+  voice.gain.setTargetAtTime(0.42, t + seconds, 0.15);
+}
+
+/** Notes by semitone above A3 (220 Hz). */
+const note = (semi: number) => 220 * 2 ** (semi / 12);
+
+const SYNTH: Record<Cue, () => void> = {
+  select: () => tone(660 * vary(), { dur: 0.05, gain: 0.25, type: 'triangle', bus: ui }),
+  confirm: () => {
+    tone(660, { dur: 0.06, gain: 0.25, type: 'triangle', bus: ui });
+    tone(990, { at: 0.06, dur: 0.1, gain: 0.25, type: 'triangle', bus: ui });
+  },
+  cancel: () => tone(440, { dur: 0.12, to: 300, gain: 0.25, type: 'triangle', bus: ui }),
+  nav: () => tone(520 * vary(), { dur: 0.035, gain: 0.2, type: 'square', bus: ui }),
+  tick: () => tone(880 * vary(), { dur: 0.03, gain: 0.2, type: 'square', bus: ui }),
+  open: () => {
+    noise({ dur: 0.12, freq: 600, to: 2400, gain: 0.12, bus: ui });
+    tone(520, { at: 0.02, dur: 0.08, to: 780, gain: 0.15, type: 'triangle', bus: ui });
+  },
+  // "Hold it": a quick swipe and a knock.
+  press: () => {
+    noise({ dur: 0.16, freq: 500, to: 4000, gain: 0.25, q: 0.8 });
+    tone(196, { at: 0.12, dur: 0.14, to: 120, gain: 0.35, type: 'square' });
+  },
+  // The big one: a slam, a rush of air and a three-note stab that climbs.
+  shout: () => {
+    duck(1.2);
+    tone(110, { dur: 0.35, to: 45, gain: 0.6, type: 'sawtooth' });
+    noise({ dur: 0.3, filter: 'lowpass', freq: 3000, to: 300, gain: 0.5 });
+    noise({ at: 0.05, dur: 0.5, freq: 800, to: 5000, gain: 0.18, q: 0.6 });
+    [0, 3, 7].forEach((s, i) => tone(note(12 + s), { at: 0.1 + i * 0.07, dur: 0.22, gain: 0.22, type: 'square' }));
+    tone(note(24), { at: 0.31, dur: 0.5, gain: 0.2, type: 'square' });
+  },
+  hurt: () => {
+    duck(0.6);
+    tone(90, { dur: 0.3, to: 40, gain: 0.6, type: 'sawtooth' });
+    noise({ dur: 0.25, filter: 'lowpass', freq: 1200, to: 150, gain: 0.5 });
+    tone(330, { at: 0.04, dur: 0.3, to: 150, gain: 0.2, type: 'square' });
+  },
+  gameover: () => {
+    duck(1.6);
+    [7, 5, 3, 0].forEach((s, i) => tone(note(s), { at: i * 0.22, dur: 0.3, gain: 0.25, type: 'triangle' }));
+    tone(note(-12), { at: 0.88, dur: 0.9, gain: 0.3, type: 'sawtooth' });
+  },
+  gain: () => {
+    [0, 4, 7, 12].forEach((s, i) => tone(note(12 + s), { at: i * 0.06, dur: 0.16, gain: 0.2, type: 'triangle' }));
+    tone(note(31), { at: 0.24, dur: 0.35, gain: 0.12, type: 'sine' });
+  },
+  update: () => {
+    [12, 7, 14, 9].forEach((s, i) => tone(note(12 + s) * vary(), { at: i * 0.05, dur: 0.06, gain: 0.18, type: 'square' }));
+    noise({ at: 0.05, dur: 0.2, filter: 'highpass', freq: 3000, gain: 0.08 });
+  },
+  // Testimony begins: air, then one firm knock. Cross-examination: two.
+  testimony: () => {
+    duck(1.2);
+    noise({ dur: 0.5, freq: 300, to: 3000, gain: 0.22, q: 0.7 });
+    tone(140, { at: 0.42, dur: 0.3, to: 70, gain: 0.5, type: 'square' });
+    noise({ at: 0.42, dur: 0.12, filter: 'lowpass', freq: 2000, gain: 0.35 });
+  },
+  cross: () => {
+    duck(1.4);
+    noise({ dur: 0.4, freq: 400, to: 3600, gain: 0.22, q: 0.7 });
+    [0.34, 0.56].forEach((at) => {
+      tone(150, { at, dur: 0.22, to: 70, gain: 0.5, type: 'square' });
+      noise({ at, dur: 0.1, filter: 'lowpass', freq: 2200, gain: 0.35 });
+    });
+    tone(note(19), { at: 0.6, dur: 0.5, gain: 0.16, type: 'square' });
+  },
+  gavel: () => {
+    [0, 0.2].forEach((at) => {
+      noise({ at, dur: 0.07, filter: 'bandpass', freq: 900, q: 3, gain: 0.6 });
+      tone(180, { at, dur: 0.1, to: 110, gain: 0.4, type: 'triangle' });
+    });
+  },
+  verdict: () => {
+    duck(2);
+    [0, 0.2].forEach((at) => noise({ at, dur: 0.07, freq: 900, q: 3, gain: 0.5 }));
+    [0, 4, 7, 12, 16, 19, 24].forEach((s, i) => tone(note(s), { at: 0.45 + i * 0.07, dur: 0.3, gain: 0.2, type: 'triangle' }));
+    [12, 16, 19].forEach((s) => tone(note(s), { at: 0.95, dur: 1.1, gain: 0.14, type: 'square' }));
+    for (let i = 0; i < 8; i++) tone(note(36 + [0, 4, 7, 12][i % 4]!), { at: 1 + i * 0.09, dur: 0.12, gain: 0.07, type: 'sine' });
+  },
+  lead: () => {
+    tone(note(19), { dur: 0.09, gain: 0.2, type: 'triangle' });
+    tone(note(24), { at: 0.09, dur: 0.2, gain: 0.2, type: 'triangle' });
+  },
+  pin: () => tone(740 * vary(), { dur: 0.07, to: 1100, gain: 0.2, type: 'sine', bus: ui }),
+  move: () => {
+    noise({ dur: 0.25, filter: 'lowpass', freq: 700, to: 200, gain: 0.3 });
+    tone(110, { at: 0.2, dur: 0.12, to: 80, gain: 0.3, type: 'triangle' });
+  },
+  // A lie breaks: a falling whistle, a crash and a low thud under it.
+  breakdown: () => {
+    duck(1.4);
+    tone(1400, { dur: 0.7, to: 160, gain: 0.22, type: 'square' });
+    noise({ at: 0.05, dur: 0.6, filter: 'lowpass', freq: 5000, to: 300, gain: 0.5 });
+    tone(70, { at: 0.08, dur: 0.6, to: 34, gain: 0.7, type: 'sine', attack: 0.004 });
+    tone(note(-5), { at: 0.42, dur: 0.5, gain: 0.16, type: 'sawtooth' });
+    tone(note(-6), { at: 0.42, dur: 0.5, gain: 0.16, type: 'sawtooth' });
+  },
+  // Evidence lands on the desk.
+  slam: () => {
+    tone(95, { dur: 0.18, to: 45, gain: 0.65, type: 'sine', attack: 0.002 });
+    noise({ dur: 0.09, filter: 'lowpass', freq: 1800, gain: 0.5 });
+  },
+  // Evidence bounces off.
+  bounce: () => {
+    tone(300, { dur: 0.12, to: 600, gain: 0.2, type: 'triangle' });
+    tone(600, { at: 0.12, dur: 0.18, to: 220, gain: 0.16, type: 'triangle' });
+  },
+  stamp: () => {
+    tone(120, { dur: 0.2, to: 50, gain: 0.6, type: 'square' });
+    noise({ dur: 0.1, filter: 'lowpass', freq: 2500, gain: 0.45 });
+  },
+  watch: () => {
+    tone(110, { dur: 1.4, to: 104, gain: 0.14, type: 'sawtooth', attack: 0.4 });
+    tone(165, { dur: 1.4, to: 156, gain: 0.08, type: 'sine', attack: 0.4 });
+  },
+  tell: () => {
+    tone(note(31), { dur: 0.5, gain: 0.2, type: 'sine' });
+    tone(note(38), { at: 0.05, dur: 0.6, gain: 0.12, type: 'sine' });
+  },
+  pop: () => tone(500 * vary(), { dur: 0.06, to: 900, gain: 0.16, type: 'sine', bus: ui }),
+  slack: () => {
+    tone(note(17), { dur: 0.08, gain: 0.16, type: 'sine', bus: ui });
+    tone(note(22), { at: 0.07, dur: 0.14, gain: 0.16, type: 'sine', bus: ui });
+  },
+  // Partials that do not line up, a long tail. Every startup has one.
+  gong: () => {
+    duck(1.5);
+    noise({ dur: 0.08, filter: 'lowpass', freq: 1800, gain: 0.4 });
+    [1, 1.48, 2.09, 2.71, 3.93].forEach((m, i) => tone(98 * m, { dur: 2.6 - i * 0.35, gain: 0.26 / (i + 1), type: 'sine', attack: 0.004 }));
+  },
+  squeak: () => {
+    tone(900, { dur: 0.09, to: 1700, gain: 0.25, type: 'sine' });
+    tone(1700, { at: 0.09, dur: 0.14, to: 700, gain: 0.25, type: 'sine' });
+  },
+  static: () => {
+    noise({ dur: 0.22, filter: 'bandpass', freq: 2200, q: 0.5, gain: 0.2 });
+    for (let i = 0; i < 4; i++) noise({ at: Math.random() * 0.2, dur: 0.02, filter: 'highpass', freq: 4000, gain: 0.3 });
+  },
+};
+
+/** Play a named cue. Safe to call before the first click: it just does nothing. */
+export function play(cue: Cue) {
+  if (volume <= 0) return;
+  const c = ensure();
+  if (!c || c.state !== 'running') return;
+  const buf = samples.get(cue);
+  if (buf) {
+    const src = c.createBufferSource();
+    src.buffer = buf;
+    src.playbackRate.value = cue === 'select' || cue === 'nav' || cue === 'tick' || cue === 'pop' ? vary() : 1;
+    src.connect(sfx);
+    src.start();
+    return;
+  }
+  SYNTH[cue]();
+}
+
+function loadVoice(key: string): Promise<AudioBuffer | null> {
+  const url = voiceUrl.get(key);
+  const c = ensure();
+  if (!url || !c) return Promise.resolve(null);
+  let p = voiceLoading.get(key);
+  if (!p) {
+    p = fetch(url)
+      .then((r) => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return r.arrayBuffer();
+      })
+      .then((a) => c.decodeAudioData(a))
+      .then((buf) => {
+        voiceBuf.set(key, buf);
+        return buf;
+      })
+      .catch(() => {
+        // The sting plays this time. A flaky connection gets another try the next time the line comes up.
+        voiceLoading.delete(key);
+        return null;
+      });
+    voiceLoading.set(key, p);
+  }
+  return p;
+}
+
+/** Fetches the voiced callouts a case can use, so the first shout is not late. Keys are "<who>/<line>". */
+export function preloadVoices(keys: string[]) {
+  for (const k of keys) if (voiceUrl.has(k) && !voiceBuf.has(k)) void loadVoice(k);
+}
+
+/**
+ * Plays a voiced callout in place of the sting. Returns false when there is no clip for it (or sound cannot play yet),
+ * so the caller plays the sting, and otherwise how long the clip runs in seconds (0 if it is still loading).
+ */
+export function playVoice(key: string): number | false {
+  if (volume <= 0 || !voiceUrl.has(key)) return false;
+  const c = ensure();
+  if (!c || c.state !== 'running') return false;
+  const start = (buf: AudioBuffer) => {
+    const src = c.createBufferSource();
+    src.buffer = buf;
+    src.connect(sfx);
+    src.start();
+    duck(buf.duration + 0.25);
+  };
+  const buf = voiceBuf.get(key);
+  if (buf) {
+    start(buf);
+    return buf.duration;
+  }
+  void loadVoice(key).then((b) => b && start(b));
+  return 0;
+}
+
+/** One letter of dialogue. Rate-limited, so fast text does not buzz. */
+export function blip(v: Voice) {
+  if (volume <= 0) return;
+  const c = ensure();
+  if (!c || c.state !== 'running') return;
+  const now = c.currentTime;
+  if (now - lastBlip < 0.055) return;
+  lastBlip = now;
+  if (v.kind === 'duck') return;
+  const f = v.pitch * vary();
+  tone(f, { dur: 0.045, gain: 0.3, type: v.wave, bus: voice });
+  if (v.kind === 'robot') tone(f * 1.5, { dur: 0.03, gain: 0.12, type: 'square', bus: voice });
+  if (v.kind === 'phone') noise({ dur: 0.03, filter: 'bandpass', freq: 1800, q: 4, gain: 0.08, bus: voice });
+}
+
+/** Sounds that a line of dialogue asks for by what it says. */
+export function cuesInText(text: string): Cue[] {
+  const out: Cue[] = [];
+  if (/\*GONG\*|\*rings gong\*/i.test(text)) out.push('gong');
+  if (/\(Squeak\.\)/.test(text)) out.push('squeak');
+  if (/\*(speakerphone )?crackle\*|\(static\.?\)/i.test(text)) out.push('static');
+  return out;
+}
+
+// ================================================================ music and room tone
+
+/** MIDI note to Hz. */
+const hz = (m: number) => 440 * 2 ** ((m - 69) / 12);
+
+/**
+ * One loop per season, played during cross-examinations: 16 steps a bar, a few bars, looped.
+ * `step` schedules what sounds on one sixteenth note, `at` seconds from now. Original, and quiet on purpose.
+ */
+interface Loop {
+  bpm: number;
+  bars: number;
+  /** Delay on the off-beat sixteenths, as a share of a step: a lazy swing. */
+  swing?: number;
+  step: (bar: number, s: number, at: number, beat: number) => void;
+}
+
+const M = (f: number, o: Omit<ToneOpts, 'bus'>) => tone(f, { ...o, bus: music });
+const hat = (at: number, g = 0.03) => noise({ at, dur: 0.04, filter: 'highpass', freq: 7000, gain: g, bus: music });
+const snare = (at: number, g = 0.06) => noise({ at, dur: 0.12, filter: 'bandpass', freq: 1800, q: 0.7, gain: g, bus: music });
+const kick = (at: number, g = 0.25) => M(110, { at, dur: 0.16, to: 42, gain: g, type: 'sine', attack: 0.002 });
+
+const LOOPS: Record<string, Loop> = {
+  // Series A: office lo-fi. Soft seventh chords, a lazy bassline, brushed hats.
+  A: {
+    bpm: 82,
+    bars: 4,
+    swing: 0.3,
+    step(bar, s, at, beat) {
+      const ch = [[53, 57, 60, 64], [52, 55, 59, 62], [50, 53, 57, 60], [48, 52, 55, 59]][bar]!;
+      if (s === 0) ch.forEach((m) => M(hz(m), { at, dur: beat * 3.8, gain: 0.022, type: 'triangle', attack: 0.15 }));
+      if (s === 0 || s === 6 || s === 10) M(hz(ch[0]! - 24 + (s === 10 ? 7 : 0)), { at, dur: beat * 0.9, gain: 0.09, type: 'sine' });
+      if (s % 2 === 0) hat(at, s % 4 === 0 ? 0.02 : 0.012);
+      if (s === 0 || s === 8) kick(at, 0.16);
+      if (s === 4 || s === 12) snare(at, 0.035);
+      const mel = [[72, 0, 0, 76], [71, 0, 74, 0], [0, 72, 0, 69], [67, 0, 71, 0]][bar]!;
+      const n = s % 4 === 2 ? mel[s / 4 - 0.5] : 0;
+      if (n) M(hz(n), { at, dur: beat * 0.7, gain: 0.03, type: 'sine', attack: 0.01 });
+    },
+  },
+  // Series AI: a bright arpeggio that keeps catching on itself.
+  AI: {
+    bpm: 112,
+    bars: 4,
+    step(bar, s, at, beat) {
+      const ch = [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]][bar]!;
+      const up = [0, 1, 2, 1][s % 4]!;
+      // The glitch: the last bar stutters on one note for a beat.
+      const m = bar === 3 && s >= 12 ? ch[2]! + 12 : ch[up]! + (s >= 8 ? 12 : 0);
+      M(hz(m), { at, dur: beat * 0.22, gain: 0.024, type: 'square' });
+      if (s % 4 === 0) M(hz(ch[0]! - 24), { at, dur: beat * 0.4, gain: 0.05, type: 'square' });
+      if (s % 4 === 2) hat(at, 0.015);
+      if (s === 0 || s === 10) kick(at, 0.14);
+    },
+  },
+  // Series B: the boardroom. A held chord, a pulsing low ostinato, one bell on the bar.
+  B: {
+    bpm: 72,
+    bars: 4,
+    step(bar, s, at, beat) {
+      const ch = [[50, 53, 57], [46, 50, 53], [43, 46, 50], [45, 49, 52]][bar]!;
+      if (s === 0) {
+        ch.forEach((m) => {
+          M(hz(m), { at, dur: beat * 3.9, gain: 0.016, type: 'sawtooth', attack: 0.5 });
+          M(hz(m) * 1.004, { at, dur: beat * 3.9, gain: 0.012, type: 'sawtooth', attack: 0.6 });
+        });
+        M(hz(ch[2]! + 24), { at, dur: beat * 1.5, gain: 0.025, type: 'sine', attack: 0.003 });
+        M(55, { at, dur: 0.5, to: 40, gain: 0.18, type: 'sine', attack: 0.003 });
+      }
+      if (s % 2 === 0) M(hz(ch[0]! - 12), { at, dur: beat * 0.35, gain: 0.05, type: 'triangle' });
+    },
+  },
+  // Pre-Seed: 2013, so a chiptune. Square lead, triangle bass, a noise snare.
+  X: {
+    bpm: 126,
+    bars: 4,
+    step(bar, s, at, beat) {
+      const root = [48, 43, 45, 41][bar]!;
+      if (s % 4 === 0) M(hz(root - 12 + (s === 8 ? 7 : 0)), { at, dur: beat * 0.8, gain: 0.08, type: 'triangle' });
+      const lead = [
+        [72, 0, 76, 0, 79, 0, 76, 74],
+        [74, 0, 71, 0, 67, 0, 71, 74],
+        [76, 0, 72, 0, 69, 0, 72, 76],
+        [77, 0, 76, 74, 72, 0, 0, 0],
+      ][bar]!;
+      if (s % 2 === 0 && lead[s / 2]) M(hz(lead[s / 2]!), { at, dur: beat * 0.4, gain: 0.03, type: 'square' });
+      if (s === 4 || s === 12) snare(at, 0.05);
+      if (s % 4 === 2) hat(at, 0.015);
+    },
+  },
+};
+
+let loop: Loop | null = null;
+let loopTimer = 0;
+let nextAt = 0;
+let pos = 0;
+let musicOn = true;
+let ducked = false;
+
+const MUSIC_LEVEL = 0.55;
+function musicLevel() {
+  if (!ctx) return;
+  const want = loop && musicOn && !ducked ? MUSIC_LEVEL : 0;
+  music.gain.setTargetAtTime(want, ctx.currentTime, want ? 0.6 : 0.25);
+}
+
+/** The season's loop, or null for silence. Plays only while the game asks for it (cross-examinations). */
+export function setMusic(season: string | null) {
+  const next = season ? (LOOPS[season] ?? null) : null;
+  if (next === loop) return;
+  loop = next;
+  const c = ensure();
+  if (!c) return;
+  musicLevel();
+  clearInterval(loopTimer);
+  loopTimer = 0;
+  if (!loop) return;
+  pos = 0;
+  nextAt = c.currentTime + 0.1;
+  loopTimer = window.setInterval(() => {
+    if (!loop || !ctx || ctx.state !== 'running') return;
+    const sixteenth = 60 / loop.bpm / 4;
+    // A background tab runs this timer once a second or less. Notes it missed are skipped, not played all at
+    // once when it catches up, and nothing is scheduled while the tab is hidden (like the heartbeat).
+    if (document.hidden || nextAt < ctx.currentTime) {
+      const behind = Math.max(0, Math.ceil((ctx.currentTime - nextAt) / sixteenth));
+      pos += behind;
+      nextAt += behind * sixteenth;
+      if (document.hidden) return;
+    }
+    // Schedule a little ahead, so a busy frame never makes the music stumble.
+    while (nextAt < ctx.currentTime + 0.2) {
+      const s = pos % 16;
+      const bar = Math.floor(pos / 16) % loop.bars;
+      const at = Math.max(0, nextAt - ctx.currentTime) + (s % 2 && loop.swing ? sixteenth * loop.swing : 0);
+      if (musicOn && volume > 0) loop.step(bar, s, at, sixteenth * 4);
+      nextAt += sixteenth;
+      pos++;
+    }
+  }, 50);
+}
+
+/** The Settings switch for music and room tone. */
+export function setMusicEnabled(on: boolean) {
+  musicOn = on;
+  musicLevel();
+  ambLevel();
+}
+
+// ---- room tone
+
+let ambNodes: AudioNode[] = [];
+let ambTimer = 0;
+let ambKind: string | null = null;
+
+function ambLevel() {
+  if (!ctx) return;
+  amb.gain.setTargetAtTime(ambKind && musicOn ? 1 : 0, ctx.currentTime, 0.4);
+}
+
+function bed(filter: BiquadFilterType, freq: number, gain: number, q = 0.7) {
+  const c = ctx!;
+  const src = c.createBufferSource();
+  src.buffer = noiseBuf;
+  src.loop = true;
+  const f = c.createBiquadFilter();
+  f.type = filter;
+  f.frequency.value = freq;
+  f.Q.value = q;
+  const g = c.createGain();
+  g.gain.value = gain;
+  src.connect(f).connect(g).connect(amb);
+  src.start();
+  ambNodes.push(src, f, g);
+  return { f, g };
+}
+
+/**
+ * Very quiet sound for the room: 'hum' (an office), 'clock' (the Data Room, the library), 'fire' (the lodge,
+ * the manor), 'wind' (outdoors) or 'party' (glasses now and then). Null for calls, Slack and screens.
+ */
+export function setAmbience(kind: string | null) {
+  if (kind === ambKind) return;
+  const c = ensure();
+  ambKind = kind;
+  if (!c) return;
+  for (const n of ambNodes) {
+    try {
+      (n as AudioScheduledSourceNode).stop?.();
+    } catch {
+      // Already stopped.
+    }
+    n.disconnect();
+  }
+  ambNodes = [];
+  clearInterval(ambTimer);
+  ambTimer = 0;
+  ambLevel();
+  if (!kind) return;
+  const live = () => ctx && ctx.state === 'running' && musicOn && volume > 0 && !document.hidden;
+  const A = (f: number, o: Omit<ToneOpts, 'bus'>) => tone(f, { ...o, bus: amb });
+  if (kind === 'hum' || kind === 'clock' || kind === 'party') bed('lowpass', 220, 0.035);
+  if (kind === 'clock') {
+    let tick = 0;
+    ambTimer = window.setInterval(() => {
+      if (!live()) return;
+      noise({ dur: 0.02, filter: 'highpass', freq: tick++ % 2 ? 3500 : 2800, gain: 0.025, bus: amb });
+    }, 1000);
+  } else if (kind === 'party') {
+    ambTimer = window.setInterval(() => {
+      if (!live() || Math.random() > 0.25) return;
+      const f = 2400 + Math.random() * 1400;
+      A(f, { dur: 0.35, gain: 0.012, type: 'sine', attack: 0.002 });
+      A(f * 1.5, { dur: 0.25, gain: 0.006, type: 'sine', attack: 0.002 });
+    }, 1500);
+  } else if (kind === 'fire') {
+    bed('lowpass', 420, 0.05);
+    ambTimer = window.setInterval(() => {
+      if (!live() || Math.random() > 0.55) return;
+      noise({ dur: 0.015 + Math.random() * 0.03, filter: 'bandpass', freq: 1500 + Math.random() * 2500, q: 2, gain: 0.04 + Math.random() * 0.05, bus: amb });
+    }, 180);
+  } else if (kind === 'wind') {
+    const { f, g } = bed('bandpass', 420, 0.05, 0.9);
+    ambTimer = window.setInterval(() => {
+      if (!ctx) return;
+      const t = ctx.currentTime;
+      f.frequency.setTargetAtTime(280 + Math.random() * 400, t, 1.2);
+      g.gain.setTargetAtTime(0.025 + Math.random() * 0.05, t, 1.5);
+    }, 1800);
+  }
+}

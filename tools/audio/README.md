@@ -1,0 +1,53 @@
+# Sound
+
+Every sound effect in the game is synthesised in the browser by `src/ui/audio.ts`, using Web Audio, and every sound is original. The only audio files are the optional voiced callouts (below).
+
+## Cues
+
+| Cue | When it plays |
+| --- | --- |
+| text blips | One per letter of dialogue. Each character has a pitch and a wave (`VOICES` in `src/ui/view.ts`); robots ring, the speakerphone is band-limited, the duck is silent. |
+| `shout` | A shout bubble ("OBJECTION!", "CHART CRIME!"). |
+| `press`, `watch`, `tell` | Press a statement; replay it slowly; a tell is caught. |
+| `testimony`, `cross` | The Witness Testimony and Cross-Examination banners. |
+| `gain`, `update` | Evidence is added, or replaced mid-trial. |
+| `hurt`, `gameover` | Credibility is lost; Credibility hits zero. |
+| `verdict` | The verdict screen. |
+| `gavel` | A ruling from the bench: a line said from the judge's seat that starts with Order, Overruled or Sustained. |
+| `lead`, `pin`, `move` | Investigation: a lead is settled, a pin is examined, a door. |
+| `tick`, `stamp` | Reconcile and Chart Crimes: a number or part is picked; the crime is stamped. |
+| `select`, `confirm`, `cancel`, `nav`, `open`, `pop`, `slack` | Buttons, statement arrows, the Evidence Drive, emoji reactions, Slack messages. |
+| `gong`, `squeak`, `static` | Triggered by the script itself: a line containing `*GONG*` or `*rings gong*`, `(Squeak.)`, or `*crackle*`. |
+
+## Mixing
+
+Master (with a limiter as a safety net) takes three buses: SFX, UI and Voice (the text blips). The Voice bus ducks while a shout or sting plays. Repeated sounds get a random pitch offset of about ±6% so they do not machine-gun. The Sound setting (Off, Quiet, On) is squared before it becomes a gain, so "Quiet" sounds like half, not like three quarters.
+
+## Replacing a cue with a file
+
+Drop a file named after the cue into `src/assets/audio/`, for example `src/assets/audio/gong.ogg` (`.mp3` and `.wav` also work). It is bundled and played instead of the synth. Anything missing keeps its synthesised sound, the same way missing art falls back to the SVG drawings.
+
+Only use sounds you made or are licensed to ship. Do not use rips from any existing game.
+
+## Voiced callouts
+
+A callout ("OBJECTION!", "HOLD IT!", "WHERE'S THE DENOMINATOR?!") can be shouted in the character's own voice. The clips are generated with Google's Gemini speech models, using the same `GEMINI_API_KEY` in `.env` as the art pipeline.
+
+| Step | Command | What it does | Clips |
+| --- | --- | --- | --- |
+| 1. See the lines | `npm run voice:list` | Every callout in every case, by speaker, and which clips exist. No key needed | 0 |
+| 2. Check the key | `npm run voice:test` | Two takes of "Objection!" in `art-src/voice/`: plain, and with the model's shout tag | 2 |
+| 3. Make them | `npm run voice:make` | Generates every missing clip, trims and levels it | about 84 |
+| 4. Listen | `npm run voice:review` | Builds `art-src/voice.html` with a player and a redo command beside each line | 0 |
+| 5. Play | `npm run dev` | | |
+
+Redo one line: `npm run voice:make -- --only objection --force`. One speaker: `npm run voice:make -- ada`. After changing the trim or level in `config.mjs`: `npm run voice:pack`.
+
+How it fits together:
+
+- **Lines** are read from the case scripts (`shoutsOf` in `src/engine/walk.ts`), so a new case needs no list: run `voice:make` again and only the new lines are generated.
+- **Casting** is in `tools/audio/config.mjs`: one stock voice and one delivery note per speaker. A costume shouts in its wearer's voice. A new speaker must be added to `VOICES` before `voice:make` will run.
+- **Files** are `src/assets/audio/voice/<who>/<line>.wav` (committed). Raw takes stay in `art-src/voice/` (git-ignored).
+- **In the game**, a callout with a clip plays the clip and holds the bubble until it is said. A callout with no clip keeps the synthesised sting. Clips are fetched one case at a time.
+
+These are new performances in stock voices. Never ask the model to imitate an actor or the delivery of another game, and never use clips ripped from one.

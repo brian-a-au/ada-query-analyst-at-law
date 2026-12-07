@@ -1,0 +1,476 @@
+/**
+ * The case validator: every rule in CLAUDE.md that a script can break, checked over every case,
+ * every New Game+ copy and the data files keyed by case id. Run with `npm test`.
+ *
+ * A failure names the case and the step, e.g. `case3 › steps[12] cross "The Funnel" › statements[2]`.
+ */
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { join as joinPath } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { CASES, PLUS_CASES, PLUS_INTRO } from '../src/data/cases';
+import { pre0 } from '../src/data/cases/pre0';
+import { pre1 } from '../src/data/cases/pre1';
+import { pre2 } from '../src/data/cases/pre2';
+import { cast as CAST } from '../src/data/cast';
+import { CULPRITS } from '../src/data/culprits';
+import { DICTIONARY } from '../src/data/dictionary';
+import { MEMORIES } from '../src/data/memory';
+import { ORG } from '../src/data/org';
+import { PLUS } from '../src/data/plus';
+import { ALL_HANDS, APPENDIX } from '../src/data/allhands';
+import { TITLE_CAST, TITLE_QUIPS } from '../src/data/titles';
+import type { Answer, Case, Character, Pose, Statement, Step } from '../src/engine/types';
+import { joinRows, pollCounts } from '../src/engine/walk';
+import { slideParts } from '../src/ui/slide';
+import { ROOM_MOOD, ROOM_WHOLE } from '../src/ui/scenes';
+
+const ROOT = joinPath(__dirname, '..');
+const ART = joinPath(ROOT, 'src/assets/art');
+
+/** The pattern the Reconcile screen uses to turn numbers into buttons, read from view.ts so the two never drift apart. */
+const NUM = (() => {
+  const src = readFileSync(joinPath(ROOT, 'src/ui/view.ts'), 'utf8');
+  const m = src.match(/const NUM = \/(.+)\/g;/);
+  if (!m) throw new Error('Could not find the NUM pattern in src/ui/view.ts');
+  return new RegExp(m[1]!, 'g');
+})();
+const numbersIn = (text: string) => [...text.matchAll(NUM)].map((m) => m[0]);
+
+/** The pose files a sprite id has on disk (`normal`, `sweat`, ...). Empty if it has no art yet. */
+const posesOf = (id: string): Set<string> => {
+  const dir = joinPath(ART, id);
+  if (!existsSync(dir)) return new Set();
+  return new Set(readdirSync(dir).filter((f) => f.endsWith('.webp') && !f.endsWith('_talk.webp')).map((f) => f.replace(/\.webp$/, '')));
+};
+/** The sprite folder a character is drawn from, the way `artFor` in view.ts picks it. */
+const artDirOf = (ch: Character): string | null => {
+  for (const id of [ch.art ?? ch.id, ch.fallbackArt]) if (id && posesOf(id).size) return id;
+  return null;
+};
+
+const ALL: Case[] = [...CASES, ...PLUS_CASES, PLUS_INTRO];
+const MAIN = CASES;
+
+type Visit = { path: string; step: Step };
+type StVisit = { path: string; st: Statement };
+
+/** Every step and statement in a case, each with a readable path. Mirrors `walkSteps`, and also walks `rescue`. */
+function collect(c: Case) {
+  const steps: Visit[] = [];
+  const statements: StVisit[] = [];
+  const statement = (st: Statement, path: string) => {
+    statements.push({ path, st });
+    const groups: [string, Step[] | undefined][] = [
+      ['press', st.press], ['onCorrect', st.onCorrect], ['notYet', st.notYet], ['tell', st.tell?.steps],
+      ['bonus', st.bonus?.steps], ['define', st.define?.steps], ['define.onCorrect', st.define?.onCorrect],
+    ];
+    for (const [k, list] of groups) walk(list ?? [], `${path}.${k}`);
+    if (st.adds) statement(st.adds, `${path}.adds`);
+  };
+  const walk = (list: Step[], path: string) => {
+    list.forEach((s, i) => {
+      const label = 'title' in s && typeof s.title === 'string' ? ` "${s.title}"` : '';
+      const p = `${path}[${i}] ${s.t}${label}`;
+      steps.push({ path: p, step: s });
+      switch (s.t) {
+        case 'cross':
+          s.statements.forEach((st, j) => statement(st, `${p} › statements[${j}]`));
+          walk(s.wrong, `${p}.wrong`);
+          break;
+        case 'present':
+          walk([...s.onCorrect, ...s.wrong, ...(s.wrongCut ?? [])], p);
+          break;
+        case 'reconcile':
+        case 'chartcrime':
+        case 'join':
+        case 'vote':
+          walk([...s.onCorrect, ...s.wrong], p);
+          break;
+        case 'accuse':
+          walk([...s.onCorrect, ...s.wrong, ...(s.person ?? [])], p);
+          break;
+        case 'testify':
+          walk([...s.questions.flatMap((q) => q.answers.flatMap((a) => a.steps)), ...s.wrong], p);
+          break;
+        case 'locks':
+          walk([...s.blocks.flatMap((b) => b.onCorrect), ...s.wrong], p);
+          break;
+        case 'investigate':
+          for (const pl of s.places) for (const a of [...pl.hotspots, ...(pl.talks ?? [])]) walk(a.steps, `${p} › ${pl.id}.${a.id}`);
+          walk(s.thorough ?? [], `${p}.thorough`);
+          break;
+        case 'if':
+          walk(s.then, `${p}.then`);
+          walk(s.else ?? [], `${p}.else`);
+          break;
+        case 'tutorial':
+          walk(s.steps, `${p}.steps`);
+          break;
+      }
+    });
+  };
+  walk(c.steps, `${c.id} › steps`);
+  if (c.rescue) walk(c.rescue.steps, `${c.id} › rescue`);
+  // Hunch's made-up evidence plays its reveal when presented.
+  for (const [id, ev] of Object.entries(c.evidence)) if (ev.generated) walk(ev.generated.reveal, `${c.id} › evidence.${id}.generated`);
+  return { steps, statements };
+}
+
+/** Every evidence answer a case asks for, with where it is asked. */
+function answersOf(c: Case) {
+  const out: { path: string; answer: Answer }[] = [];
+  const { steps, statements } = collect(c);
+  for (const { path, step: s } of steps) {
+    if (s.t === 'present') out.push({ path, answer: s.answer });
+    if (s.t === 'locks') s.blocks.forEach((b, i) => out.push({ path: `${path}.blocks[${i}]`, answer: b.answer }));
+  }
+  for (const { path, st } of statements) {
+    if (st.contradiction) out.push({ path: `${path}.contradiction`, answer: st.contradiction });
+    st.also?.forEach((a, i) => out.push({ path: `${path}.also[${i}]`, answer: a }));
+    if (st.bonus) out.push({ path: `${path}.bonus`, answer: st.bonus.answer });
+    if (st.define?.answers) out.push({ path: `${path}.define.answers`, answer: { evidence: st.define.answers } });
+  }
+  return out;
+}
+
+/** Evidence ids a list of steps can hand over (gains and updates), anywhere inside it. */
+function gainsIn(c: Case, steps: Step[]): Set<string> {
+  const out = new Set<string>();
+  const { steps: all } = collect({ ...c, steps, rescue: undefined });
+  for (const { step: s } of all) {
+    if (s.t === 'gain') out.add(s.evidence);
+    if (s.t === 'update') out.add(s.to);
+  }
+  return out;
+}
+
+describe.each(ALL.map((c) => [c.id, c] as const))('%s', (_id, c) => {
+  const { steps, statements } = collect(c);
+
+  it('keys its cast and evidence by their own ids', () => {
+    for (const [k, ch] of Object.entries(c.cast)) expect(ch.id, `cast key ${k}`).toBe(k);
+    for (const [k, ev] of Object.entries(c.evidence)) expect(ev.id, `evidence key ${k}`).toBe(k);
+    expect(c.cast[c.player], `player ${c.player}`).toBeDefined();
+    expect(c.cast[c.sidekick], `sidekick ${c.sidekick}`).toBeDefined();
+  });
+
+  it('only names characters in its cast', () => {
+    const bad: string[] = [];
+    const need = (id: string | undefined, where: string) => id !== undefined && !c.cast[id] && bad.push(`${where}: "${id}"`);
+    for (const { path, step: s } of steps) {
+      if ('who' in s && typeof s.who === 'string') need(s.who, path);
+      if (s.t === 'cross') need(s.witness, path);
+      if (s.t === 'present') need(s.as, path);
+      if (s.t === 'versus') (need(s.a.who, path), need(s.b.who, path));
+    }
+    for (const { path, st } of statements) need(st.who, path);
+    for (const [id, ev] of Object.entries(c.evidence)) if (ev.generated) need(ev.generated.by, `evidence.${id}.generated.by`);
+    expect(bad, bad.join('\n')).toEqual([]);
+  });
+
+  it('never accepts made-up evidence as an answer', () => {
+    // Evidence.generated is presented to be rejected: a right answer with no source is still a rumour.
+    const bad = answersOf(c).filter(({ answer }) => c.evidence[answer.evidence]?.generated).map(({ path, answer }) => `${path}: "${answer.evidence}"`);
+    expect(bad, bad.join('\n')).toEqual([]);
+  });
+
+  it('leaves the broken pose to the engine', () => {
+    // The breakdown draws `broken` only where that exact picture exists, so a script never asks for it.
+    const bad = steps.filter(({ step: s }) => 'pose' in s && s.pose === 'broken').map(({ path }) => path);
+    expect(bad, bad.join('\n')).toEqual([]);
+  });
+
+  it('only names evidence it defines, with chart cuts that exist', () => {
+    const bad: string[] = [];
+    const need = (id: string, where: string) => !c.evidence[id] && bad.push(`${where}: "${id}"`);
+    c.startingEvidence.forEach((id) => need(id, 'startingEvidence'));
+    if (c.preread) need(c.preread.evidence, 'preread');
+    for (const { path, step: s } of steps) {
+      if (s.t === 'gain') need(s.evidence, path);
+      if (s.t === 'update') (need(s.from, path), need(s.to, path));
+      if (s.t === 'reconcile') s.docs.forEach((d) => d.evidence && need(d.evidence, path));
+    }
+    for (const { path, answer } of answersOf(c)) {
+      need(answer.evidence, path);
+      const chart = c.evidence[answer.evidence]?.chart;
+      for (const [k, v] of Object.entries(answer.view ?? {})) {
+        const control = chart?.controls.find((x) => x.id === k);
+        if (!control) bad.push(`${path}: chart control "${k}" not on ${answer.evidence}`);
+        else if (!control.options.some((o) => o.id === v)) bad.push(`${path}: option "${v}" not in control "${k}"`);
+      }
+    }
+    expect(bad, bad.join('\n')).toEqual([]);
+  });
+
+  it('only asks for evidence the player can hold by then', () => {
+    // Walk the top-level steps in order. An answer is fair if its evidence is held from the start, or handed
+    // over by an earlier step, or somewhere inside the same step (a press, a definition, a room searched).
+    // Coaching (`tutorial`) is skipped on replays, so nothing it hands over counts afterwards, and an `if`
+    // only counts what both branches hand over: a fix may hand evidence over early, never be required.
+    const held = new Set(c.startingEvidence);
+    const bad: string[] = [];
+    c.steps.forEach((s, i) => {
+      const inside = gainsIn(c, [s]);
+      const may = new Set([...held, ...inside]);
+      for (const { path, answer } of answersOf({ ...c, steps: [s], rescue: undefined })) {
+        if (!may.has(answer.evidence)) bad.push(`${path.replace('steps[0]', `steps[${i}]`)}: "${answer.evidence}" is not held yet`);
+      }
+      if (s.t === 'tutorial') return;
+      if (s.t === 'if') {
+        const a = gainsIn(c, s.then);
+        const b = gainsIn(c, s.else ?? []);
+        for (const id of a) if (b.has(id)) held.add(id);
+        return;
+      }
+      for (const id of inside) held.add(id);
+      if (s.t === 'update') held.delete(s.from);
+    });
+    expect(bad, bad.join('\n')).toEqual([]);
+  });
+
+  it('gives every testimony a statement that can be broken', () => {
+    for (const { path, step: s } of steps) {
+      if (s.t !== 'cross') continue;
+      const all: Statement[] = [];
+      const add = (st: Statement): void => {
+        all.push(st);
+        if (st.adds) add(st.adds);
+      };
+      s.statements.forEach(add);
+      expect(all.some((st) => st.contradiction || st.define?.answers), path).toBe(true);
+    }
+  });
+
+  it('puts every tell and defined word in its statement', () => {
+    const bad: string[] = [];
+    for (const { path, st } of statements) {
+      const wordings = [st.text, ...(st.drift ?? [])].map((w) => w.toLowerCase());
+      for (const [kind, word] of [['tell', st.tell?.word], ['define', st.define?.word]] as const) {
+        if (word && !wordings.some((w) => w.includes(word.toLowerCase()))) bad.push(`${path}: ${kind} word "${word}" is not in the statement`);
+      }
+    }
+    expect(bad, bad.join('\n')).toEqual([]);
+  });
+
+  it('holds its trial in a room set that exists', () => {
+    const sets = [c.set, ...steps.map(({ step: s }) => (s.t === 'scene' ? s.set : undefined))].filter((x): x is string => typeof x === 'string');
+    // A set is drawn from its whole-room picture (ROOM_WHOLE) or its own seat pictures (bg/<set>_<seat>).
+    const seats = new Set(readdirSync(joinPath(ART, 'bg')).filter((f) => f.includes('_')).map((f) => f.slice(0, f.lastIndexOf('_'))));
+    for (const set of sets) expect(set in ROOM_WHOLE || seats.has(set), `set "${set}" has no art and no ROOM_WHOLE entry`).toBe(true);
+  });
+
+  it('keeps Reconcile answers on numbers the player can tap', () => {
+    for (const { path, step: s } of steps) {
+      if (s.t !== 'reconcile') continue;
+      const docs = s.docs.map((d) => d.text ?? (d.evidence ? c.evidence[d.evidence]?.detail : '') ?? '');
+      const nums = docs.map(numbersIn);
+      for (const pair of [s.answer, ...(s.also ?? [])]) {
+        expect(nums[0], `${path}: left number "${pair[0]}"`).toContain(pair[0]);
+        expect(nums[1], `${path}: right number "${pair[1]}"`).toContain(pair[1]);
+      }
+    }
+  });
+
+  it('draws every chart and slide with enough points, and drifts only to new wordings', () => {
+    const bad: string[] = [];
+    for (const [id, ev] of Object.entries(c.evidence)) {
+      const ch = ev.chart;
+      if (!ch?.labels || !ch.series) continue;
+      if (ch.labels.length < 2) bad.push(`${id}: a line chart needs two labels or more`);
+      // Every cut the player can make.
+      let views: Record<string, string>[] = [{}];
+      for (const ctl of ch.controls) views = views.flatMap((v) => ctl.options.map((o) => ({ ...v, [ctl.id]: o.id })));
+      for (const v of views) {
+        for (const line of ch.series(v)) {
+          if (line.values.length !== ch.labels.length) bad.push(`${id} ${JSON.stringify(v)}: "${line.name}" has ${line.values.length} values for ${ch.labels.length} labels`);
+        }
+      }
+    }
+    for (const { path, step: s } of steps) {
+      if (s.t !== 'chartcrime') continue;
+      const sl = s.slide;
+      if (!sl.x.length) bad.push(`${path}: the slide has no points`);
+      if (sl.y.length !== sl.x.length) bad.push(`${path}: ${sl.y.length} values for ${sl.x.length} points`);
+      if (sl.y2 && sl.y2.length !== sl.x.length) bad.push(`${path}: ${sl.y2.length} second-axis values for ${sl.x.length} points`);
+    }
+    for (const { path, st } of statements) if (st.drift && !st.drift.length) bad.push(`${path}: an empty drift list (leave it out instead)`);
+    expect(bad, bad.join('\n')).toEqual([]);
+  });
+
+  it('keeps Chart Crime answers on parts of the slide', () => {
+    for (const { path, step: s } of steps) {
+      if (s.t !== 'chartcrime') continue;
+      const parts = slideParts(s.slide).map((p) => p.id);
+      for (const a of [s.answer].flat()) expect(parts, `${path}: answer "${a}"`).toContain(a);
+    }
+  });
+
+  it('makes the right Join key one to one, and some other key repeat rows', () => {
+    for (const { path, step: s } of steps) {
+      if (s.t !== 'join') continue;
+      const [l, r] = s.tables;
+      expect(l.head, `${path}: left answer`).toContain(s.answer[0]);
+      expect(r.head, `${path}: right answer`).toContain(s.answer[1]);
+      const right = joinRows(l, r, s.answer[0], s.answer[1]);
+      expect(right.rows.some((x) => x.dup), `${path}: the right key repeats rows`).toBe(false);
+      const others = l.head.flatMap((a) => r.head.map((b) => [a, b] as const)).filter(([a, b]) => a !== s.answer[0] || b !== s.answer[1]);
+      expect(others.some(([a, b]) => joinRows(l, r, a, b).rows.some((x) => x.dup)), `${path}: no wrong key repeats rows`).toBe(true);
+    }
+  });
+
+  it('counts every guest in a vote', () => {
+    for (const { path, step: s } of steps) {
+      if (s.t !== 'vote') continue;
+      expect(new Set(s.ballots.map((b) => b[1])).size, `${path}: distinct voters`).toBe(s.guests);
+      for (const b of s.ballots) expect(s.suspects, `${path}: ballot ${b.join(' ')}`).toContain(b[2]);
+      expect(pollCounts(s).fairTotal, path).toBe(s.guests);
+    }
+  });
+
+  it('makes accusations answerable, and never by a person', () => {
+    for (const { path, step: s } of steps) {
+      if (s.t !== 'accuse') continue;
+      expect(s.answer.length, `${path}: one answer per slot`).toBe(s.slots.length);
+      s.answer.forEach((a, i) => expect(s.slots[i]!.options, `${path}: slot ${i}`).toContain(a));
+      for (const a of s.answer) expect(s.people ?? [], `${path}: the answer is a person`).not.toContain(a);
+    }
+  });
+
+  it('gives every question on the stand exactly one right answer', () => {
+    for (const { path, step: s } of steps) {
+      if (s.t !== 'testify') continue;
+      s.questions.forEach((q, i) => expect(q.answers.filter((a) => a.ok).length, `${path}.questions[${i}]`).toBe(1));
+    }
+  });
+
+  it('lets every investigation settle each lead, with pins on the picture', () => {
+    for (const { path, step: s } of steps) {
+      if (s.t !== 'investigate') continue;
+      const leads = new Set(s.leads.map((l) => l.id));
+      const actions = s.places.flatMap((p) => [...p.hotspots, ...(p.talks ?? [])]);
+      for (const a of actions) {
+        if (a.lead) expect(leads, `${path} › ${a.id}: lead`).toContain(a.lead);
+        if (a.needs) expect(leads, `${path} › ${a.id}: needs`).toContain(a.needs);
+      }
+      // Settle leads the way a player can: an action is open once what it needs is settled.
+      const settled = new Set<string>();
+      for (let grew = true; grew; ) {
+        grew = false;
+        for (const a of actions) if (a.lead && !settled.has(a.lead) && (!a.needs || settled.has(a.needs))) (settled.add(a.lead), (grew = true));
+      }
+      expect([...leads].filter((l) => !settled.has(l)), `${path}: leads no action can settle`).toEqual([]);
+      for (const p of s.places) for (const h of p.hotspots) {
+        expect(h.x >= 0 && h.x <= 100 && h.y >= 0 && h.y <= 100, `${path} › ${p.id}.${h.id}: pin at ${h.x},${h.y}`).toBe(true);
+      }
+    }
+  });
+
+  it('reads fixes from earlier cases that offer them', () => {
+    const index = MAIN.findIndex((x) => x.id === (c.plusOf ?? c.id));
+    for (const { path, step: s } of steps) {
+      if (s.t !== 'if') continue;
+      const [caseId, choice] = s.fix.split(':');
+      const at = MAIN.findIndex((x) => x.id === caseId);
+      expect(at, `${path}: case "${caseId}"`).toBeGreaterThanOrEqual(0);
+      if (index >= 0) expect(at, `${path}: "${caseId}" comes before this case`).toBeLessThan(index);
+      const end = MAIN[at]?.steps.find((x) => x.t === 'end');
+      const ids = end?.t === 'end' ? (end.choices ?? []).map((ch) => ch.id) : [];
+      expect(ids, `${path}: choice "${choice}"`).toContain(choice);
+    }
+  });
+
+  it('ends with a verdict', () => {
+    if (c === PLUS_INTRO) return;
+    expect(c.steps.some((s) => s.t === 'end')).toBe(true);
+  });
+});
+
+describe('the case list', () => {
+  it('has unique case ids', () => {
+    const ids = ALL.map((c) => c.id);
+    expect(ids.length).toBe(new Set(ids).size);
+  });
+
+  it.each([
+    ['DICTIONARY', DICTIONARY],
+    ['CULPRITS', CULPRITS],
+    ['MEMORIES', MEMORIES],
+    ['PLUS', PLUS],
+  ] as const)('has a %s entry for every case', (_name, table) => {
+    expect(MAIN.map((c) => c.id).filter((id) => !(id in table))).toEqual([]);
+  });
+
+  it('lights only room sets that exist', () => {
+    const seats = new Set(readdirSync(joinPath(ART, 'bg')).filter((f) => f.includes('_')).map((f) => f.slice(0, f.lastIndexOf('_'))));
+    for (const set of Object.keys(ROOM_MOOD)) expect(set in ROOM_WHOLE || seats.has(set), `ROOM_MOOD names "${set}", which has no art`).toBe(true);
+  });
+
+  it('can show every room and evidence picture in some case, so the Gallery can be finished', () => {
+    const rooms = new Set(['defense', 'prosecution', 'witness', 'judge', 'overview', 'cocounsel', 'allhands']);
+    const pics = new Set<string>();
+    for (const c of ALL) {
+      if (c.set) rooms.add(c.set);
+      for (const { step: s } of collect(c).steps) {
+        if (s.t === 'scene') {
+          rooms.add(s.spot);
+          if (s.set) rooms.add(s.set);
+        }
+        if (s.t === 'investigate') for (const pl of s.places) rooms.add(pl.spot);
+      }
+      // Some rooms are only where someone stands (the farm call, the Zoom call).
+      for (const ch of Object.values(c.cast)) rooms.add(c.spots?.[ch.id] ?? ch.spot);
+      for (const ev of Object.values(c.evidence)) pics.add(ev.pic ?? ev.id);
+    }
+    const webp = (dir: string) => readdirSync(joinPath(ART, dir)).filter((f) => f.endsWith('.webp')).map((f) => f.slice(0, -5));
+    const bg = webp('bg').filter((k) => !k.startsWith('card_') && !k.endsWith('_desk'));
+    expect(bg.filter((k) => !rooms.has(k) && !rooms.has(k.split('_')[0]!)), 'background art no case shows').toEqual([]);
+    expect(webp('prop').filter((p) => !pics.has(p)), 'evidence pictures no evidence uses (set Evidence.pic)').toEqual([]);
+  });
+
+  it('has a New Game+ copy of every case', () => {
+    expect(MAIN.map((c) => c.id).filter((id) => !PLUS_CASES.some((p) => p.plusOf === id))).toEqual([]);
+  });
+
+  it('keeps Pre-Seed Cases −3, −2 and −1 free of the gong and the mallet (both arrive in 2014)', () => {
+    for (const c of [pre0, pre1, pre2]) {
+      const { steps } = collect(c);
+      for (const { path, step: s } of steps) {
+        if ('who' in s) expect(s.who, `${path}: Topher's own sprite holds the mallet`).not.toBe('topher');
+        if ('text' in s && typeof s.text === 'string') expect(s.text, path).not.toContain('*GONG*');
+      }
+    }
+  });
+});
+
+describe('people and poses', () => {
+  const everyCharacter = (): Record<string, Character> => {
+    const out: Record<string, Character> = { ...CAST };
+    for (const c of ALL) Object.assign(out, c.cast);
+    return out;
+  };
+
+  it('puts every character in cast.ts in exactly one place on the Org Chart', () => {
+    const looks = ORG.flatMap((t) => t.people.flatMap((p) => p.looks.map(([id]) => id)));
+    const counts = new Map<string, number>();
+    for (const id of looks) counts.set(id, (counts.get(id) ?? 0) + 1);
+    expect(Object.keys(CAST).filter((id) => counts.get(id) !== 1)).toEqual([]);
+  });
+
+  it('uses only poses the speaker has art for, in the All-Hands and the title quips', () => {
+    const chars = everyCharacter();
+    const bad: string[] = [];
+    const check = (who: string, pose: Pose, where: string) => {
+      const ch = chars[who];
+      if (!ch) {
+        bad.push(`${where}: unknown character "${who}"`);
+        return;
+      }
+      const dir = artDirOf(ch);
+      if (dir && !posesOf(dir).has(pose)) bad.push(`${where}: ${who} has no "${pose}" art`);
+    };
+    for (const [i, slide] of [...ALL_HANDS, APPENDIX].entries()) for (const [who, pose] of slide.lines) check(who, pose, `ALL_HANDS[${i}]`);
+    for (const [who, quips] of Object.entries(TITLE_QUIPS)) for (const [pose] of quips) check(who, pose, `TITLE_QUIPS.${who}`);
+    for (const [stage, list] of Object.entries(TITLE_CAST)) for (const m of list) check(m.who, m.pose, `TITLE_CAST.${stage}`);
+    expect(bad, bad.join('\n')).toEqual([]);
+  });
+});

@@ -1,0 +1,419 @@
+import '@fontsource/bangers';
+import '@fontsource/nunito/600.css';
+import '@fontsource/nunito/800.css';
+import './style.css';
+
+import { Game } from './engine/game';
+import { definitionsOf, extrasOf, walkSteps } from './engine/walk';
+import { artIn, backgroundArt, propArt, spriteArt } from './ui/art';
+import type { Case } from './engine/types';
+import { Store } from './engine/save';
+import { Quit, View, type CaseCard } from './ui/view';
+import { CASES, PLUS_CASES, PLUS_INTRO, PLUS_TITLE, SEASONS, UPCOMING } from './data/cases';
+import { aiCast, cast } from './data/cast';
+import { TITLE_BACKDROP, TITLE_CAST, type TitleStage } from './data/titles';
+import { DICTIONARY, SECRET_ENTRY } from './data/dictionary';
+import { MEMORIES, MEMORY_EXTRAS } from './data/memory';
+import { ENDORSEMENTS, type Progress } from './data/endorse';
+import { CULPRITS } from './data/culprits';
+import { ORG } from './data/org';
+import { ALL_HANDS, APPENDIX, DECK_PAGES } from './data/allhands';
+
+const store = new Store();
+const view = new View(store);
+
+/** Every playable case: the main game, then the New Game+ copies. */
+const ALL_CASES = [...CASES, ...PLUS_CASES, PLUS_INTRO];
+
+/** Plays a case to its verdict. Resolves true at the verdict, false if the player quit to the title. */
+async function playCase(id: string, resume: boolean): Promise<boolean> {
+  const c = ALL_CASES.find((x) => x.id === id);
+  if (!c) return false;
+  const cp = resume && store.checkpoint?.caseId === id ? store.checkpoint : undefined;
+  try {
+    await new Game(view, c, store).play(cp ?? undefined);
+    return true;
+  } catch (e) {
+    // Returning to the title is a normal exit; progress was saved along the way.
+    if (!(e instanceof Quit)) throw e;
+    return false;
+  }
+}
+
+/** Opens a case from a case list. One with a saved game asks first: carry on, or start it again. */
+async function openCase(id: string): Promise<boolean> {
+  if (store.checkpoint?.caseId !== id) {
+    await seasonGag(id);
+    return playCase(id, false);
+  }
+  const c = ALL_CASES.find((x) => x.id === id);
+  const choice = await view.message('In progress', 'Saved game', `${c?.title ?? 'This case'} is in progress.\n\nContinue where you left off, or start it again. Starting again keeps your verdicts and extras, and replaces the saved game.`, 'Continue', 'win', 'Start over');
+  return playCase(id, choice !== 'alt');
+}
+
+
+/** Every character id that speaks, shouts, posts or plays in a case. */
+const people = new Map<Case, Set<string>>();
+function peopleIn(c: Case): Set<string> {
+  // A script never changes while the game runs, so each case is read once. The title screen and the
+  // Org Chart ask for every case, every time they open.
+  const known = people.get(c);
+  if (known) return known;
+  const out = new Set<string>([c.player, ...(c.sidekick ? [c.sidekick] : [])]);
+  people.set(c, out);
+  JSON.stringify(c.steps, (k, v) => {
+    if ((k === 'who' || k === 'as' || k === 'witness') && typeof v === 'string' && c.cast[v]) out.add(v);
+    return v;
+  });
+  return out;
+}
+
+/** Everyone the player has met: the people in every closed case, main game and New Game+. */
+function metPeople(): Set<string> {
+  const met = new Set<string>();
+  for (const c of [...CASES, ...PLUS_CASES]) if (store.isCompleted(c.id)) peopleIn(c).forEach((id) => met.add(id));
+  return met;
+}
+
+/** Each character id's person on the Org Chart: one key per person (their first look), and their "Reports to" line. */
+const PERSON = new Map<string, { key: string; line: string }>();
+/**
+ * Looks that are a disguise, so they get no intro card: the person's Org Chart line ("Is four people. Is one
+ * person.") would give their case away. The card waits until the person speaks as themselves.
+ */
+const DISGUISES = new Set(['pat_web', 'pat_app', 'pat_crm', 'caller']);
+for (const team of ORG) for (const p of team.people) for (const [id] of p.looks) if (!DISGUISES.has(id)) PERSON.set(id, { key: p.looks[0]![0], line: p.reports });
+
+/**
+ * The Gallery: the sprites of everyone met (every outfit), the rooms of closed cases, the pictures of their
+ * evidence, and the season cards of seasons begun. Each section says how many pictures are still locked.
+ */
+function gallery() {
+  const closed = [...CASES, ...PLUS_CASES].filter((c) => store.isCompleted(c.id));
+  const met = metPeople();
+  // One entry per picture: copies that share one (the four Hunches, the investor on the phone and Pat's
+  // caller) count once, and it is found as soon as anyone wearing it has been met.
+  const pictures = new Map<string, { src: string; caption: string } | null>();
+  for (const team of ORG)
+    for (const p of team.people)
+      for (const [id, label] of p.looks) {
+        const art = spriteArt(aiCast[id]?.art ?? id, 'normal');
+        if (!art) continue;
+        if (pictures.get(art.still)) continue;
+        pictures.set(art.still, met.has(id) ? { src: art.still, caption: `${aiCast[id]?.name ?? id} · ${label}` } : null);
+      }
+  const people = [...pictures.values()].filter((x): x is { src: string; caption: string } => !!x);
+  const peopleLocked = pictures.size - people.length;
+  // Rooms: every set and place a closed case visits.
+  const used = new Set<string>(['defense', 'prosecution', 'witness', 'judge', 'overview', 'cocounsel']);
+  for (const c of closed) {
+    if (c.set) used.add(c.set);
+    walkSteps(c.steps, (s) => {
+      if (s.t === 'scene') {
+        used.add(s.spot);
+        if (s.set) used.add(s.set);
+      }
+      if (s.t === 'investigate') for (const pl of s.places) used.add(pl.spot);
+    });
+    // Some rooms are only where someone stands: Hunter's farm call, the board observer's Zoom.
+    for (const id of peopleIn(c)) used.add(c.spots?.[id] ?? c.cast[id]!.spot);
+  }
+  if (store.gagSeen('allhands')) used.add('allhands');
+  const nice = (k: string) => k.replace(/_/g, ' · ').replace(/^./, (x) => x.toUpperCase());
+  const roomKeys = artIn('bg').filter((k) => !k.startsWith('card_'));
+  const rooms = roomKeys.filter((k) => used.has(k) || used.has(k.split('_')[0]!)).map((k) => ({ src: backgroundArt(k)!, caption: nice(k) }));
+  // Evidence pictures, once each.
+  const pics = new Map<string, { src: string; caption: string }>();
+  for (const c of closed)
+    for (const ev of Object.values(c.evidence)) {
+      const pic = ev.pic ?? ev.id;
+      const src = propArt(pic);
+      if (src && !pics.has(pic)) pics.set(pic, { src, caption: ev.name });
+    }
+  const seasons = [...new Set(closed.map((c) => c.season))];
+  const cards = artIn('bg').filter((k) => k.startsWith('card_'));
+  return [
+    { title: 'People', items: people, locked: peopleLocked },
+    { title: 'Rooms', items: rooms, locked: roomKeys.length - rooms.length },
+    { title: 'Evidence', items: [...pics.values()], locked: artIn('prop').length - pics.size },
+    { title: 'Season cards', items: cards.filter((k) => seasons.includes(k.slice(5) as Case['season'])).map((k) => ({ src: backgroundArt(k)!, caption: SEASONS[k.slice(5) as Case['season']] ?? k })), locked: cards.filter((k) => !seasons.includes(k.slice(5) as Case['season'])).length },
+  ].filter((s) => s.items.length || s.locked);
+}
+
+/** Where a person not met yet first turns up, as a hint on their silhouette. */
+function firstSeen(ids: string[]): string {
+  const c = CASES.find((x) => ids.some((id) => peopleIn(x).has(id)));
+  return c ? `First seen in Case ${c.label ?? c.number}` : 'Not in any case yet';
+}
+
+/** Every definition a witness has given, for the Overheard page: the ones heard, and how many there are. */
+function overheard() {
+  const heard: { label: string; word: string; who: string; text: string }[] = [];
+  let total = 0;
+  for (const c of CASES) {
+    const found = store.foundOf(c.id);
+    for (const d of definitionsOf(c)) {
+      total++;
+      if (found.includes(d.id)) heard.push({ label: `Case ${c.label ?? c.number}`, word: d.word, who: d.who, text: d.text });
+    }
+  }
+  return { heard, total };
+}
+
+/** "met/total" people on the Org Chart. */
+function orgCount(): string {
+  const met = metPeople();
+  const people = ORG.flatMap((t) => t.people);
+  return `${people.filter((p) => p.looks.some(([id]) => met.has(id))).length}/${people.length}`;
+}
+
+/**
+ * The first time the first case of Series AI, Series B or Pre-Seed is opened, a joke pop-up plays
+ * first (see `View.seasonGag`). Replays, New Game+ and a case already in progress skip it.
+ */
+async function seasonGag(id: string) {
+  const c = CASES.find((x) => x.id === id);
+  if (!c || (c.season !== 'AI' && c.season !== 'B' && c.season !== 'X')) return;
+  if (CASES.find((x) => x.season === c.season) !== c || store.isCompleted(c.id) || store.gagSeen(c.season)) return;
+  await view.seasonGag(c.season, aiCast);
+  store.markGag(c.season);
+}
+
+/** Extras found in a case out of the extras it has, or nothing if it has none. */
+function extrasCount(c: Case): [number, number] | undefined {
+  const all = extrasOf(c).list.map((e) => e.id);
+  return all.length ? [store.foundOf(c.id).filter((id) => all.includes(id)).length, all.length] : undefined;
+}
+
+/** The action item the player shipped when closing this case. */
+function fixLabel(c: Case): string | undefined {
+  const end = c.steps.find((s) => s.t === 'end');
+  const pick = store.fixOf(c.id);
+  return end?.t === 'end' ? end.choices?.find((ch) => ch.id === pick)?.label : undefined;
+}
+
+/**
+ * The case list. After a verdict the player comes back here, with the next open case in focus, instead of
+ * starting again from the title. Quitting a case still goes to the title, and so does closing the last case:
+ * its ending (the duck on the logo) is on the title screen.
+ */
+async function caseSelect() {
+  for (;;) {
+    const pick = await view.caseSelect(caseCards());
+    if (pick === 'back') return;
+    const finished = await openCase(pick);
+    if (!finished || CASES.every((c) => store.isCompleted(c.id))) return;
+  }
+}
+
+function caseCards(): CaseCard[] {
+  return [
+    // Cases unlock in order: each one needs the previous verdict.
+    ...CASES.map((c, i) => ({
+      id: c.id,
+      number: c.number,
+      label: c.label ?? String(c.number),
+      season: SEASONS[c.season],
+      title: c.title,
+      tagline: c.tagline,
+      best: store.bestOf(c.id),
+      extras: extrasCount(c),
+      fix: fixLabel(c),
+      culprit: CULPRITS[c.id],
+      progress: store.checkpoint?.caseId === c.id,
+      status: store.isCompleted(c.id) ? ('done' as const) : i === 0 || store.settings.unlockAll || store.isCompleted(CASES[i - 1]!.id) ? ('new' as const) : ('locked' as const),
+    })),
+    ...UPCOMING.map((u) => ({ id: `upcoming-${u.number}`, number: u.number, label: String(u.number), season: 'Coming soon', title: u.title, tagline: u.tagline, status: 'locked' as const, best: 0 })),
+  ];
+}
+
+/** New Game+ opens only when every case is closed, the bonus case included. The "unlock all" setting does not open it. */
+const plusEarned = () => CASES.every((c) => store.isCompleted(c.id));
+/** For testing: ten pokes of the title logo, or "?plus" in the address, open it early. */
+const plusTest = () => !!store.settings.plusTest || new URLSearchParams(location.search).has('plus');
+const plusOpen = () => plusEarned() || plusTest();
+
+/** The New Game+ case list: every case is open, in any order. The first visit starts with a short scene. */
+async function plusSelect() {
+  if (!store.isCompleted(PLUS_INTRO.id)) {
+    // New Game+ is switched on by refusing a fake "prove you are not a robot" pop-up. Nothing is pasted anywhere: it is only a screen.
+    for (;;) {
+      const pick = await view.captchaGag(cast.hunch);
+      if (pick === 'alt') break;
+      await view.message(
+        'HOLD IT!',
+        'Never paste for a pop-up.',
+        'A real CAPTCHA asks about traffic lights. It never asks for your terminal, and whatever is on the clipboard, the pop-up put it there.\n\n(Nothing was pasted. This one is only a joke. Try the other button.)',
+        'Back to the pop-up',
+        'lose',
+      );
+    }
+    await playCase(PLUS_INTRO.id, false);
+    // Left half-way: back to the title, and the scene plays again next time.
+    if (!store.isCompleted(PLUS_INTRO.id)) return;
+  }
+  const cards: CaseCard[] = PLUS_CASES.map((c) => ({
+    id: c.id,
+    number: c.number,
+    label: c.label ?? String(c.number),
+    season: SEASONS[c.season],
+    title: c.title,
+    tagline: c.tagline,
+    // Grades are named on a five-bar scale; New Game+ has three bars.
+    best: Math.round((store.bestOf(c.id) / (c.maxCredibility ?? 5)) * 5),
+    culprit: CULPRITS[c.plusOf ?? c.id],
+    progress: store.checkpoint?.caseId === c.id,
+    status: store.isCompleted(c.id) ? ('done' as const) : ('new' as const),
+  }));
+  const pick = await view.caseSelect(cards, {
+    title: PLUS_TITLE,
+    note: 'Mika is turning every case into a case study, and Remi wants one label per case. Three bars of Credibility. Hints cost one bar. Two extra items in the drive. One more question before each verdict.',
+  });
+  if (pick !== 'back') await openCase(pick);
+}
+
+/** Hunch's memory of the player: one per closed case, newest first, then a few about how they play. Open once Series AI Case I is closed. */
+const memoryOpen = () => store.isCompleted('slop-join');
+function memories() {
+  const out: { text: string; when: string; true?: boolean }[] = [];
+  for (const c of CASES) {
+    const m = MEMORIES[c.id];
+    if (!m || !store.isCompleted(c.id)) continue;
+    out.unshift({ ...m, when: c.season === 'A' ? `Case ${c.label ?? c.number} · imported from before Hunch had memory` : `Saved after Case ${c.label ?? c.number}` });
+  }
+  if (store.gagSeen('rescued')) out.unshift({ text: MEMORY_EXTRAS.rescued, when: 'Saved at 4% battery' });
+  if (CASES.some((c) => store.foundOf(c.id).includes('preread'))) out.push({ text: MEMORY_EXTRAS.preread, when: 'Inferred' });
+  if (CASES.some((c) => store.fixOf(c.id))) out.push({ text: MEMORY_EXTRAS.shipped, when: 'Inferred' });
+  const perfect = store.perfectCount(5, false);
+  if (perfect >= 2) out.push({ text: MEMORY_EXTRAS.perfect(perfect), when: 'Inferred, generously' });
+  // The one that is true goes on top.
+  out.sort((a, b) => Number(!!b.true) - Number(!!a.true));
+  return out.length ? out : [{ text: MEMORY_EXTRAS.empty, when: 'Just now' }];
+}
+
+/** What the save says, for the Endorsements page. */
+function progress(): Progress {
+  const main = CASES.filter((c) => !c.plusOf);
+  return {
+    closed: (id) => store.isCompleted(id),
+    perfect: (id) => store.isCompleted(id) && store.bestOf(id) >= 5,
+    perfects: store.perfectCount(5, false),
+    found: (id, extra) => store.foundOf(id).includes(extra),
+    allExtras: main.filter((c) => {
+      const n = extrasCount(c);
+      return !!n && n[0] === n[1];
+    }).length,
+    shipped: main.filter((c) => store.fixOf(c.id)).length,
+    gag: (id) => store.gagSeen(id),
+    plusClosed: PLUS_CASES.filter((c) => store.isCompleted(c.id)).length,
+  };
+}
+function endorsements() {
+  const p = progress();
+  return ENDORSEMENTS.map((e) => ({ skill: e.skill, by: aiCast[e.by]!, note: e.note, hint: e.hint, earned: e.earned(p) }));
+}
+
+const allHands = () => view.allHands(ALL_HANDS, APPENDIX, DECK_PAGES, aiCast);
+
+async function main() {
+  // Intro cards: the first time anyone speaks, their card says who they are (see `View.introduce`).
+  view.setIntros((id) => PERSON.get(id) ?? null);
+  // `?crash` in the address shows the crash screen once, for testing it.
+  let crashTest = new URLSearchParams(location.search).has('crash');
+  for (;;) {
+    try {
+      if (crashTest) {
+        crashTest = false;
+        throw new Error('Test crash: ?crash is in the address.');
+      }
+      await titleLoop();
+    } catch (e) {
+      // A bug should cost the player a trip to the title screen, not the whole game. Progress was saved as they went.
+      // Hunch files the incident report; the data team's correction on it says what really happened.
+      console.error(e);
+      const detail = e instanceof Error ? e.message : String(e);
+      try {
+        await view.crash(aiCast.hunch!, detail);
+      } catch (e2) {
+        // The crash screen broke too, so the view itself may be in a bad state: plain text, and a reload.
+        console.error(e2);
+        plainCrash(detail);
+        return;
+      }
+    }
+  }
+}
+
+/**
+ * The last resort, when even Hunch's incident report could not be drawn. Built without the View, so it works
+ * whatever state the view is in. Progress was saved as the player went, so reloading picks it up.
+ */
+function plainCrash(detail: string) {
+  const box = document.createElement('div');
+  box.setAttribute('role', 'alertdialog');
+  box.setAttribute('aria-label', 'Something broke');
+  box.style.cssText = 'position:fixed;inset:0;z-index:1000;display:grid;place-content:center;gap:12px;padding:24px;background:#120b1a;color:#f6f2e8;font:600 16px/1.5 system-ui,sans-serif;text-align:center';
+  const h = document.createElement('h1');
+  h.textContent = 'Something broke. Twice.';
+  h.style.margin = '0';
+  const p = document.createElement('p');
+  p.textContent = 'That was our bug, not your data. Your progress was saved. Reload to carry on.';
+  p.style.margin = '0';
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.textContent = 'Reload';
+  b.style.cssText = 'justify-self:center;padding:10px 22px;border-radius:10px;border:3px solid #21162b;background:#ffd43b;color:#21162b;font:800 16px system-ui,sans-serif;cursor:pointer';
+  b.addEventListener('click', () => location.reload());
+  const code = document.createElement('code');
+  code.textContent = detail;
+  code.style.cssText = 'font-size:12px;opacity:.6;max-width:560px;word-break:break-word';
+  box.append(h, p, b, code);
+  document.body.append(box);
+  b.focus();
+}
+
+/** The title screen, and everything opened from it. Returns only by throwing. */
+async function titleLoop() {
+  for (;;) {
+    // The last case study shipped, however the player got there: the All-Hands, once. The "+" on the logo plays it again.
+    if (PLUS_CASES.every((c) => store.isCompleted(c.id)) && !store.gagSeen('allhands')) {
+      store.markGag('allhands');
+      await allHands();
+    }
+    const cp = store.checkpoint;
+    const canContinue = !!cp && ALL_CASES.some((c) => c.id === cp.caseId);
+    // The title shows the season of the first case that isn't closed yet.
+    // Pre-Seed is listed from the start, and locked until the Series B finale is closed.
+    const visible = CASES;
+    const next = visible.find((c) => !store.isCompleted(c.id)) ?? visible[visible.length - 1]!;
+    const allClosed = CASES.filter((c) => c.season !== 'X').every((c) => store.isCompleted(c.id));
+    const unlocked = visible.filter((c) => store.isCompleted(c.id)).length + (allClosed ? 1 : 0);
+    // The title screen follows the player: each season has its own line-up, and so does New Game+.
+    const stageKey: TitleStage = plusOpen() ? 'plus' : next.season;
+    const stage = { key: stageKey, cast: TITLE_CAST[stageKey].map((m) => ({ who: aiCast[m.who]!, pose: m.pose })), backdrop: TITLE_BACKDROP[stageKey] };
+    const plates = Object.values(SEASONS);
+    const choice = await view.title(stage, canContinue, stageKey === 'plus' ? PLUS_TITLE : SEASONS[next.season], `${unlocked}/${visible.length + 1}`, plates, store.isCompleted(CASES[CASES.length - 1]!.id), plusOpen() ? { done: PLUS_CASES.filter((c) => store.isCompleted(c.id)).length, total: PLUS_CASES.length, test: !plusEarned() } : null, orgCount(), memoryOpen(), store.mainCompleted ? `${endorsements().filter((e) => e.earned).length}/${ENDORSEMENTS.length}` : '', CASES.every((c) => store.isCompleted(c.id)) ? String(gallery().reduce((n, s) => n + s.items.length, 0)) : '');
+    if (choice === 'continue' && cp) await playCase(cp.caseId, true);
+    else if (choice === 'select') await caseSelect();
+    else if (choice === 'plus') await plusSelect();
+    else if (choice === 'plustest') store.setSettings({ plusTest: !store.settings.plusTest });
+    else if (choice === 'allhands') await allHands();
+    else if (choice === 'dictionary') {
+      await view.dictionary([
+        ...visible.map((c) => ({ label: `Case ${c.label ?? c.number}`, entry: store.isCompleted(c.id) ? (DICTIONARY[c.id] ?? null) : null })),
+        // The last entry needs every case closed.
+        { label: 'Bonus', entry: allClosed ? SECRET_ENTRY : null },
+      ], overheard());
+    } else if (choice === 'org') await view.orgChart(ORG, aiCast, metPeople(), firstSeen);
+    else if (choice === 'memory') await view.memory(memories());
+    else if (choice === 'endorse') await view.endorsements(endorsements());
+    else if (choice === 'gallery') await view.showGallery(gallery());
+    else if (choice === 'settings') await view.settingsScreen();
+  }
+}
+
+// For anyone who opens the console. Analysts always open the console.
+console.log('%cSELECT * FROM players WHERE reads_console = TRUE;', 'font: 700 14px monospace; color: #22b8cf');
+console.log('1 row returned. Hi. The duck says hello. 🦆');
+
+main();

@@ -1,0 +1,81 @@
+/**
+ * The Org Chart on the title screen: everyone in the game, by team. A person shows once you have
+ * met them in a closed case; until then they are a silhouette. `looks` lists every sprite id they
+ * appear as (outfits, past selves, disguises), first the one they are best known by, each with a
+ * short label. Every character id in `cast.ts` belongs to exactly one person here.
+ */
+export interface OrgPerson {
+  looks: [id: string, label: string][];
+  /** One line. Light, never mean. */
+  reports: string;
+}
+
+export interface OrgTeam {
+  team: string;
+  note: string;
+  people: OrgPerson[];
+}
+
+export const ORG: OrgTeam[] = [
+  {
+    team: 'Synergyly',
+    note: 'The company. The QBR Tribunal meets at noon. Reorgs survived: three.',
+    people: [
+      { looks: [['ada', 'Data Analyst']], reports: 'Reports to: the evidence.' },
+      { looks: [['skyler', 'CEO'], ['skyler14', 'Junior PM, 2014'], ['skyler_mm', 'Week one, 2013'], ['skyler13', 'Halloween 2013'], ['skyler_lodge', 'Offsite, 2014']], reports: 'Reports to: the board. Has not read their pre-read either.' },
+      { looks: [['brad', 'VP of Growth'], ['brad_navy', 'Sample coat'], ['brad_coat', 'Chore coat']], reports: 'Reports to: Skyler. Dotted line to his own LinkedIn.' },
+      { looks: [['hunch', 'AI Analyst'], ['hunch_slack', 'In Slack'], ['hunch_app', 'In the app'], ['hunch_email', 'By email'], ['hunch_dash', 'In the dashboard']], reports: 'Reports to: executives, directly. Source: itself.' },
+      { looks: [['elliot', 'Analytics Engineer']], reports: 'Reports to: the data team. Has already graded this chart. In red.' },
+      { looks: [['priya', 'Product Manager'], ['priya_pod', 'With a microphone']], reports: 'Reports to: Skyler. Will answer in S.T.A.R. format.' },
+      { looks: [['sam', 'Senior Engineer']], reports: 'Reports to: the standup. Is not on mute. Probably.' },
+      { looks: [['chip', 'Sales Lead']], reports: 'Reports to: a customer who said so.' },
+      { looks: [['dana', 'Product Designer']], reports: 'Reports to: design review. Has left comments on this chart.' },
+      { looks: [['sade', 'Head of Customer Success']], reports: 'Reports to: every customer, personally. Knows their dogs by name.' },
+      { looks: [['mateo', 'UX Researcher']], reports: 'Reports to: how might we find out?' },
+      { looks: [['ingrid', 'Head of Marketing']], reports: 'Reports to: Skyler. Her billboards answer to nobody.' },
+      { looks: [['odalys', 'Controller']], reports: 'Reports to: the ledger. Reconciled this chart by hand. Twice.' },
+      { looks: [['tavi', 'Intern, then stenographer']], reports: 'Reports to: the transcript. Types faster than anyone talks.' },
+      { looks: [['mika', 'Product Marketing Manager']], reports: 'Reports to: the launch calendar. Is turning this chart into a case study.' },
+      { looks: [['remi', 'Data Scientist']], reports: 'Reports to: p < 0.05.' },
+      { looks: [['val', 'Enterprise Account Executive']], reports: 'Reports to: the gong. Rings it for emoji.' },
+      { looks: [['lena', 'Chief Financial Officer']], reports: 'Reports to: the board. Carries the term sheet like a baby.' },
+      { looks: [['omar', 'RevOps Lead']], reports: 'Reports to: fourteen tabs of the same report. Wears nine badges.' },
+      { looks: [['yuki', 'Finance Analyst']], reports: 'Reports to: Lena. Eight months in. Having a feeling about it.' },
+      { looks: [['kofi', 'BizOps Analyst']], reports: 'Reports to: a model in which this chart goes well.' },
+    ],
+  },
+  {
+    team: 'Alumni',
+    note: 'Left in 2024. Reachable on bad wifi.',
+    people: [
+      { looks: [['hunter', 'Alpaca farmer'], ['hunter14', 'Potluckr, 2014'], ['hunter_mm', 'Team night, 2013'], ['hunter13', 'Halloween 2013'], ['hunter_lodge', 'Offsite, 2014']], reports: 'Reported to: Topher, then Synergyly. Now reports to the alpacas.' },
+    ],
+  },
+  {
+    team: 'Vance Capital, and the auditor',
+    note: 'They check every number the company has ever shown anyone.',
+    people: [
+      { looks: [['observer', 'Board Observer'], ['investor', 'Angel investor, 2014']], reports: 'Reports to: his partners. Has one question. It is about AI.' },
+      { looks: [['bea', 'Diligence Associate']], reports: 'Reports to: Sterling. The binder reports to Bea.' },
+      { looks: [['desmond', 'External Auditor']], reports: 'Reports to: the audit committee. Signs nothing he has not traced.' },
+    ],
+  },
+  {
+    team: 'Customers',
+    note: 'One of them. Several times.',
+    people: [
+      { looks: [['pat', 'In person'], ['pat_web', 'Web visitor'], ['pat_app', 'App user'], ['pat_crm', 'CRM contact'], ['caller', 'On the phone']], reports: 'Reports to: nobody. Is four people. Is one person.' },
+    ],
+  },
+  {
+    team: 'Potluckr, 2011 to 2014',
+    note: 'Potlucks, a gong, and one office manager who balanced everything.',
+    people: [
+      { looks: [['topher', 'Founder'], ['topher_mm', 'Team night, 2013'], ['topher13', 'Halloween 2013'], ['topher_lodge', 'Offsite, 2014']], reports: 'Reported to: the wall counter. Only looked at things that go up.' },
+      { looks: [['marge', 'Office Manager'], ['marge_mm', 'Team night, 2013'], ['marge13', 'Halloween 2013'], ['marge_lodge', 'Offsite, 2014']], reports: 'Reports to: nobody, dear. Everyone reports to Marguerite.' },
+      { looks: [['imogen', 'Engineer (as the Heiress)']], reports: 'Reported to: Topher. Answered to: the potato salad count.' },
+      { looks: [['duck', 'Rubber duck'], ['duck_mm', 'Team night, 2013'], ['duck13', 'Halloween 2013']], reports: 'Reports to: Hunter’s desk. Has never once interrupted.' },
+      { looks: [['percival', 'Host, Murder & Mingle Co.']], reports: 'Reports to: whoever booked the house. Dies at 8:15 sharp.' },
+    ],
+  },
+];

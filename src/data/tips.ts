@@ -1,0 +1,23 @@
+/** One line shown at the start of a case, under the HUD, for a few seconds. A different one each time. */
+export const TIPS = [
+  'Correlation is not causation. (Hunch has asked us to note that this is disputed.)',
+  'Press every statement. Witnesses love being asked twice.',
+  'If a number only goes up, ask what it counts.',
+  'A chart with no y-axis is an opinion.',
+  '"Roughly" is not a unit.',
+  'When two people use one word, ask both of them what it means.',
+  'A TODO comment is a confession with a date on it.',
+  'Check the denominator. Then check who chose it.',
+  'Every dashboard is a definition somebody forgot to write down.',
+  'If a witness says "obviously", the next thing they say is not.',
+  'Re-cutting a chart is free. Unlike meetings.',
+  'Averages hide things. Medians hide fewer.',
+  'If the answer took four seconds, check what it read.',
+  'A test that has never failed has probably never run.',
+  'The pre-read is optional. So, technically, is being right.',
+  'Count people, not taps.',
+  'Last year belongs on the chart. It is usually the punchline.',
+  'Evidence you have tried at a statement is marked. Trying it again costs nothing.',
+  'The duck is listening.',
+  'Every culprit in this game is a data bug. Everyone else is just having a week.',
+];

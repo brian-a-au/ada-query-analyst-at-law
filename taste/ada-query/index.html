@@ -1,0 +1,498 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Taste · Ada Query: Analyst at Law</title>
+<style>
+  /* The game's own faces, both OFL-1.1, copied from its @fontsource packages. */
+  @font-face { font-family: 'Bangers'; src: url(fonts/bangers-latin-400-normal.woff2) format('woff2'); font-weight: 400; font-display: block; }
+  @font-face { font-family: 'Nunito'; src: url(fonts/nunito-latin-600-normal.woff2) format('woff2'); font-weight: 600; font-display: block; }
+  @font-face { font-family: 'Nunito'; src: url(fonts/nunito-latin-800-normal.woff2) format('woff2'); font-weight: 800; font-display: block; }
+  /* The canvas around the pieces: dark, because the source is. */
+  :root { --canvas: #141414; --canvas-ink: #8a8a8a; --canvas-ink-strong: #ededed; --canvas-panel: rgba(28,28,28,.92); --canvas-line: rgba(255,255,255,.1); }
+  /* The taste's values, named by role, exactly as in src/style.css. */
+  :root {
+    --taste-ground: #0b1240;
+    --taste-panel: rgba(12, 18, 46, .9);
+    --taste-ink: #fff;
+    --taste-ink-soft: #a5b1cc;
+    --taste-line: #c9d6ff;
+    --taste-outline: #21162b;
+    --taste-paper: #f8f3e6;
+    --taste-accent: #d6262f;
+    --taste-gold: #ffd43b;
+    --taste-testimony: #69f08b;
+    --taste-display: 'Bangers', Impact, 'Arial Black', sans-serif;
+    --taste-sans: 'Nunito', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  }
+</style>
+<script src="canvas.js"></script>
+</head>
+<body>
+<!--
+TASTE · ADA QUERY: ANALYST AT LAW
+Source:   the game's own code (src/style.css, src/ui/view.ts) and its title screen at 1180×780 · captured 2026-12-07
+          source.png is the reference: not committed, remove it before sharing.
+Feels:    loud, outlined comic courtroom on deep navy; shouts pop and overshoot; documents are cream paper in a dark room
+Rules:    - Every surface: 3px #21162b outline outside a #c9d6ff or #fff frame; shadows hard (0 4px 0 #21162b), never blurred
+          - Bangers 400 for every shout, title and button, tracking .02–.04em; shouts #e8202a, 3px ink stroke, 4px 5px 0 shadow
+          - Nunito 600 for dialogue at 21/31.5 and 800 for labels at 11–16; no other weights, no Bangers in running text
+          - Colour carries the voice: testimony #69f08b, thought #8fd0ff, prompt #ffb347, narration #d7def0 italic, speech white
+          - Panels rgba(12,18,46,.9) radius 10–12; paper #f8f3e6 radius 6 for documents and cards, mono 14/1.55 inside
+          - Motion overshoots: cubic-bezier(.2,1.6,.4,1); presses drop 3px as the shadow goes 4→1px; tilt titles −3° to −5°
+Swaps:    none (Bangers and Nunito are the game's own open-licence faces). Documents use the system monospace, as the game does.
+Avoid:    soft or blurred shadows, hairlines under 2px, gradients on text, pure black panels, lowercase shouts, centred dialogue
+Eyed (≈): palette shares (read off the title and a cross-examination); the Next button's gold fill, from a screenshot.
+-->
+
+<!-- Source: the game's first screen, shown once, whole. -->
+<template id="source" data-name="Source · title screen, 1180×780, from the game's own build" data-w="720">
+  <style>
+    :host { display: block; background: #07070d; }
+    img { display: block; width: 100%; height: auto; }
+    p { margin: 0; padding: 10px 14px 12px; font: 600 13px/18px var(--taste-sans); color: var(--taste-ink-soft); }
+  </style>
+  <img src="source.png" alt="The game's title screen: the logo plate on the left, the menu under it, the cast on the right">
+  <p>Title screen at 1180×780, captured from the production build. Shown at 61%.</p>
+</template>
+
+<!-- Palette: one strip, bands by share; a key per colour. -->
+<template id="palette" data-name="Palette · navy grounds, ink outlines, cream paper, red and gold" data-w="680">
+  <style>
+    :host { display: block; background: var(--taste-ground); color: var(--taste-ink); font: 600 13px/18px var(--taste-sans); }
+    .wrap { padding: 26px; }
+    .strip { display: flex; height: 110px; border-radius: 10px; overflow: hidden; box-shadow: 0 0 0 3px var(--taste-outline), 0 0 0 5px var(--taste-line); }
+    .keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px 14px; margin-top: 24px; }
+    .keys i { display: block; width: 100%; height: 34px; border-radius: 6px; margin-bottom: 6px; border: 2px solid var(--taste-outline); }
+    b { font-weight: 800; letter-spacing: .02em; }
+    .role { color: var(--taste-ink-soft); font-size: 12px; line-height: 16px; }
+  </style>
+  <div class="wrap">
+    <div class="strip" aria-hidden="true">
+      <div style="flex:22;background:#0b1240"></div><div style="flex:14;background:#0c122e"></div><div style="flex:9;background:#162154"></div>
+      <div style="flex:12;background:#21162b"></div><div style="flex:12;background:#f8f3e6"></div><div style="flex:6;background:#c9d6ff"></div>
+      <div style="flex:8;background:#d6262f"></div><div style="flex:3;background:#8a1c1c"></div><div style="flex:3;background:#e8202a"></div>
+      <div style="flex:5;background:#ffd43b"></div><div style="flex:4;background:#69f08b"></div><div style="flex:4;background:#a5b1cc"></div>
+      <div style="flex:1;background:#8fd0ff"></div><div style="flex:1;background:#ffb347"></div>
+    </div>
+    <div class="keys">
+      <div><i style="background:#0b1240"></i><b>#0b1240</b><div class="role">ground · menus and screens · ≈22%</div></div>
+      <div><i style="background:#0c122e"></i><b>rgba(12,18,46,.9)</b><div class="role">panel · dialogue box, HUD · ≈14%</div></div>
+      <div><i style="background:#162154"></i><b>#162154</b><div class="role">raised · buttons and controls · ≈9%</div></div>
+      <div><i style="background:#21162b"></i><b>#21162b</b><div class="role">outline · every edge and shadow · ≈12%</div></div>
+      <div><i style="background:#f8f3e6"></i><b>#f8f3e6</b><div class="role">paper · documents, case files · ≈12%</div></div>
+      <div><i style="background:#c9d6ff"></i><b>#c9d6ff</b><div class="role">frame · inside the outline · ≈6%</div></div>
+      <div><i style="background:#d6262f"></i><b>#d6262f</b><div class="role">accent · primary, Present · ≈8%</div></div>
+      <div><i style="background:#8a1c1c"></i><b>#8a1c1c</b><div class="role">drive · Evidence Drive header · ≈3%</div></div>
+      <div><i style="background:#e8202a"></i><b>#e8202a</b><div class="role">shout · the callout word · ≈3%</div></div>
+      <div><i style="background:#ffd43b"></i><b>#ffd43b</b><div class="role">gold · focus, hover, new · ≈5%</div></div>
+      <div><i style="background:#69f08b"></i><b>#69f08b</b><div class="role">testimony · witness text · ≈4%</div></div>
+      <div><i style="background:#a5b1cc"></i><b>#a5b1cc</b><div class="role">ink-soft · labels, hints · ≈4%</div></div>
+      <div><i style="background:#8fd0ff"></i><b>#8fd0ff</b><div class="role">thought · inner monologue · ≈1%</div></div>
+      <div><i style="background:#ffb347"></i><b>#ffb347</b><div class="role">prompt · "what now?" lines · ≈1%</div></div>
+    </div>
+  </div>
+</template>
+
+<!-- Fonts: a specimen per family, each weight in use and what it is for. -->
+<template id="fonts" data-name="Fonts · Bangers for shouting, Nunito for talking" data-w="640">
+  <style>
+    :host { display: block; background: var(--taste-ground); color: var(--taste-ink); font-family: var(--taste-sans); }
+    .fam { display: grid; grid-template-columns: 150px 1fr; gap: 6px 24px; align-items: end; padding: 26px 26px 20px; }
+    .fam + .fam { border-top: 3px solid var(--taste-outline); box-shadow: inset 0 2px 0 rgba(201, 214, 255, .25); }
+    .aa { font-size: 120px; line-height: .82; }
+    .disp .aa { font-family: var(--taste-display); color: #e8202a; -webkit-text-stroke: 3px var(--taste-outline); paint-order: stroke fill; text-shadow: 4px 5px 0 var(--taste-outline); letter-spacing: .02em; }
+    .sans .aa { font-weight: 800; }
+    .set { font-size: 15px; line-height: 22px; color: var(--taste-ink-soft); word-break: break-all; font-weight: 600; }
+    .disp .set { font-family: var(--taste-display); font-size: 20px; line-height: 26px; letter-spacing: .04em; }
+    .w { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding-top: 12px; margin-top: 6px; border-top: 2px solid rgba(201, 214, 255, .18); font-size: 22px; }
+    .w span { font: 600 12px/16px var(--taste-sans); color: var(--taste-ink-soft); text-align: right; }
+    .name { grid-column: 1 / -1; font: 800 12px/16px var(--taste-sans); letter-spacing: .06em; color: var(--taste-gold); }
+  </style>
+  <div class="fam disp">
+    <div class="aa">Aa</div>
+    <div class="set">ABCDEFGHIJKLMNOPQRSTUVWXYZ 0123456789 ! ? ·</div>
+    <div class="w" style="font-family: var(--taste-display); letter-spacing: .04em">Reconciled before lunch <span>400 · shouts, titles, buttons, panel headers</span></div>
+    <div class="name">BANGERS · OFL-1.1 · no swap</div>
+  </div>
+  <div class="fam sans">
+    <div class="aa">Aa</div>
+    <div class="set">ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 0123456789</div>
+    <div class="w" style="font-weight: 600">The totals agree, which is new. <span>600 · dialogue, documents' captions</span></div>
+    <div class="w" style="font-weight: 800">Statement 2 of 4 · Credibility <span>800 · names, labels, tags</span></div>
+    <div class="name">NUNITO · OFL-1.1 · no swap</div>
+  </div>
+</template>
+
+<!-- Type scale: every style in use, largest first, at real size. -->
+<template id="type-scale" data-name="Type scale · logo to tag, at real size" data-w="720">
+  <style>
+    :host { display: block; background: var(--taste-ground); color: var(--taste-ink); font-family: var(--taste-sans); }
+    .row { display: grid; grid-template-columns: 1fr 200px; align-items: center; gap: 18px; padding: 12px 24px; border-top: 2px solid rgba(201, 214, 255, .14); }
+    .row:first-child { border-top: 0; padding-top: 22px; }
+    .row:last-child { padding-bottom: 22px; }
+    .label { font: 600 12px/16px var(--taste-sans); color: var(--taste-ink-soft); font-variant-numeric: tabular-nums; }
+    .d { font-family: var(--taste-display); font-weight: 400; -webkit-text-stroke: var(--s, 0) var(--taste-outline); paint-order: stroke fill; white-space: nowrap; }
+  </style>
+  <div class="row"><span class="d" style="font-size:176px;line-height:148px;letter-spacing:.03em;color:#ff3b3b;--s:5px;text-shadow:6px 7px 0 var(--taste-outline)">Void!</span><span class="label">logo · Bangers 400 · 176/148 · .03em · 5px stroke</span></div>
+  <div class="row"><span class="d" style="font-size:120px;line-height:114px;letter-spacing:.03em;color:#69f08b;--s:4px;text-shadow:6px 7px 0 var(--taste-outline)">Tied!</span><span class="label">verdict · 400 · 120/114 · .03em · 4px stroke</span></div>
+  <div class="row"><span class="d" style="font-size:104px;line-height:104px;letter-spacing:.02em;color:#e8202a;--s:3px;text-shadow:4px 5px 0 var(--taste-outline)">Wait!</span><span class="label">shout · 400 · 104/104 · .02em · 3px stroke</span></div>
+  <div class="row"><span class="d" style="font-size:70px;line-height:70px;color:#fff;--s:2px;text-shadow:3px 4px 0 var(--taste-outline)">Rebuttal</span><span class="label">banner · 400 · 70/70 · 0 · 2px stroke</span></div>
+  <div class="row"><span class="d" style="font-size:28px;line-height:34px;letter-spacing:.03em">Case Binder</span><span class="label">panel header · 400 · 28/34 · .03em</span></div>
+  <div class="row"><span class="d" style="font-size:26px;line-height:32px;letter-spacing:.04em">Open the ledger</span><span class="label">button · 400 · 26/32 · .04em</span></div>
+  <div class="row"><span style="font:600 21px/31.5px var(--taste-sans);color:var(--taste-testimony)">Every invoice was sent on the first of the month.</span><span class="label">dialogue · Nunito 600 · 21/31.5 · 0</span></div>
+  <div class="row"><span style="font:800 16px/22px var(--taste-sans);text-shadow:1px 1px 0 var(--taste-outline)">Rowan Tally</span><span class="label">nameplate · 800 · 16/22 · 0</span></div>
+  <div class="row"><span style="font:400 14px/21.7px ui-monospace,'SF Mono',Menlo,monospace;color:var(--taste-paper)">TOTAL ........ $12,400</span><span class="label">document · mono 400 · 14/21.7 · 0</span></div>
+  <div class="row"><span style="font:600 13px/18px var(--taste-sans);color:var(--taste-ink-soft)">Signed by finance, twice.</span><span class="label">caption · 600 · 13/18 · 0</span></div>
+  <div class="row"><span style="font:800 11px/14px var(--taste-sans);color:var(--taste-ink-soft)">Credibility</span><span class="label">label · 800 · 11/14 · 0</span></div>
+</template>
+
+<!-- Signature: the moment the lie breaks. A wood-panelled courtroom, the spiky callout popping over it, green testimony below. -->
+<template id="signature" data-name="Signature · the callout over a testimony" data-w="960" data-h="600">
+  <style>
+    :host { display: grid; grid-template-rows: minmax(0, 1fr) auto; height: 100%; background: #000; font-family: var(--taste-sans); color: var(--taste-ink); overflow: hidden; }
+    .stage { position: relative; overflow: hidden; isolation: isolate; }
+    /* The back wall: dark wood panels, a high window's cold light, the bench rail. */
+    .wall { position: absolute; inset: 0; background:
+      radial-gradient(ellipse 40% 32% at 50% 16%, rgba(190, 210, 255, .28), transparent 70%),
+      repeating-linear-gradient(90deg, rgba(0, 0, 0, .28) 0 3px, transparent 3px 96px),
+      repeating-linear-gradient(90deg, rgba(255, 220, 170, .05) 0 1px, transparent 1px 32px),
+      linear-gradient(180deg, #4a2c1c 0%, #3a2216 46%, #2a180f 100%); }
+    .wall::before { content: ''; position: absolute; left: 0; right: 0; top: 54%; height: 14px; background: linear-gradient(#7a4a2a, #4b2b18); box-shadow: 0 3px 0 rgba(0, 0, 0, .5); }
+    .wall::after { content: ''; position: absolute; left: 36%; right: 36%; top: 9%; height: 30%; border-radius: 8px 8px 0 0; background: linear-gradient(180deg, rgba(200, 220, 255, .35), rgba(120, 150, 210, .12)); border: 6px solid #2a180f; box-shadow: inset 0 0 0 3px #5a3620; }
+    /* The desk across the bottom of the shot. */
+    .desk { position: absolute; left: -2%; right: -2%; bottom: 0; height: 24%; background: linear-gradient(180deg, #8a5630 0%, #6a3f22 18%, #4d2c15 100%); border-top: 6px solid #b47a46; box-shadow: 0 -4px 0 rgba(0, 0, 0, .35); }
+    .desk::after { content: ''; position: absolute; left: 50%; top: 22%; width: 72px; height: 72px; margin-left: -36px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #2fd3e6, #0f6f7d 70%); border: 5px solid #d8b070; box-shadow: 0 0 0 3px #3b2010; }
+    /* Speed lines and the flash under the callout. */
+    .lines { position: absolute; inset: -30%; background: repeating-conic-gradient(from 0deg at 50% 50%, rgba(255, 255, 255, 0) 0 5deg, rgba(255, 255, 255, .5) 5deg 6deg); opacity: 0; }
+    .flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
+    .shout { position: absolute; left: 50%; top: 44%; width: 640px; aspect-ratio: 2 / 1; display: grid; place-items: center; transform: translate(-50%, -50%) rotate(-5deg) scale(0); opacity: 0; }
+    .shout svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 8px 0 rgba(0, 0, 0, .45)); }
+    .shout path { fill: #fff; stroke: var(--taste-outline); stroke-width: 9; stroke-linejoin: round; }
+    .word { position: relative; padding: 0 10%; text-align: center; font: 400 68px/1 var(--taste-display); letter-spacing: .02em; color: #e8202a; -webkit-text-stroke: 3px var(--taste-outline); paint-order: stroke fill; text-shadow: 4px 5px 0 var(--taste-outline); }
+    .run .shout { animation: shout 1.05s cubic-bezier(.2, 1.6, .4, 1) forwards; }
+    .run .lines { animation: lines 1.05s ease-out forwards; }
+    .run .flash { animation: flash .3s ease-out; }
+    .run.stage { animation: shake .36s; }
+    @keyframes shout { 0% { transform: translate(-50%, -50%) rotate(-5deg) scale(.2); opacity: 1; } 14% { transform: translate(-50%, -50%) rotate(-5deg) scale(1.08); opacity: 1; } 22%, 82% { transform: translate(-50%, -50%) rotate(-5deg) scale(1); opacity: 1; } 100% { transform: translate(-50%, -50%) rotate(-5deg) scale(1.04); opacity: 0; } }
+    @keyframes lines { 0% { opacity: 0; transform: rotate(0); } 12%, 80% { opacity: .8; } 100% { opacity: 0; transform: rotate(8deg); } }
+    @keyframes flash { 0% { opacity: .85; } 100% { opacity: 0; } }
+    @keyframes shake { 15% { transform: translate(-9px, 4px); } 35% { transform: translate(8px, -5px); } 55% { transform: translate(-6px, 3px); } 75% { transform: translate(4px, -2px); } }
+    /* The dialogue box, exactly as #box and #nameplate. */
+    .box { position: relative; min-height: 150px; margin: 8px 10px 10px; padding: 24px 22px 16px; background: var(--taste-panel); border: 3px solid var(--taste-line); border-radius: 10px; box-shadow: 0 0 0 3px var(--taste-outline), inset 0 0 0 2px rgba(255, 255, 255, .06); }
+    .plate { position: absolute; top: -19px; left: 14px; padding: 2px 14px; border-radius: 6px; background: #1d6b4a; border: 3px solid #fff; box-shadow: 0 0 0 3px var(--taste-outline); font: 800 16px/22px var(--taste-sans); text-shadow: 1px 1px 0 var(--taste-outline); }
+    .text { font: 600 21px/1.5 var(--taste-sans); color: var(--taste-testimony); }
+    .pause { position: absolute; right: 12px; top: 10px; z-index: 2; font: 800 12px/1 var(--taste-sans); color: var(--taste-ink); background: rgba(12, 18, 46, .88); border: 2px solid var(--taste-line); border-radius: 8px; padding: 7px 10px; cursor: pointer; }
+    .pause:hover { border-color: var(--taste-gold); }
+    .pause:focus-visible { outline: 3px solid var(--taste-gold); outline-offset: 2px; }
+    @media (prefers-reduced-motion: reduce) {
+      .run .shout, .run .lines, .run .flash, .run.stage { animation: none; }
+      .shout { transform: translate(-50%, -50%) rotate(-5deg) scale(1); opacity: 1; }
+      .pause { display: none; }
+    }
+  </style>
+  <div class="stage">
+    <div class="wall"></div>
+    <div class="desk"></div>
+    <div class="lines" aria-hidden="true"></div>
+    <div class="flash" aria-hidden="true"></div>
+    <div class="shout" role="img" aria-label="A spiky white callout reading DOES NOT TIE OUT!">
+      <svg viewBox="-240 -120 480 240" aria-hidden="true"><path d="M215.0,0.0 L172.5,11.5 L181.7,26.3 L155.6,32.9 L185.7,58.8 L108.2,43.4 L156.7,89.2 L82.5,59.4 L84.7,91.4 L50.3,79.2 L27.5,94.3 L0.0,75.5 L-32.9,112.8 L-39.7,62.5 L-96.9,104.6 L-87.1,62.7 L-127.6,72.6 L-135.2,54.2 L-169.4,53.7 L-140.7,29.7 L-228.6,33.1 L-140.8,9.4 L-223.5,0.0 L-167.6,-11.1 L-182.1,-26.4 L-159.8,-33.7 L-178.5,-56.6 L-111.2,-44.6 L-157.7,-89.7 L-79.6,-57.3 L-88.1,-95.1 L-49.5,-78.0 L-27.0,-92.7 L-0.0,-78.3 L31.8,-109.1 L40.1,-63.1 L99.0,-106.8 L83.7,-60.2 L131.8,-75.0 L135.2,-54.2 L164.0,-51.9 L146.5,-30.9 L223.9,-32.4 L139.4,-9.3 Z"/></svg>
+      <span class="word">Does not tie out!</span>
+    </div>
+    <button class="pause" type="button">Pause</button>
+  </div>
+  <div class="box">
+    <div class="plate">Rowan Tally · Statement 2 of 4</div>
+    <div class="text">The ledger and the bank statement match to the cent. I reconciled them myself, on a Friday, at 4:59.</div>
+  </div>
+</template>
+<script>
+  taste.setup('signature', (root) => {
+    const stage = root.querySelector('.stage'), btn = root.querySelector('.pause')
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    let paused = false
+    const fire = () => { if (paused) return; stage.classList.remove('run'); void stage.offsetWidth; stage.classList.add('run') }
+    const first = setTimeout(fire, 500)
+    const id = setInterval(fire, 3200) // the callout, then two seconds of quiet testimony
+    btn.addEventListener('click', () => { paused = !paused; btn.textContent = paused ? 'Play' : 'Pause' })
+    return () => { clearTimeout(first); clearInterval(id) }
+  })
+</script>
+
+<!-- Menu button: primary and secondary, every state. -->
+<template id="menu-button" data-name="Button · menu, primary and secondary, every state" data-w="720">
+  <style>
+    :host { display: block; background: radial-gradient(ellipse at 30% 60%, #213a9e 0%, #0b1240 55%, #05060f 100%); font-family: var(--taste-sans); color: var(--taste-ink); }
+    .grid { display: grid; grid-template-columns: repeat(4, auto); justify-content: start; gap: 14px 16px; padding: 26px; align-items: center; }
+    .label { font: 800 11px/14px var(--taste-sans); letter-spacing: .06em; color: var(--taste-ink-soft); text-transform: uppercase; }
+    button { min-height: 52px; padding: 8px 26px; border-radius: 10px; background: #162154; border: 3px solid var(--taste-line); box-shadow: 0 4px 0 var(--taste-outline); font: 400 26px/1 var(--taste-display); letter-spacing: .04em; color: #fff; cursor: pointer; white-space: nowrap; }
+    .primary { background: var(--taste-accent); border-color: #fff; }
+    button:hover, button.is-hover { border-color: var(--taste-gold); }
+    button:active, button.is-press { transform: translateY(3px); box-shadow: 0 1px 0 var(--taste-outline); }
+    button:focus-visible, button.is-focus { outline: 3px solid var(--taste-gold); outline-offset: 2px; }
+    button:disabled { opacity: .45; cursor: default; box-shadow: none; }
+    small { font: 800 14px/1 var(--taste-sans); opacity: .8; margin-left: 6px; letter-spacing: 0; }
+  </style>
+  <div class="grid">
+    <span class="label">rest</span><span class="label">hover</span><span class="label">press</span><span class="label">focus</span>
+    <button class="primary" type="button">Begin</button><button class="primary is-hover" type="button">Begin</button><button class="primary is-press" type="button">Begin</button><button class="primary is-focus" type="button">Begin</button>
+    <button type="button">Ledger <small>3/9</small></button><button class="is-hover" type="button">Ledger <small>3/9</small></button><button class="is-press" type="button">Ledger <small>3/9</small></button><button class="is-focus" type="button">Ledger <small>3/9</small></button>
+    <span class="label">disabled</span><span></span><span></span><span></span>
+    <button type="button" disabled>Archive</button>
+  </div>
+</template>
+
+<!-- Cross-examination controls: the four actions and the statement dots. -->
+<template id="cross-controls" data-name="Controls · cross-examination actions and statement dots" data-w="720">
+  <style>
+    :host { display: block; background: var(--taste-panel); font-family: var(--taste-sans); color: var(--taste-ink); }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; padding: 22px; align-items: stretch; }
+    .row + .row { padding-top: 0; }
+    button { background: #162154; border: 2px solid #4a5a9a; border-radius: 10px; padding: 7px 14px; min-height: 46px; color: #fff; cursor: pointer; }
+    button:hover, button.is-hover { border-color: var(--taste-gold); }
+    button:focus-visible { outline: 3px solid var(--taste-gold); outline-offset: 2px; }
+    .act { display: grid; text-align: left; gap: 1px; }
+    .act b { font: 400 22px/1 var(--taste-display); letter-spacing: .03em; }
+    .act small { font: 600 12px/16px var(--taste-sans); color: var(--taste-ink-soft); }
+    .press b { color: var(--taste-gold); }
+    .present { background: #5a1010; border-color: #ff8787; }
+    .present b { color: #ffc9c9; }
+    .hint b { color: #99e9f2; }
+    .nav { margin-left: auto; display: flex; align-items: center; gap: 6px; }
+    .nav > button { padding: 6px 14px; font-weight: 800; }
+    .dot { display: grid; place-items: center; width: 24px; height: 24px; min-height: 0; padding: 0; border-radius: 50%; background: #2b3354; border: 2px solid #4a5a9a; color: #c9d6ff; font: 800 12px/1 var(--taste-sans); }
+    .dot.pressed { background: var(--taste-gold); border-color: var(--taste-gold); color: #1b1530; }
+    .dot.cur { border-color: var(--taste-testimony); box-shadow: 0 0 0 2px var(--taste-testimony); }
+    .next { background: var(--taste-gold); border-color: #fff3bf; color: var(--taste-outline); font: 400 22px/1 var(--taste-display) !important; letter-spacing: .03em; }
+  </style>
+  <div class="row">
+    <button class="act press" type="button"><b>Press</b><small>Ask for details · P</small></button>
+    <button class="act watch" type="button"><b>Watch</b><small>Replay it slowly · W</small></button>
+    <button class="act present is-hover" type="button"><b>Present</b><small>Show what disproves it · E</small></button>
+    <button class="act hint" type="button"><b>Ask the auditor</b><small>Get a hint · H</small></button>
+  </div>
+  <div class="row">
+    <div class="nav">
+      <button type="button" aria-label="Previous statement">◀</button>
+      <span style="display:flex;gap:6px;padding:0 4px">
+        <button class="dot pressed" type="button" aria-label="Statement 1, pressed">1</button>
+        <button class="dot cur" type="button" aria-label="Statement 2, current">2</button>
+        <button class="dot" type="button" aria-label="Statement 3">3</button>
+        <button class="dot" type="button" aria-label="Statement 4">4</button>
+      </span>
+      <button class="next" type="button">Next ▶</button>
+    </div>
+  </div>
+</template>
+
+<!-- HUD: credibility and the buttons that float over the stage. -->
+<template id="hud" data-name="HUD · credibility bars and the stage buttons" data-w="720">
+  <style>
+    :host { display: block; background: linear-gradient(180deg, #3a2216, #2a180f); font-family: var(--taste-sans); color: var(--taste-ink); }
+    .hud { display: flex; align-items: flex-start; gap: 10px; padding: 18px 16px 22px; }
+    .hud + .hud { padding-top: 0; }
+    .cred { background: rgba(12, 18, 46, .85); border: 2px solid var(--taste-line); border-radius: 8px; padding: 5px 10px 7px; }
+    .cred .label { display: block; font: 800 11px/14px var(--taste-sans); color: var(--taste-ink-soft); margin-bottom: 4px; }
+    .bars { display: flex; gap: 4px; }
+    .bars span { width: 26px; height: 12px; border-radius: 3px; background: #2b3354; border: 2px solid var(--taste-outline); transform: skewX(-12deg); }
+    .bars span.on { background: linear-gradient(#7dffa0, #20c55a); }
+    .bars span.lost { background: #ff4d4d; animation: lost 1.2s ease-out infinite; }
+    @keyframes lost { 0%, 40% { opacity: 1; } 100% { opacity: .25; } }
+    .btns { margin-left: auto; display: flex; gap: 6px; }
+    .btns button { position: relative; min-height: 40px; padding: 6px 12px; border-radius: 8px; background: rgba(12, 18, 46, .88); border: 2px solid var(--taste-line); font: 800 14px/1 var(--taste-sans); color: #fff; cursor: pointer; }
+    .btns button:hover { border-color: var(--taste-gold); }
+    .btns button:focus-visible { outline: 3px solid var(--taste-gold); outline-offset: 2px; }
+    .btns .on { background: var(--taste-gold); color: #111; border-color: #fff3bf; }
+    .btns .drive { background: #8a1c1c; border-color: #ffc9c9; }
+    .btns .drive::after { content: '2 new'; position: absolute; right: -6px; top: -10px; background: var(--taste-gold); color: #111; font: 800 11px/1.3 var(--taste-sans); padding: 1px 6px; border-radius: 999px; border: 2px solid var(--taste-outline); }
+    @media (prefers-reduced-motion: reduce) { .bars span.lost { animation: none; opacity: .5; } }
+  </style>
+  <div class="hud">
+    <div class="cred"><span class="label">Credibility</span><div class="bars" aria-label="5 of 5"><span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span></div></div>
+    <div class="btns"><button type="button">⏩ Skip</button><button type="button">Log</button><button type="button">☰ Menu</button><button class="drive" type="button">Evidence Drive</button></div>
+  </div>
+  <div class="hud">
+    <div class="cred"><span class="label">Credibility</span><div class="bars" aria-label="1 of 5, one just lost"><span class="on"></span><span class="lost"></span><span></span><span></span><span></span></div></div>
+    <div class="btns"><button class="on" type="button">⏩ Skip</button><button type="button">Log</button><button type="button">☰ Menu</button><button class="drive" type="button">Evidence Drive</button></div>
+  </div>
+</template>
+
+<!-- Evidence: list rows with their states, the selected item's document, and the present button. -->
+<template id="evidence" data-name="Evidence · list rows, a paper document, the present button" data-w="720">
+  <style>
+    :host { display: block; background: rgba(0, 0, 0, .65); padding: 16px; font-family: var(--taste-sans); color: var(--taste-ink); }
+    .panel { background: #0f1638; border: 3px solid var(--taste-line); box-shadow: 0 0 0 3px var(--taste-outline); border-radius: 12px; overflow: hidden; }
+    header, footer { display: flex; align-items: center; gap: 10px; padding: 10px 16px; }
+    header { background: #8a1c1c; border-bottom: 3px solid var(--taste-outline); }
+    h2 { margin: 0; font: 400 28px/34px var(--taste-display); letter-spacing: .03em; }
+    .body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); }
+    ul { list-style: none; margin: 0; padding: 8px; border-right: 2px solid #2b3570; }
+    li button { width: 100%; text-align: left; display: grid; grid-template-columns: 38px 1fr; gap: 0 8px; background: none; border: 2px solid transparent; border-radius: 8px; padding: 8px; color: #fff; cursor: pointer; font: inherit; }
+    li button:hover { background: rgba(27, 39, 102, .5); }
+    li button:focus-visible { outline: 3px solid var(--taste-gold); outline-offset: 2px; }
+    li.sel button { background: #1b2766; border-color: var(--taste-gold); }
+    .icon { grid-row: span 2; font-size: 26px; line-height: 1.2; }
+    .nm { font: 800 16px/22px var(--taste-sans); }
+    .sm { font: 600 13px/18px var(--taste-sans); color: var(--taste-ink-soft); }
+    li.tried .nm, li.tried .sm { opacity: .6; }
+    .tag { margin-left: 6px; font: 800 10px/1.4 var(--taste-sans); padding: 1px 5px; border-radius: 4px; vertical-align: 2px; color: #111; }
+    .tag.new { background: var(--taste-gold); } .tag.tried { background: #adb5bd; }
+    .detail { padding: 14px 16px; }
+    h3 { margin: 0 0 10px; font: 800 20px/26px var(--taste-sans); }
+    .doc { margin: 0; white-space: pre-wrap; line-height: 1.55; font: 400 14px/1.55 ui-monospace, 'SF Mono', Menlo, monospace; background: var(--taste-paper); color: var(--taste-outline); padding: 12px 14px; border-radius: 6px; border: 2px solid var(--taste-outline); }
+    footer { border-top: 2px solid #2b3570; }
+    .hint { flex: 1; font: 600 14px/20px var(--taste-sans); color: var(--taste-testimony); }
+    .present { margin-left: auto; min-height: 46px; background: var(--taste-accent); color: #fff; border: 3px solid var(--taste-outline); border-radius: 8px; padding: 6px 20px; font: 400 24px/1 var(--taste-display); letter-spacing: .04em; box-shadow: 0 4px 0 var(--taste-outline); cursor: pointer; }
+    .present:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--taste-outline); }
+    .present:focus-visible { outline: 3px solid var(--taste-gold); outline-offset: 2px; }
+  </style>
+  <div class="panel">
+    <header><h2>Exhibit Shelf</h2></header>
+    <div class="body">
+      <ul>
+        <li class="sel"><button type="button"><span class="icon">🧾</span><span class="nm">Bank Statement<span class="tag new">NEW</span></span><span class="sm">March. Printed, stapled, initialled.</span></button></li>
+        <li><button type="button"><span class="icon">📒</span><span class="nm">General Ledger</span><span class="sm">Rowan's copy, with sticky tabs.</span></button></li>
+        <li class="tried"><button type="button"><span class="icon">📅</span><span class="nm">Close Calendar<span class="tag tried">TRIED HERE</span></span><span class="sm">Friday is circled. Twice.</span></button></li>
+      </ul>
+      <div class="detail">
+        <h3>🧾 Bank Statement</h3>
+<pre class="doc">BANK STATEMENT · March
+Opening balance ...... $48,200
+Deposits ............. $12,400
+Closing balance ...... $60,600
+
+Note: one deposit posted April 1.</pre>
+      </div>
+    </div>
+    <footer><span class="hint">Presenting against: "They match to the cent."</span><button class="present" type="button">Present</button></footer>
+  </div>
+</template>
+
+<!-- Case file: a closed case on paper, stamped, with the culprit on a sticky note. -->
+<template id="case-file" data-name="Card · closed case file, stamped, with the culprit note" data-w="420">
+  <style>
+    :host { display: block; padding: 28px 24px 26px; background: radial-gradient(ellipse at 30% 60%, #213a9e 0%, #0b1240 70%); font-family: var(--taste-sans); }
+    .case { position: relative; display: grid; gap: 6px; text-align: left; align-content: start; min-height: 180px; width: 100%; padding: 16px 18px; border-radius: 12px; background: var(--taste-paper); color: var(--taste-outline); border: 3px solid var(--taste-outline); box-shadow: 0 6px 0 var(--taste-outline); font: 600 16px/1.3 var(--taste-sans); cursor: pointer; }
+    .case:focus-visible { outline: 3px solid var(--taste-gold); outline-offset: 2px; }
+    .case::before { content: ''; position: absolute; left: 14px; top: -11px; width: 74px; height: 12px; border: 3px solid var(--taste-outline); border-bottom: 0; border-radius: 8px 8px 0 0; background: var(--taste-paper); }
+    .num { font: 400 22px/1.1 var(--taste-display); color: var(--taste-accent); letter-spacing: .02em; }
+    .t { font: 800 19px/1.2 var(--taste-sans); }
+    .tag { font: 600 14px/1.35 var(--taste-sans); color: #4a4458; }
+    .more { font: 800 12px/16px var(--taste-sans); color: #2f9e44; }
+    .graded { position: absolute; right: 12px; top: 12px; max-width: 46%; padding: 2px 8px; border: 3px solid #c92a2a; border-radius: 6px; color: #c92a2a; font: 400 15px/1.1 var(--taste-display); letter-spacing: .04em; text-align: center; text-transform: uppercase; transform: rotate(8deg); opacity: .8; mix-blend-mode: multiply; }
+    .culprit { justify-self: end; margin: 2px -6px 0 0; max-width: 80%; padding: 6px 10px 8px; background: #fff3a8; color: #3b3320; border-radius: 2px; box-shadow: 0 3px 0 rgba(0, 0, 0, .25); transform: rotate(-2.5deg); font: italic 800 13.5px/1.3 var(--taste-sans); }
+    .culprit small { display: block; font-style: normal; font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: #8a7a3a; }
+  </style>
+  <button class="case" type="button">
+    <span class="num">Case 12</span>
+    <span class="t">The Friday Reconciliation</span>
+    <span class="tag">The books balanced. The bank disagreed.</span>
+    <span class="more">★ 3/3 extras</span>
+    <span class="graded" aria-hidden="true">Audit-ready</span>
+    <span class="culprit"><small>Culprit:</small> a deposit dated by when it cleared</span>
+  </button>
+</template>
+
+<!-- Corners and depth: the radii and the hard, outlined shadows. -->
+<template id="corners" data-name="Corners and depth · outlines, frames and hard shadows" data-w="560">
+  <style>
+    :host { display: block; background: var(--taste-ground); padding: 30px 26px 34px; }
+    .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 26px 22px; align-items: end; }
+    .t { height: 74px; }
+    .a { border-radius: 6px; background: var(--taste-paper); border: 2px solid var(--taste-outline); }
+    .b { border-radius: 8px; background: rgba(12, 18, 46, .88); border: 2px solid var(--taste-line); }
+    .c { border-radius: 10px; background: #162154; border: 3px solid var(--taste-line); box-shadow: 0 4px 0 var(--taste-outline); }
+    .d { border-radius: 12px; background: #0f1638; border: 3px solid var(--taste-line); box-shadow: 0 0 0 3px var(--taste-outline); }
+    .e { border-radius: 10px; background: var(--taste-panel); border: 3px solid var(--taste-line); box-shadow: 0 0 0 3px var(--taste-outline), inset 0 0 0 2px rgba(255, 255, 255, .06); }
+    .f { border-radius: 12px; background: var(--taste-paper); border: 3px solid var(--taste-outline); box-shadow: 0 6px 0 var(--taste-outline); }
+    .g { height: 34px; align-self: center; border-radius: 999px; background: rgba(12, 18, 46, .9); border: 2px solid var(--taste-gold); }
+    .h { border-radius: 14px; background: linear-gradient(160deg, #1b2a7a 0%, #0c1445 70%); border: 5px solid #fff; box-shadow: 0 0 0 5px var(--taste-outline), 12px 14px 0 rgba(0, 0, 0, .55); transform: rotate(-3deg); }
+  </style>
+  <div class="tiles" role="img" aria-label="Eight tiles: paper and navy panels with outlined frames and hard offset shadows">
+    <div class="t a"></div><div class="t b"></div><div class="t c"></div><div class="t d"></div>
+    <div class="t e"></div><div class="t f"></div><div class="t g"></div><div class="t h"></div>
+  </div>
+</template>
+
+<!-- Motion: the Cross-Examination banner, two skewed bars crossing in. -->
+<template id="banner" data-name="Motion · cross-examination banner" data-w="640" data-h="260">
+  <style>
+    :host { display: block; position: relative; height: 100%; overflow: hidden; background: linear-gradient(180deg, #3a2216, #2a180f); font-family: var(--taste-sans); }
+    .banner { position: absolute; inset: 0; display: grid; place-items: center; }
+    .bar { position: absolute; left: -10%; right: -10%; height: 70px; background: #0d2a8a; border-block: 5px solid #fff; transform: skewY(-4deg); }
+    .bar.a { top: calc(50% - 64px); }
+    .bar.b { top: calc(50% + 4px); background: #b3121b; }
+    .txt { position: relative; text-align: center; transform: skewY(-4deg); }
+    b { display: block; font: 400 64px/1 var(--taste-display); color: #fff; -webkit-text-stroke: 2px var(--taste-outline); paint-order: stroke fill; text-shadow: 3px 4px 0 var(--taste-outline); }
+    span { display: block; margin-top: 18px; font: 800 20px/1.2 var(--taste-sans); color: var(--taste-gold); text-shadow: 2px 2px 0 var(--taste-outline); }
+    span::before, span::after { content: ' ~ '; }
+    .bar, .txt { opacity: 0; }
+    .show .bar.a { animation: barIn .45s ease-out both, barOut .35s 1.35s ease-in forwards; }
+    .show .bar.b { animation: barInR .45s ease-out both, barOutR .35s 1.35s ease-in forwards; }
+    .show .txt { animation: fadeIn .3s .2s both, fadeOut .3s 1.35s forwards; }
+    .show .bar { opacity: 1; }
+    @keyframes barIn { from { transform: skewY(-4deg) translateX(-110%); } }
+    @keyframes barInR { from { transform: skewY(-4deg) translateX(110%); } }
+    @keyframes barOut { to { transform: skewY(-4deg) translateX(110%); } }
+    @keyframes barOutR { to { transform: skewY(-4deg) translateX(-110%); } }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes fadeOut { from { opacity: 1; } to { opacity: 0; } }
+    .pause { position: absolute; right: 12px; bottom: 10px; font: 800 12px/1 var(--taste-sans); color: #fff; background: rgba(12, 18, 46, .88); border: 2px solid var(--taste-line); border-radius: 8px; padding: 7px 10px; cursor: pointer; }
+    .pause:focus-visible { outline: 3px solid var(--taste-gold); outline-offset: 2px; }
+    @media (prefers-reduced-motion: reduce) { .bar, .txt { opacity: 1; animation: none !important; } .pause { display: none; } }
+  </style>
+  <div class="banner">
+    <div class="bar a"></div><div class="bar b"></div>
+    <div class="txt"><b>Cross-Examination</b><span>The Friday Close</span></div>
+  </div>
+  <button class="pause" type="button">Pause</button>
+</template>
+<script>
+  taste.setup('banner', (root) => {
+    const el = root.querySelector('.banner'), btn = root.querySelector('.pause')
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    let paused = false
+    const run = () => { if (paused) return; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show') }
+    const first = setTimeout(run, 300)
+    const id = setInterval(run, 3000) // 1.7s on screen, then a calm gap
+    btn.addEventListener('click', () => { paused = !paused; btn.textContent = paused ? 'Play' : 'Pause' })
+    return () => { clearTimeout(first); clearInterval(id) }
+  })
+</script>
+
+<!-- Application: something the game has no screen for, built only from the values and rules. -->
+<template id="application" data-name="Application · a confirm dialog for erasing your save" data-w="600">
+  <style>
+    :host { display: grid; place-items: center; padding: 34px 26px 38px; background:
+      repeating-conic-gradient(from 0deg at 30% 60%, rgba(255, 255, 255, 0) 0 6deg, rgba(255, 255, 255, .045) 6deg 12deg),
+      radial-gradient(ellipse at 30% 60%, #213a9e 0%, #0b1240 55%, #05060f 100%); font-family: var(--taste-sans); color: var(--taste-ink); }
+    .card { width: 100%; max-width: 520px; background: #0f1638; border: 3px solid var(--taste-line); box-shadow: 0 0 0 3px var(--taste-outline); border-radius: 12px; overflow: hidden; }
+    header { background: #8a1c1c; border-bottom: 3px solid var(--taste-outline); padding: 10px 16px; }
+    .kicker { font: 800 12px/16px var(--taste-sans); letter-spacing: .08em; color: var(--taste-gold); }
+    h2 { margin: 2px 0 0; font: 400 34px/1 var(--taste-display); letter-spacing: .03em; transform: rotate(-2deg); transform-origin: left; text-shadow: 3px 4px 0 var(--taste-outline); -webkit-text-stroke: 2px var(--taste-outline); paint-order: stroke fill; }
+    .in { padding: 16px; display: grid; gap: 14px; }
+    p { margin: 0; font: 600 17px/1.5 var(--taste-sans); color: #8fd0ff; }
+    .doc { margin: 0; white-space: pre; font: 400 14px/1.55 ui-monospace, 'SF Mono', Menlo, monospace; background: var(--taste-paper); color: var(--taste-outline); padding: 12px 14px; border-radius: 6px; border: 2px solid var(--taste-outline); transform: rotate(.6deg); }
+    .btns { display: flex; gap: 10px; flex-wrap: wrap; }
+    button { flex: 1; min-height: 52px; padding: 8px 20px; border-radius: 10px; background: #162154; border: 3px solid var(--taste-line); box-shadow: 0 4px 0 var(--taste-outline); font: 400 24px/1 var(--taste-display); letter-spacing: .04em; color: #fff; cursor: pointer; }
+    button.primary { background: var(--taste-accent); border-color: #fff; }
+    button:hover { border-color: var(--taste-gold); }
+    button:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--taste-outline); }
+    button:focus-visible { outline: 3px solid var(--taste-gold); outline-offset: 2px; }
+  </style>
+  <div class="card" role="dialog" aria-labelledby="app-title">
+    <header><div class="kicker">SETTINGS · ARE YOU SURE?</div><h2 id="app-title">Shred the whole archive?</h2></header>
+    <div class="in">
+      <p>(Every case file goes in the shredder. The mug stays. The mug always stays.)</p>
+<pre class="doc">SHREDDING RECEIPT
+Case files ............. 11
+Dictionary entries ..... 19
+Credibility on record .. all of it</pre>
+      <div class="btns"><button class="primary" type="button">Keep everything</button><button type="button">Shred it</button></div>
+    </div>
+  </div>
+</template>
+</body>
+</html>

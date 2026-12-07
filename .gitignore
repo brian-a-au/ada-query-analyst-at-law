@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.DS_Store
+*.log
+.env
+.env.*
+!.env.example
+
+# raw image generations (not committed)
+art-src/
+
+# browser smoke test output (npm run play:browser)
+play-report/

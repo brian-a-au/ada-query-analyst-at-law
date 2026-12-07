@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Ada Query: Analyst at Law</title>
+    <meta name="description" content="A courtroom comedy game about data, product management, and blame. Twenty-four cases, four seasons, one cursed mug." />
+    <meta property="og:title" content="Ada Query: Analyst at Law" />
+    <meta property="og:description" content="A courtroom comedy game about data, product management, and blame. The numbers are innocent. The definitions are guilty." />
+    <meta property="og:image" content="https://brian-a-au.github.io/ada-query-analyst-at-law/og.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <noscript><style>#app { display: none !important; }</style></noscript>
+  </head>
+  <body>
+    <noscript>
+      <div style="max-width: 520px; margin: 15vh auto; padding: 22px 24px; border: 3px solid #21162b; border-radius: 14px; background: #f6f2e8; color: #21162b; box-shadow: 6px 7px 0 #21162b; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; transform: rotate(-1deg);">
+        <div style="font-weight: 800; font-size: 12px; letter-spacing: .08em; color: #6b5d3a;">NOTICE · compiled by Hunch</div>
+        <h1 style="margin: 4px 0 8px; font-size: 32px; line-height: 1.05;">Hunch runs on JavaScript.</h1>
+        <p style="margin: 0 0 8px; font-weight: 600;">So does the rest of the game. Turn JavaScript on and reload, and the court will come to order.</p>
+        <p style="margin: 0; color: #5c6070; font-size: 14px;">Hunch can make mistakes. This is not one of them.</p>
+      </div>
+    </noscript>
+    <div id="app">
+      <div id="stage">
+        <div id="scene">
+          <div id="bg"></div>
+          <div id="portrait"></div>
+          <div id="desk"></div>
+        </div>
+
+        <div id="slack" hidden>
+          <div class="win">
+            <aside>
+              <div class="ws">Synergyly</div>
+              <div class="ch"># general</div>
+              <div class="ch on"># <span class="chan">exec-channel</span></div>
+              <div class="ch"># data-questions</div>
+              <div class="ch"># random</div>
+            </aside>
+            <main>
+              <header># <span class="chan">exec-channel</span></header>
+              <div class="msgs"></div>
+            </main>
+          </div>
+        </div>
+
+        <div id="speedlines"></div>
+        <div id="flash"></div>
+        <div id="banner" hidden>
+          <div class="bar a"></div>
+          <div class="bar b"></div>
+          <div class="txt"><b></b><span></span></div>
+        </div>
+        <div id="gallery" role="group" aria-label="Slack reactions"></div>
+
+        <div id="hud">
+          <div class="cred-wrap">
+            <span class="label">Credibility</span>
+            <div id="cred" role="img"></div>
+          </div>
+          <div class="hud-btns">
+            <button id="skip-btn" type="button" title="Skip lines you have read (S)" aria-pressed="false">⏩<span> Skip</span></button>
+            <button id="log-btn" type="button" title="Dialogue log (L)">Log</button>
+            <button id="settings-btn" type="button" title="Menu (Esc)">☰<span> Menu</span></button>
+            <button id="drive-btn" type="button" title="Evidence Drive (E)">Evidence Drive</button>
+          </div>
+        </div>
+        <div id="goal" hidden></div>
+        <div id="toast" aria-live="polite"></div>
+        <div id="shout" aria-live="assertive">
+          <svg class="bubble" viewBox="-220 -110 440 220" aria-hidden="true"><path></path></svg>
+          <span class="word"></span>
+        </div>
+      </div>
+
+      <div id="box">
+        <div id="nameplate"></div>
+        <div id="text" aria-live="polite"></div>
+        <div id="disclaimer" hidden></div>
+        <div id="cross-controls" hidden>
+          <button type="button" class="act press" data-act="press"><b>Press</b><small>Ask for details · P</small></button>
+          <button type="button" class="act watch" data-act="watch"><b>Watch</b><small>Replay it slowly · W</small></button>
+          <button type="button" class="act present" data-act="present"><b>Present</b><small>Show evidence that disproves it · E</small></button>
+          <button type="button" class="act hint" data-act="hint"><b>Ask Hunch</b><small>Get a hint · H</small></button>
+          <div class="nav">
+            <button type="button" data-act="prev" aria-label="Previous statement">◀</button>
+            <span class="dots"></span>
+            <button type="button" data-act="next" aria-label="Next statement">▶</button>
+          </div>
+        </div>
+        <button id="advance" type="button" aria-label="Next line">▶</button>
+      </div>
+
+      <div id="modal" hidden>
+        <div class="panel">
+          <header>
+            <h2>Evidence Drive</h2>
+            <button type="button" class="close" aria-label="Close">✕</button>
+          </header>
+          <div class="body">
+            <ul class="list"></ul>
+            <div class="detail"></div>
+          </div>
+          <footer>
+            <span class="hint"></span>
+            <button type="button" class="present-btn">Present this</button>
+          </footer>
+        </div>
+      </div>
+
+      <div id="sheet" hidden>
+        <div class="panel">
+          <header>
+            <h2></h2>
+            <button type="button" class="close" aria-label="Close">✕</button>
+          </header>
+          <div class="content"></div>
+        </div>
+      </div>
+
+      <div id="screen" hidden></div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
