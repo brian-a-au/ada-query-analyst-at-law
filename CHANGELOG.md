@@ -8,6 +8,14 @@ The version numbers follow [Semantic Versioning](https://semver.org/). In this g
 - The second number changes when a release adds cases or features.
 - The third number changes when a release only fixes bugs or wording.
 
+## 1.0.1 (2026-12-07)
+
+Nothing changes in how the game plays. Saved games are not affected.
+
+- The "page not found" page now checks the site's address more strictly before it builds the link back to the game.
+- The game is now built with Node.js 26. If you build it yourself, you need Node.js 26 or newer.
+- The live site is now published straight from the release workflow.
+
 ## 1.0.0 (2026-12-07)
 
 This is the first public release. The game is complete, and you can play it at https://brian-a-au.github.io/ada-query-analyst-at-law/.

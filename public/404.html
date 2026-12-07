@@ -45,7 +45,7 @@
     <script>
       // The game lives at /<repo>/ on GitHub Pages and at / anywhere else, however deep the missing address was.
       var parts = location.pathname.split('/').filter(Boolean);
-      var home = location.hostname.endsWith('github.io') && parts.length ? '/' + parts[0] + '/' : '/';
+      var home = location.hostname.endsWith('.github.io') && parts.length ? '/' + parts[0] + '/' : '/';
       document.getElementById('home').href = home;
     </script>
   </body>

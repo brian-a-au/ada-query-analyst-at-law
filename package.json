@@ -1,6 +1,6 @@
 {
   "name": "ada-query-analyst-at-law",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "A lighthearted courtroom game where a Data Analyst defends PMs wrongly blamed for bad metrics.",
   "type": "module",
