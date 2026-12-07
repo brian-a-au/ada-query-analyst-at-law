@@ -101,15 +101,15 @@ Before UI work, read the canvas in taste/ada-query: its :root values, header rul
 ## CI, releases and the live site
 
 - CI (`.github/workflows/ci.yml`) runs on every push and every pull request. The `check` job runs typecheck, the tests and the build. The `browser` job runs `npm run play:browser`. Still run the checks locally before saying work is done.
-- The live site is https://brian-a-au.github.io/ada-query-analyst-at-law/. GitHub Pages serves it from the `gh-pages` branch, which holds only the built game. Never merge `gh-pages` into `main`, never delete it and never edit it by hand.
+- The live site is https://brian-a-au.github.io/ada-query-analyst-at-law/. GitHub Pages serves it straight from the deploy workflow (Settings → Pages → Source: GitHub Actions). There is no `gh-pages` branch, and `main` is the only branch.
 - The site changes only when a release is made. A push to `main` does not change it.
 - To release, and only when the owner asks:
   1. Set the version with `npm version <x.y.z> --no-git-tag-version`. Settings and the crash screen show this number (`__APP_VERSION__`, set in `vite.config.ts`).
   2. Add an entry to `CHANGELOG.md` under a heading that starts `## <x.y.z>`. The first number changes only when older saved games can no longer be read, the second for new cases or features, the third for fixes.
   3. Commit, push `main` and wait for CI to pass.
   4. Push the tag `v<x.y.z>`. `release.yml` checks the tag against `package.json` and `CHANGELOG.md`, creates the GitHub Release with the notes and a zip of the built game, and then calls `deploy.yml`.
-- `deploy.yml` builds the tag, replaces the contents of `gh-pages` with `dist/`, commits "Publish build of <short hash>" and waits until the live page loads the new script file. To put the site back to an older release, run it from the Actions tab with that release's tag.
-- Actions in the workflows are pinned to commit hashes, with the version in a comment. Dependabot proposes the updates. Each workflow starts with `contents: read`, and only the jobs that create the release or push to `gh-pages` have `contents: write`.
+- `deploy.yml` builds the tag, uploads `dist/` to GitHub Pages and waits until the live page loads the new script file. Every publish is listed under the `github-pages` environment, which accepts deployments only from `main` and from tags that start with `v`. To put the site back to an older release, run the workflow from the Actions tab with that release's tag.
+- Actions in the workflows are pinned to commit hashes, with the version in a comment. Dependabot proposes the updates. Each workflow starts with `contents: read`, only the job that creates the release has `contents: write`, and only the job that publishes has `pages: write` and `id-token: write`.
 
 ## Writing rules
 

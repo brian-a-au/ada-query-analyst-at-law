@@ -189,7 +189,7 @@ npm run play:browser   # plays whole cases in a headless browser
 
 `npm run play:browser` needs Chromium for Playwright. Install it once with `npx playwright install chromium`.
 
-The live site updates when a release is made. Pushing a tag such as `v1.0.0` runs `.github/workflows/release.yml`. It builds the game, creates a GitHub Release with the notes from [CHANGELOG.md](CHANGELOG.md) and a zip of the build, and publishes the build to the `gh-pages` branch, which GitHub Pages serves.
+The live site updates when a release is made. Pushing a tag such as `v1.0.0` runs `.github/workflows/release.yml`. It builds the game, creates a GitHub Release with the notes from [CHANGELOG.md](CHANGELOG.md) and a zip of the build, and publishes the build to GitHub Pages.
 
 ## How it is built
 
