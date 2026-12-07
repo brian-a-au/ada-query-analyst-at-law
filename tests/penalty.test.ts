@@ -112,6 +112,50 @@ describe('a metered hint', () => {
   });
 });
 
+describe('a metered hint that is declined on the last bar', () => {
+  it('does not count as asked, so the next hint is still the first one', async () => {
+    // Two mistakes leave one bar, and two hints are declined. A third mistake brings the rescue and two bars: the hint paid for then is the first one.
+    const rescue = { steps: [] as Step[], credibility: 2 };
+    const two: Step = { ...ask, hints: ['First hint.', 'Second hint.', 'The answer.'] } as Step;
+    const c = story([two], { maxCredibility: 3, hintCost: 1, rescue } as Partial<Case>);
+    c.evidence.slip = { id: 'slip', name: 'Slip', icon: '📄', summary: '', detail: '' };
+    c.startingEvidence.push('slip');
+    const wrong = (evidence: string) => ({ kind: 'present', evidence });
+    const { lines } = await play(c, [wrong('note'), wrong('card'), { kind: 'hint' }, { kind: 'hint' }, wrong('slip'), { kind: 'hint' }]);
+    expect(lines.filter((l) => l.includes('declined'))).toHaveLength(2);
+    expect(lines).toContain('First hint.');
+    expect(lines).not.toContain('The answer.');
+  });
+});
+
+describe('a lead settled while looking around', () => {
+  it('is saved before the line about it, so quitting on that line keeps it', async () => {
+    const look: Step = {
+      t: 'investigate', leave: 'Leave', leads: [{ id: 'l', label: 'Find it' }],
+      places: [{ id: 'room', name: 'Room', spot: 'lodge', hotspots: [{ id: 'desk', label: 'Desk', x: 50, y: 50, lead: 'l', steps: [{ t: 'gain', evidence: 'card' }] }] }],
+    } as unknown as Step;
+    const { store } = await play(story([look], { startingEvidence: ['memo'] } as Partial<Case>), [{ kind: 'examine', id: 'desk' }], 'Lead settled');
+    expect(store.checkpoint?.inv?.leads).toEqual(['l']);
+    expect(store.checkpoint?.inv?.done).toEqual(['desk']);
+    expect(store.checkpoint?.owned).toContain('card');
+  });
+});
+
+describe('a verdict with more script after it', () => {
+  it('closes the case at once and keeps the saved game until the script ends', async () => {
+    const end: Step = { t: 'end', title: 'Closed', text: 'Action items: none.' } as unknown as Step;
+    const after: Step = { t: 'say', who: 'ada', text: 'One more thing.' };
+    // The player leaves during the line after the verdict, as they would during Case 0's credits.
+    const left = await play(story([end, after]), [], 'One more thing.');
+    expect(left.store.isCompleted('tiny')).toBe(true);
+    expect(left.store.checkpoint?.step).toBe(1);
+    // Played to the end, nothing is left in progress.
+    const done = await play(story([end, after]), []);
+    expect(done.store.isCompleted('tiny')).toBe(true);
+    expect(done.store.checkpoint).toBeNull();
+  });
+});
+
 describe('Reconcile', () => {
   it('says one number is right when it belongs to any accepted pair', async () => {
     const rec: Step = {

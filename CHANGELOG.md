@@ -8,6 +8,26 @@ The version numbers follow [Semantic Versioning](https://semver.org/). In this g
 - The second number changes when a release adds cases or features.
 - The third number changes when a release only fixes bugs or wording.
 
+## 1.0.2 (2026-12-07)
+
+This release fixes bugs. Saved games are not affected.
+
+- On a small phone, the poll log in Case −3 had no height, so the votes could not be checked against it. The screen and the log now sit one above the other and scroll together.
+- Closing the tab during the closing credits of Case 0 left the case open. A case is now closed as soon as its verdict is given, and Continue picks the credits up.
+- In an investigation, quitting on a "Lead settled" line lost that lead and anything found with it. The lead is now saved before the line is shown.
+- In New Game+, a hint that is declined on the last bar of Credibility no longer counts as a hint asked.
+- A game left halfway through the New Game+ opening scene no longer puts Continue on the title screen. The scene plays again from New Game+.
+- The quiet sound of a room and Skip mode no longer carry over from a verdict to the case list.
+- Watch now shows the witness sweating at a tell. Before, most witnesses kept a calm face.
+- Turning Skip on while a line is still typing now moves on from that line too.
+- Keyboard: Enter moves the All-Hands on to the next line, where it used to skip the whole deck. On the title screen, focus starts on the main menu button, also when the "+" is on the logo.
+- Keyboard: the left arrow does nothing on the first statement, like the greyed-out button. It used to play the statement again.
+- Keyboard: in the Evidence Drive, the up and down arrows no longer change the selected item while focus is inside an item's detail.
+- Keyboard: the Log can be scrolled with the keys, also after "Summarize with Hunch". When the Log, the menu or the Evidence Drive closes, focus goes back to where it was.
+- The crash screen links to the bug report form, and it no longer leaves the room's sound playing.
+- Settings says that progress is saved in this browser only.
+- The first line on the title screen is now "The numbers are innocent. The definitions are guilty. These are their stories."
+
 ## 1.0.1 (2026-12-07)
 
 Nothing changes in how the game plays. Saved games are not affected.

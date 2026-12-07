@@ -47,7 +47,7 @@ export interface CaseCard {
 }
 
 const TAGLINES = [
-  'The numbers are innocent. The definitions are guilty.',
+  'The numbers are innocent. The definitions are guilty. These are their stories.',
   'No further questions. Several further queries.',
   'The defense rests. The dashboard refreshes.',
   'Hold it! Define "active user".',
@@ -67,6 +67,9 @@ function el<T extends HTMLElement = HTMLElement>(sel: string): T {
   if (!e) throw new Error(`Missing element ${sel}`);
   return e;
 }
+
+/** Where a player reports a bug: the issue forms of the game's repository. */
+const BUG_FORM = 'https://github.com/brian-a-au/ada-query-analyst-at-law/issues/new/choose';
 
 /** The non-affiliation line: under the closing credits and at the bottom of Settings, for players who never reach the credits. */
 const NOT_AFFILIATED = 'An original game inspired by courtroom adventure games; not affiliated with any game publisher.';
@@ -1152,7 +1155,8 @@ export class View {
         // The tell has its own pose when the art exists; otherwise the witness just sweats.
         const tell = 'tell' as Pose;
         play('tell');
-        this.show(who, artFor(who, tell) ? tell : 'sweat', 'witness');
+        // The exact picture, never a fall back to the normal pose: that would leave the witness looking calm.
+        this.show(who, exactPose(who.art ?? who.id, tell) ? tell : 'sweat', 'witness');
         this.doFlash();
         this.text.innerHTML = `${esc(text.slice(0, at))}<mark>${esc(text.slice(at, at + word!.length))}</mark>`;
         await this.wait(1100);
@@ -1494,6 +1498,12 @@ export class View {
     if (who && (spot ?? who.spot) === 'judge' && /^(Order|Overruled|Sustained)\b/.test(text)) play('gavel');
     await this.type(text, this.textClass(who, text), !!who, voiceOf(who));
     this.log.push({ name: who?.name ?? '', text, cls: this.textClass(who, text) });
+    // Skip switched on while this line was typing: it goes too, like a line already waiting.
+    if (this.skipping) {
+      await this.wait(90);
+      this.checkQuit();
+      return;
+    }
     await this.waitAdvance();
   }
 
@@ -1789,6 +1799,9 @@ export class View {
       if (!this.defineWord) return;
       play('press');
       this.actionHandler({ kind: 'define' });
+    } else if (act === 'prev' && this.controls.querySelector<HTMLButtonElement>('[data-act=prev]')?.disabled) {
+      // The left arrow key obeys the greyed-out button: there is nothing before the first statement.
+      return;
     } else if (act === 'next' || act === 'prev' || act === 'press' || act === 'watch' || act === 'hint') {
       play(act === 'press' ? 'press' : act === 'watch' ? 'watch' : act === 'hint' ? 'select' : 'nav');
       this.actionHandler({ kind: act });
@@ -1824,6 +1837,7 @@ export class View {
     // Skipping stops while the player reads, so the case does not move on behind the drive.
     if (this.skipping) this.setSkip(false);
     const presenting = !!this.presentHandler;
+    if (this.modal.hidden) this.driveFrom = this.focused();
     this.modal.hidden = false;
     this.modal.classList.toggle('presenting', presenting);
     this.hint.textContent = presenting ? `Presenting against: “${this.challenge}”` : 'Browse freely. Charts and tables can be re-cut. To use evidence, choose Present during testimony.';
@@ -1981,8 +1995,22 @@ export class View {
     this.modal.hidden = true;
     if (this.actionHandler) this.presentHandler = null;
     this.syncInert();
-    // Back to where the keyboard was: the Present button if it is showing.
+    // Back to where the keyboard was: the Present button if it is showing, else whatever had focus (a puzzle's button).
     if (!this.controls.hidden) this.controls.querySelector<HTMLElement>('[data-act=present]')?.focus({ preventScroll: true });
+    else this.refocus(this.driveFrom);
+    this.driveFrom = null;
+  }
+
+  private driveFrom: HTMLElement | null = null;
+  private sheetFrom: HTMLElement | null = null;
+  /** What has focus now, to give it back when the thing opening over it closes. */
+  private focused(): HTMLElement | null {
+    const a = document.activeElement;
+    return a instanceof HTMLElement && a !== document.body ? a : null;
+  }
+  /** Gives focus back, if that element is still on the page and showing. */
+  private refocus(from: HTMLElement | null) {
+    if (from?.isConnected && from.getClientRects().length && !from.closest('[inert]')) from.focus({ preventScroll: true });
   }
 
   // ================================================================ sheets: log and settings
@@ -1993,6 +2021,7 @@ export class View {
     const c = el('#sheet .content');
     c.innerHTML = '';
     c.appendChild(content);
+    if (this.sheet.hidden) this.sheetFrom = this.focused();
     this.sheet.hidden = false;
     this.syncInert();
     if (!this.sheet.contains(document.activeElement)) (content.querySelector<HTMLElement>('button') ?? el('#sheet .close')).focus();
@@ -2001,6 +2030,9 @@ export class View {
   private closeSheet() {
     this.sheet.hidden = true;
     this.syncInert();
+    // Back to where the keyboard was: the statement's buttons, a puzzle, the HUD button that opened it.
+    this.refocus(this.sheetFrom);
+    this.sheetFrom = null;
   }
 
   /**
@@ -2046,8 +2078,12 @@ export class View {
       play('static');
       const box = document.createElement('div');
       box.innerHTML = this.hunchSummary();
-      sum.replaceWith(box.firstElementChild ?? box);
+      const summary = (box.firstElementChild ?? box) as HTMLElement;
+      sum.replaceWith(summary);
       wrap.scrollTop = 0;
+      // The button that had focus is gone: focus goes to the summary, so it is read out and the keys still scroll the log.
+      summary.tabIndex = -1;
+      summary.focus({ preventScroll: true });
     });
     wrap.appendChild(sum);
     if (!this.log.length) wrap.insertAdjacentHTML('beforeend', '<p class="empty">Nothing said yet.</p>');
@@ -2060,6 +2096,7 @@ export class View {
       wrap.appendChild(row);
     }
     this.openSheet('Log', wrap);
+    edgeHint(wrap, 'Dialogue log');
     wrap.scrollTop = wrap.scrollHeight;
   }
 
@@ -2077,6 +2114,7 @@ export class View {
       <div class="ctl"><span class="lab">Shake &amp; vibration</span><span class="seg"><button type="button" data-shake="1" class="${s.shake ? 'on' : ''}">On</button><button type="button" data-shake="0" class="${!s.shake ? 'on' : ''}">Off</button></span></div>
       <div class="ctl"><span class="lab">Sound</span><span class="seg">${[['0', 'Off'], ['0.5', 'Quiet'], ['1', 'On']].map(([v, l]) => `<button type="button" data-sound="${v}" class="${String(s.sound ?? 1) === v ? 'on' : ''}">${l}</button>`).join('')}</span></div>
       <div class="ctl"><span class="lab">Case order</span><span class="seg"><button type="button" data-unlock="0" class="${!s.unlockAll ? 'on' : ''}">One at a time</button><button type="button" data-unlock="1" class="${s.unlockAll ? 'on' : ''}">All unlocked</button></span></div>
+      <p class="fine saved">Progress is saved in this browser only. It does not follow you to another browser or device.</p>
       <button type="button" class="erase">Erase all progress</button>
       <p class="fine">${NOT_AFFILIATED}</p>
       <p class="fine version">Version ${__APP_VERSION__}</p>`;
@@ -2253,8 +2291,8 @@ export class View {
           </div>
           <p class="tagline">${esc(tagline)}</p>
           <div class="menu${(canContinue ? 1 : 0) + (plus ? 1 : 0) + (orgCount ? 1 : 0) + (memory ? 1 : 0) + (endorsed ? 1 : 0) + (galleryCount ? 1 : 0) + 3 > 3 ? ' many' : ''}">
-            ${canContinue ? '<button type="button" data-go="continue" class="primary">Continue</button>' : ''}
-            <button type="button" data-go="select" class="${canContinue ? '' : 'primary'}">${canContinue ? 'Case select' : 'Start'}</button>
+            ${canContinue ? '<button type="button" data-go="continue" class="primary" data-autofocus>Continue</button>' : ''}
+            <button type="button" data-go="select" class="${canContinue ? '' : 'primary'}"${canContinue ? '' : ' data-autofocus'}>${canContinue ? 'Case select' : 'Start'}</button>
             ${plus ? `<button type="button" data-go="plus" class="plus">New Game+ <small>${plus.test ? 'test · ' : ''}${plus.done}/${plus.total}</small></button>` : ''}
             <button type="button" data-go="plustest" hidden tabindex="-1" aria-hidden="true"></button>
             <button type="button" data-go="dictionary" aria-label="Data Dictionary ${esc(dictCount)}"><span class="long">Data </span>Dictionary <small>${esc(dictCount)}</small></button>
@@ -2545,7 +2583,7 @@ export class View {
             ? last === 'end'
               ? '<button type="button" data-go="appendix">Read the appendix</button><button type="button" data-go="done" class="primary">Back to the title</button>'
               : '<button type="button" data-go="done" class="primary">Back to the title</button>'
-            : '<button type="button" data-go="skip" class="skip">Skip</button><button type="button" data-go="next" class="primary">Next ▸</button>';
+            : '<button type="button" data-go="skip" class="skip">Skip</button><button type="button" data-go="next" class="primary" data-autofocus>Next ▸</button>';
           const go = await this.screenWith(`
             <div class="allhands">
               ${backgroundArt('allhands') ? `<div class="ah-room" style="background-image:url('${backgroundArt('allhands')}')"></div>` : ''}
@@ -2578,6 +2616,9 @@ export class View {
   }
 
   caseSelect(cards: CaseCard[], head: { title: string; note?: string } = { title: 'Case select' }): Promise<string> {
+    // A case that ends without a verdict screen (the New Game+ opening scene) comes straight here: its room tone and Skip stop too.
+    setAmbience(null);
+    this.setSkip(false);
     // Focus (and so scroll to) the case the player is most likely to want next: the one in progress, else the first unplayed one.
     const next = (cards.find((c) => c.progress) ?? cards.find((c) => c.status === 'new'))?.id;
     const card = (c: CaseCard) => `
@@ -2737,6 +2778,9 @@ export class View {
     this.setGoal(null);
     setHeartbeat(false);
     setMusic(null);
+    // The case list comes next, not the title: room tone and Skip stop here, or they would carry over to it.
+    setAmbience(null);
+    this.setSkip(false);
     play('verdict');
     const x = more.extras;
     const extras = x ? `<p class="extras">★ Extras found: <b>${x.found} of ${x.total}</b>${x.missed.length ? `. Still out there: ${esc([...new Set(x.missed)].map((m) => (x.missed.filter((y) => y === m).length > 1 ? `${x.missed.filter((y) => y === m).length} × ${m}` : m)).join(', '))}.` : ' ✓'}</p>` : '';
@@ -2931,6 +2975,7 @@ export class View {
   crash(hunch: Character, detail: string): Promise<string> {
     setHeartbeat(false);
     setMusic(null);
+    setAmbience(null);
     const a = artFor(hunch, 'sweat') ?? artFor(hunch, 'normal');
     const face = a ? `<img src="${a.still}" alt="">` : portraitSVG(hunch.look, 'sweat');
     return this.screenWith(
@@ -2947,7 +2992,7 @@ export class View {
             <dt>Sources</dt><dd>[1] Incident Report: this one</dd>
           </dl>
           <p class="stamp" id="crash-fix"><b>Correction, from the data team:</b> it was our bug, not your data. Your progress was saved.</p>
-          ${detail ? `<details><summary>Details for a bug report</summary><code>${esc(detail)}</code></details>` : ''}
+          ${detail ? `<details><summary>Details for a bug report</summary><code>${esc(detail)}</code><p>Copy the line above into <a href="${BUG_FORM}" target="_blank" rel="noopener">a bug report on GitHub</a>.</p></details>` : ''}
         </div>
         <div class="menu">
           <button type="button" data-go="ok" class="primary">Back to title</button>
@@ -3082,7 +3127,8 @@ export class View {
         }
         return;
       }
-      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      // Inside an item's detail the arrow keys belong to the detail: a table that scrolls, a chart control.
+      if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && !this.detail.contains(document.activeElement)) {
         const i = this.evidence.findIndex((x) => x.id === this.selected);
         const n = this.evidence.length;
         this.select(this.evidence[(i + (e.key === 'ArrowDown' ? 1 : -1) + n) % n]?.id ?? null);

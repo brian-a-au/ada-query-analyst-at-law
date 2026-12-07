@@ -102,6 +102,7 @@ export class Game {
       : s?.t === 'testify' ? `you were on the witness stand, and ${this.who(s.who).name} was asking the questions.`
       : s?.t === 'vote' ? `the room was voting: "${s.title}".`
       : s?.t === 'accuse' ? 'you were about to make your accusation.'
+      : s?.t === 'credits' ? 'the verdict was in, and the retro was up next.'
       : 'you were partway through.';
     await this.view.say(null, `(Previously, in ${this.c.title}: ${where} Credibility: ${cp.credibility} of ${this.max}.)`);
   }
@@ -334,13 +335,16 @@ export class Game {
         });
         if (pick) this.store.setFix(this.baseId, pick);
         this.store.setBest(this.c.id, this.credibility);
+        // The verdict closes the case. The saved game is kept until the script ends, so closing the tab during
+        // what follows a verdict (Case 0's credits) leaves a closed case and a Continue that picks the credits up.
+        this.store.close(this.c.id);
         return;
       }
     }
   }
 
-  /** Hunch's hints get more useful each time you ask. */
-  private async hint(hints: string[] | undefined, asked: number) {
+  /** Hunch's hints get more useful each time you ask. Resolves false when a metered hint was declined: that one does not count as asked. */
+  private async hint(hints: string[] | undefined, asked: number): Promise<boolean> {
     const list = hints?.length ? hints : ['I have no idea. Try pressing every statement, then compare each one with your evidence.'];
     const text = list[Math.min(asked, list.length - 1)]!;
     // Looking around is free: no Credibility is at risk during an investigation, hints included.
@@ -348,7 +352,7 @@ export class Game {
     // Metered hints (New Game+) never take the last bar: a hint cannot end the case.
     if (cost && this.credibility <= cost) {
       await this.view.say(null, '(Hints are metered here: one bar of Credibility each. You are on your last bar, so this one was declined.)');
-      return;
+      return false;
     }
     // Paid for before it is read, so quitting halfway through the hint does not refund it.
     if (cost) {
@@ -360,6 +364,7 @@ export class Game {
       this.view.setCredibility(this.credibility, this.max);
       await this.view.say(null, '(That hint was metered: one bar of Credibility.)');
     }
+    return true;
   }
 
   private async cross(x: CrossExam) {
@@ -444,7 +449,7 @@ export class Game {
           case 'hint':
             // While the witness is holding something back, no evidence will work yet.
             if (holdingBack() && hintsAsked > 0) await this.hint(['This witness is holding something back. Press every statement until they say more.'], 0);
-            else await this.hint(x.hints, hintsAsked++);
+            else if (await this.hint(x.hints, hintsAsked)) hintsAsked++;
             break;
           case 'present':
             if (this.c.evidence[a.evidence]?.generated) {
@@ -509,7 +514,7 @@ export class Game {
       this.view.setTried(this.triedAt(point));
       const a = await this.view.choose(asker, p.prompt, this.spotOf(p.who));
       if (a.kind === 'hint') {
-        await this.hint(p.hints, hintsAsked++);
+        if (await this.hint(p.hints, hintsAsked)) hintsAsked++;
         continue;
       }
       if (this.c.evidence[a.evidence]?.generated) {
@@ -563,7 +568,7 @@ export class Game {
     for (;;) {
       const a = await this.view.reconcile({ asker, prompt: r.prompt, same: r.mode === 'same', docs, spot: this.spotOf(r.who), tried: this.triedAt(point) });
       if (a.kind === 'hint') {
-        await this.hint(r.hints, hintsAsked++);
+        if (await this.hint(r.hints, hintsAsked)) hintsAsked++;
         continue;
       }
       if ([r.answer, ...(r.also ?? [])].some(([l, rt]) => a.left === l && a.right === rt)) {
@@ -586,7 +591,7 @@ export class Game {
     for (;;) {
       const a = await this.view.chartCrime({ who: rival, prompt: c.prompt, slide: c.slide, spot: this.spotOf(c.who), tried: this.triedAt(point) });
       if (a.kind === 'hint') {
-        await this.hint(c.hints, hintsAsked++);
+        if (await this.hint(c.hints, hintsAsked)) hintsAsked++;
         continue;
       }
       if (right.includes(a.part)) {
@@ -609,7 +614,7 @@ export class Game {
       for (;;) {
         const a = await this.view.join({ asker, prompt: j.prompt, tables: j.tables, expect: j.expect, spot: this.spotOf(j.who), tried: this.triedAt(point) });
         if (a.kind === 'hint') {
-          await this.hint(j.hints, hintsAsked++);
+          if (await this.hint(j.hints, hintsAsked)) hintsAsked++;
           continue;
         }
         if (a.left === j.answer[0] && a.right === j.answer[1]) {
@@ -649,7 +654,7 @@ export class Game {
         for (;;) {
           const a = await this.view.testify({ asker, prompt: q.ask, record, answers: q.answers.map((o) => o.text), index: qi, total: x.questions.length, spot: this.spotOf(x.who), tried: this.triedAt(point) });
           if (a.kind === 'hint') {
-            await this.hint(q.hints, hintsAsked++);
+            if (await this.hint(q.hints, hintsAsked)) hintsAsked++;
             continue;
           }
           const ans = q.answers[a.index]!;
@@ -685,7 +690,7 @@ export class Game {
       const a = await this.view.vote({ asker, prompt: v.prompt, title: v.title, suspects: v.suspects, shown: n.shown, total: n.shownTotal, guests: v.guests, ballots: v.ballots, spot: this.spotOf(v.who), tried: this.triedAt(point) });
       this.view.setGoal(null);
       if (a.kind === 'hint') {
-        await this.hint(v.hints, hintsAsked++);
+        if (await this.hint(v.hints, hintsAsked)) hintsAsked++;
         continue;
       }
       const key = a.kind === 'stand' ? 'stand' : a.target;
@@ -717,7 +722,7 @@ export class Game {
       const a = await this.view.accuse({ asker, prompt: x.prompt, slots: x.slots, spot: this.spotOf(x.who), tried: this.triedAt(point) });
       this.view.setGoal(null);
       if (a.kind === 'hint') {
-        await this.hint(x.hints, hintsAsked++);
+        if (await this.hint(x.hints, hintsAsked)) hintsAsked++;
         continue;
       }
       const sentence = x.slots.map((s, i) => `${s.label}: ${a.picks[i]}`).join('. ');
@@ -783,8 +788,11 @@ export class Game {
         const act = (choice.kind === 'examine' ? place.hotspots : (place.talks ?? [])).find((a) => a.id === choice.id)!;
         await this.run(act.steps);
         done.add(act.id);
-        if (act.lead && !leads.has(act.lead)) {
-          leads.add(act.lead);
+        const settled = !!act.lead && !leads.has(act.lead);
+        if (act.lead) leads.add(act.lead);
+        // Saved before the line about it, so quitting on "Lead settled" keeps the lead and what was found.
+        keep();
+        if (settled) {
           this.view.sfx('lead');
           await this.view.say(null, `📌 Lead settled: ${inv.leads.find((l) => l.id === act.lead)?.label ?? act.lead}`);
         }

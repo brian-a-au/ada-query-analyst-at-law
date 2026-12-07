@@ -382,7 +382,8 @@ async function titleLoop() {
       await allHands();
     }
     const cp = store.checkpoint;
-    const canContinue = !!cp && ALL_CASES.some((c) => c.id === cp.caseId);
+    // The New Game+ opening scene is never continued: left halfway, it plays again from New Game+.
+    const canContinue = !!cp && [...CASES, ...PLUS_CASES].some((c) => c.id === cp.caseId);
     // The title shows the season of the first case that isn't closed yet.
     // Pre-Seed is listed from the start, and locked until the Series B finale is closed.
     const visible = CASES;

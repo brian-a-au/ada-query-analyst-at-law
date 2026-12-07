@@ -12,6 +12,9 @@ This page has three parts. The first part lists what the game does for players w
 - Tab reaches every button. Enter or Space presses the button that has focus.
 - While the Evidence Drive, a sheet or a full screen is open, Tab stays inside it. Esc closes it.
 - When a statement or a question has finished typing and nothing has focus, focus goes to **Next** or **Present**. This happens only for a player who is using the keyboard.
+- When the Log, the menu or the Evidence Drive closes, focus goes back to the button that had it before.
+- In the Evidence Drive, the up and down arrows move through the list of items. While focus is inside an item's detail, the arrows belong to the detail, e.g., to a table that scrolls.
+- The left arrow does nothing on the first statement of a testimony, the same as its greyed-out button.
 - The arrow at the end of a waiting line is a button named "Next line", so Tab reaches it from the top bar.
 - A box that scrolls takes focus while it has more to show, so the arrow keys can scroll it. Examples are the tables of a join and the log of a poll.
 - The shortcuts ignore a key that is held down, and they ignore a key pressed with Ctrl, Cmd or Alt.

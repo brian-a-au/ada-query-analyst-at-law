@@ -217,6 +217,13 @@ export class Store {
   get mainCompleted() {
     return this.data.completed.filter((id) => !id.endsWith('+')).length;
   }
+  /** Marks a case closed at its verdict and keeps the saved game, for a script that goes on after the verdict. */
+  close(caseId: string) {
+    if (this.isCompleted(caseId)) return;
+    this.data.completed.push(caseId);
+    this.write();
+  }
+  /** The script has ended: the case is closed and there is no game in progress. */
   complete(caseId: string) {
     if (!this.isCompleted(caseId)) this.data.completed.push(caseId);
     this.data.checkpoint = null;

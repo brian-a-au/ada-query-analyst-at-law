@@ -774,6 +774,8 @@ body.no-shake #stage, body.no-shake #portrait.jolt { animation: none !important;
 .credits .fine, .settings .fine { margin: 6px 0 0; text-align: center; font-size: 13px; font-weight: 600; color: #a5b1cc; }
 .settings .fine { margin-top: 14px; }
 .settings .fine.version { margin-top: 4px; }
+.settings .fine.saved { margin-top: 26px; }
+.settings .fine.saved + .erase { margin-top: 10px !important; }
 .credits section { background: var(--paper); color: var(--ink); border: 3px solid var(--ink); border-radius: 10px; padding: 10px 14px 12px; box-shadow: 0 5px 0 rgba(0, 0, 0, .35); }
 .credits section:nth-of-type(odd) { transform: rotate(-.5deg); }
 .credits section:nth-of-type(even) { transform: rotate(.4deg); }
@@ -1155,7 +1157,13 @@ body.bare #app { background: radial-gradient(ellipse at 30% 60%, #213a9e 0%, #0b
 #puzzle .ballots th, #puzzle .ballots td { padding: 3px 10px; text-align: left; border-bottom: 1px solid #d8ceb4; white-space: nowrap; }
 #puzzle .foot .stand { background: #237a34; border-color: #fff; }
 #puzzle .foot .stand.tried { opacity: .7; }
-@media (max-aspect-ratio: 1/1) { #puzzle .vwrap { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); overflow: auto; } }
+/* Stacked on a narrow screen: the screen and the log keep their own height and the pair scrolls. With a share of the
+   leftover height instead, the log had none at 360×640 and could not be read. */
+@media (max-aspect-ratio: 1/1) {
+  #puzzle .vwrap { grid-template-columns: 1fr; grid-template-rows: max-content max-content; align-content: start; overflow: auto; }
+  #puzzle .vwrap .tv, #puzzle .vwrap .ballots { min-height: auto; }
+  #puzzle .vwrap .ballots .scroll { flex: none; }
+}
 
 /* The accusation: three columns of cards. */
 #puzzle .clue { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; min-height: 0; overflow: auto; }
@@ -1324,6 +1332,8 @@ body.no-shake #portrait.breakdown { animation: none; }
 .crash-screen dd { margin: 0; }
 .crash-screen .stamp { margin: 0 0 0 -128px; padding: 8px 12px; border: 3px solid #c8323c; border-radius: 6px; color: #c8323c; font-weight: 700; transform: rotate(-2deg); background: rgba(255, 255, 255, .5); }
 .crash-screen details { margin: 10px 0 0 -128px; font-size: 13px; color: #4a4f60; }
+.crash-screen details p { margin: 6px 0 0; }
+.crash-screen details a { color: #1c3faa; font-weight: 700; } /* 8:1 on the paper */
 .crash-screen details code { display: block; margin-top: 4px; padding: 6px 8px; border-radius: 6px; background: #e8e2d2; white-space: pre-wrap; word-break: break-word; }
 .crash-screen .menu { display: grid; gap: 10px; min-width: 260px; }
 @keyframes crashRegen { 0% { opacity: .2; filter: blur(3px); } 100% { opacity: 1; filter: none; } }
