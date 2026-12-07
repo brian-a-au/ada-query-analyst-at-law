@@ -107,7 +107,7 @@ Before UI work, read the canvas in taste/ada-query: its :root values, header rul
 - The live site is https://brian-a-au.github.io/ada-query-analyst-at-law/. GitHub Pages serves it straight from the deploy workflow (Settings → Pages → Source: GitHub Actions). There is no `gh-pages` branch, and `main` is the only branch.
 - The site changes only when a release is made. A push to `main` does not change it.
 - To release, and only when the owner asks:
-  1. Set the version with `npm version <x.y.z> --no-git-tag-version`. Settings and the crash screen show this number (`__APP_VERSION__`, set in `vite.config.ts`).
+  1. Set the version with `npm version <x.y.z> --no-git-tag-version`. Settings and the crash screen show this number (`__APP_VERSION__`, set in `vite.config.ts`). The same command redraws the release badge in the README (`docs/release.svg`, by `tools/badge.mjs`): the badge is a file in the repository because a badge that a service draws from the latest release sometimes fails to load on GitHub. `npm test` fails when the badge and `package.json` disagree.
   2. Add an entry to `CHANGELOG.md` under a heading that starts `## <x.y.z>`. The first number changes only when older saved games can no longer be read, the second for new cases or features, the third for fixes.
   3. Commit, push `main` and wait for CI to pass.
   4. Push the tag `v<x.y.z>`. `release.yml` checks the tag against `package.json` and `CHANGELOG.md`, creates the GitHub Release with the notes and a zip of the built game, and then calls `deploy.yml`.

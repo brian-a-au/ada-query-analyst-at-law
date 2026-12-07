@@ -8,7 +8,7 @@
 
 <p align="center">
   <a href="https://github.com/brian-a-au/ada-query-analyst-at-law/actions/workflows/ci.yml"><img src="https://github.com/brian-a-au/ada-query-analyst-at-law/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status"></a>
-  <a href="https://github.com/brian-a-au/ada-query-analyst-at-law/releases/latest"><img src="https://img.shields.io/github/v/release/brian-a-au/ada-query-analyst-at-law" alt="Latest release"></a>
+  <a href="https://github.com/brian-a-au/ada-query-analyst-at-law/releases/latest"><img src="docs/release.svg" alt="Latest release"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue" alt="License: Apache 2.0"></a>
 </p>
 

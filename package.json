@@ -13,6 +13,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "play:browser": "node tools/play/play.mjs",
+    "version": "node tools/badge.mjs",
     "art": "node tools/art/gen.mjs",
     "art:test": "node tools/art/gen.mjs test",
     "art:refs": "node tools/art/gen.mjs refs",
