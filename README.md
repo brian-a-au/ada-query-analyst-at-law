@@ -41,50 +41,26 @@ Every case is a trial. A witness testifies, then you cross-examine them one stat
 
 **New here?** Case 1 is the tutorial. It walks you through every move and opens with a practice round where wrong answers cost nothing. [Start playing](https://brian-a-au.github.io/ada-query-analyst-at-law/).
 
-### In the witness box
+### Your moves
 
-- **Press** a statement to make the witness explain it. Pressing is free, and it sometimes turns up new evidence or new testimony.
-- **Watch** a statement in slow motion. Some witnesses have a tell: a nervous habit on the one word they have not checked.
+- **Press** a statement to make the witness explain it. Pressing is free, and it sometimes turns up new evidence.
+- **Watch** a statement in slow motion to catch a nervous tell.
 - **Present** the evidence that proves a statement wrong. A wrong pick costs Credibility, and you have five bars.
-- **Define** a word. From Series AI on, some statements have a dotted underline under a load-bearing word: tap it and the witness has to say what they mean by it. Most answers are jokes, and the Data Dictionary keeps every one you hear on its Overheard page. Some go into your Evidence Drive, and are all the proof you need. Sometimes two witnesses define the same word differently, and one definition breaks the other.
-- **Take the stand.** Once, the questions are for you. Answer under oath without contradicting what you have already said, or the evidence.
-
-### Working the evidence
-
-- **The Evidence Drive** holds every document, screenshot, chart and dashboard you have found, plus a People tab with a profile of everyone in the case.
-- **Re-cut the chart.** Change what a chart counts or how it splits, then present that exact view. Trying views is free.
-- **Watch for refreshes.** Live dashboards update mid-trial. Your old copy is replaced, and the new one usually says more than anyone intended.
-- **Reconcile** two documents that should agree: tap the number in each that does not match.
-- **Join** two tables: tap the column to match on in each, and the joined rows appear at once. Pick a key that is not unique and rows come out twice.
-- **Read the pre-read.** Series B cases open with an optional pre-read. Nobody reads it. Reading it is an extra, and once in a while the answer is in it.
-- **Count the vote.** At Potluckr's 2013 murder mystery party the guests vote on a TV after every act. Check the bars against the log of who voted: let a fair count stand, or object to the number that is wrong.
-- **Make the accusation.** One card from each column, Who, Where and With, like the board game. A wrong guess tells you how many cards were right, not which ones. The culprit is never a person.
-- **Look around.** Some cases send you investigating: walk between rooms, examine what is there and ask people questions until every lead is settled.
-
-### When witnesses dig in
-
-- **Decline the meetings.** A witness with something to hide gets very busy. Each "Busy" block on their calendar is an excuse, and the right evidence declines it.
-- **Five Whys.** Each season's finale ends with a chain of five questions, each answered with one piece of evidence, down to the root cause.
-
-### When you are stuck
-
+- **Re-cut** a chart or a table, then present that exact view. Trying views is free.
+- **Define** an underlined word, from Series AI on. The witness has to say what they mean by it, and sometimes the definition is the proof.
 - **Ask Hunch,** the office AI assistant, for a hint. Hunch gets more useful each time you ask. Slightly.
-- **No wasted turns.** Evidence you have already tried at a statement is marked, and trying it there again costs nothing.
-- **Skip** (⏩ or S) races through lines you have already read and stops at the first new one.
 
-### The room
-
-Every season opens with a title card and has its own music in the cross-examinations, and every room its own light and quiet sound. Everyone gets an introduction card the first time they speak, and every objection flashes the face of whoever shouted it. When a lie breaks, your evidence lands on the desk and the witness falls apart. Hunch is happy to make you some evidence of its own. Check the sources. Ask Hunch to summarize the meeting from the Log, if you would like a summary that is confident and wrong.
+Later cases add more to do. You reconcile two documents that should agree, join two tables, decline the calendar blocks of a witness who is suddenly very busy, check a vote count, search rooms for leads, and make an accusation with one card each for Who, Where and With. Every season finale ends on a chain of Five Whys, down to the root cause.
 
 ### Between cases
 
-Close a case and you get a grade for the Credibility you kept, from "Vibes-based" to "Statistically significant", plus a new entry in the Data Dictionary. At some verdicts you choose which action item to actually ship, and later cases remember what you chose. Everyone you meet joins the Org Chart, along with every outfit they have worn. From Series AI on, Hunch keeps a memory of you, confidently and mostly wrongly, and your colleagues endorse you for skills on a profile page. A closed case's file names the real culprit on a sticky note. A verdict can be shared as a picture. Progress saves as you go.
+Close a case and you get a grade for the Credibility you kept, from "Vibes-based" to "Statistically significant", and a new entry in the Data Dictionary. At some verdicts you choose which action item to ship, and later cases remember what you chose. The title screen also keeps an Org Chart of everyone you have met, Hunch's confident and mostly wrong memory of you, and endorsements from your colleagues. Progress saves as you go.
 
 ### After the story
 
-Close all 24 cases to unlock New Game+, "The Case Studies": a harder second run with three bars of Credibility, metered hints, decoys in the drive, a new lie in every first testimony and one extra question per case. Ship every case study and you are invited to the All-Hands. Finishing the story also opens the Gallery: everyone you met, every room and every piece of evidence.
+Close all 24 cases to unlock New Game+, "The Case Studies". It is a harder second run with three bars of Credibility, metered hints and a new lie in every first testimony.
 
-There are a few easter eggs. The laptop battery is one. The browser console is another. The people on the title screen do not like being poked.
+There are a few easter eggs. The people on the title screen do not like being poked.
 
 ## The cases
 
