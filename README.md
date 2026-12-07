@@ -167,6 +167,8 @@ Four stories told at the Series B closing party. You play a young Hunter at Potl
 
 Text speed, text size, and screen shake (which also covers vibration on phones) are in the menu, along with Return to Title Screen. Cases unlock one at a time; Settings has an "All unlocked" switch for demos and replays.
 
+[Accessibility](docs/ACCESSIBILITY.md) lists what the game does for keyboard and screen reader players. It also has a screen reader walk-through to run by hand, and the accessibility statement, which says what was tested, what is known not to work, and how to report a problem.
+
 ## Running it
 
 You need Node.js 22 or newer.

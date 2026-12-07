@@ -1,0 +1,122 @@
+# Accessibility
+
+[Back to the README](../README.md)
+
+This page has three parts. The first part lists what the game does for players who use a keyboard, a screen reader, larger text or less motion. The second part is a walk-through for checking the game by hand with a screen reader. Anyone can run it. The third part is the accessibility statement. It says what was tested, what was not tested, what is known not to work, and how to report a problem.
+
+## What the game does
+
+### Keyboard
+
+- You can play every case with the keyboard alone. The [Controls](../README.md#controls) table in the README lists the keys.
+- Tab reaches every button. Enter or Space presses the button that has focus.
+- While the Evidence Drive, a sheet or a full screen is open, Tab stays inside it. Esc closes it.
+- When a statement or a question has finished typing and nothing has focus, focus goes to **Next** or **Present**. This happens only for a player who is using the keyboard.
+- The arrow at the end of a waiting line is a button named "Next line", so Tab reaches it from the top bar.
+- A box that scrolls takes focus while it has more to show, so the arrow keys can scroll it. Examples are the tables of a join and the log of a poll.
+- The shortcuts ignore a key that is held down, and they ignore a key pressed with Ctrl, Cmd or Alt.
+
+### Screen readers
+
+- Each line of dialogue is written into a region that a screen reader announces.
+- A shout such as "OBJECTION!" is announced at once.
+- Credibility has a text form, e.g., "4 of 5".
+- A chart has a label that reads out every value of every line.
+- A rival's slide has a list of its values as text.
+- Buttons that show only a symbol have a name, e.g., "Next statement".
+- Pictures of people, rooms and evidence are decoration. The words next to them carry the information, so the pictures are hidden from a screen reader.
+
+### Seeing
+
+- Settings has three text sizes, named Normal, Large and Larger.
+- Charts do not rely on colour alone. From the second line on, each line has its own dash pattern and its own marker shape.
+- Evidence you already tried on a statement is marked with the words "TRIED HERE", not only with a colour.
+- The layout is built for a 1280 by 720 laptop and for a 360 by 640 phone.
+
+### Motion, sound and timing
+
+- When the system asks for reduced motion, the game turns its movement down. This covers the screen shake, the idle movement of the characters and the animation of the credits. It also turns off phone vibration.
+- Settings has a switch for screen shake. The same switch covers phone vibration.
+- Settings has a sound level (Off, Quiet, On) and a separate switch for music and room tone.
+- Settings has four text speeds. The fastest, Instant, shows a whole line at once.
+- Nothing in the game has a time limit. A witness says one extra line if a statement waits for 30 seconds, and that line costs nothing.
+- Press, Watch and Define are free. A wrong answer that you repeat on the same question costs nothing the second time.
+
+## Screen reader walk-through
+
+This walk-through takes about 15 minutes. Run it with VoiceOver and Safari on a Mac, or with NVDA and Firefox on Windows. Each step gives the VoiceOver key first and the NVDA key after it.
+
+### Before you start
+
+Build the game and serve it on your own computer:
+
+```bash
+npm run build
+npm run preview
+```
+
+Then open `http://localhost:4173` in a new private window, so that no saved game changes what you hear.
+
+Write down what you hear at each step that says "Expect". When it differs, note the step number, the browser and its version, and the screen reader and its version. A difference is a problem to report (see [How to report a problem](#how-to-report-a-problem)).
+
+VoiceOver setup:
+
+1. In Safari, open Settings, then Advanced, and turn on **Press Tab to highlight each item on a webpage**. Without it, Tab skips buttons.
+2. Press Command+F5 to turn VoiceOver on. VoiceOver keys hold Control and Option together. This page writes that as VO.
+
+NVDA setup:
+
+1. Start NVDA (Control+Alt+N).
+2. The game's shortcuts are single letters. NVDA takes single letters in browse mode, so press NVDA+Space to switch to focus mode when a step uses a letter key.
+
+### Steps
+
+1. Load the page. Expect the page title, "Ada Query: Analyst at Law".
+2. Press Tab until you reach **Start**. Expect "Start, button". Press VO+Space or Enter.
+3. Expect the list of cases. Press Tab until you reach the first case, and press VO+Space or Enter.
+4. Press Space to go through the opening lines. Expect each line to be read once it is on screen.
+5. Press Tab until you reach **Evidence Drive**. Expect "Evidence Drive, button". Press VO+Space or Enter. Expect focus to move into the drive. Press Tab several times. Expect focus to stay inside the drive.
+6. Press Esc. Expect the drive to close.
+7. Go on to the practice round with Hunch. Expect each statement to be read. Press Right Arrow. Expect the next statement.
+8. Press P to press a statement. Expect the shout to be read, and then the witness's answer.
+9. Press E on a statement, choose an item that does not disprove it with Up and Down, and press Enter. Expect the line about the wrong answer. In the practice round it costs nothing.
+10. Go on to the first testimony after the practice round, and present wrong evidence once. Press Tab until you reach the top bar, and read Credibility with VO+Right Arrow, or with Down Arrow in NVDA's browse mode. Expect "Credibility" and the bars left, e.g., "4 of 5".
+11. Press L. Expect the dialogue log to open, with the lines so far. Press Esc.
+12. Press Esc again to open the menu. Press Tab until you reach **Text size**, and choose **Larger**. Expect the text to grow, and no text to be cut off.
+13. Reach the first chart of the case. Read it with VO+Right Arrow or Down Arrow. Expect "Line chart", and then every value.
+
+## Accessibility statement
+
+The aim is for Ada Query: Analyst at Law to meet the Web Content Accessibility Guidelines (WCAG) 2.1 at level AA. The game does not claim to meet them yet, because it has not been checked with a screen reader. This statement was last updated on December 7, 2026.
+
+### What was tested, and with which tools
+
+- The browser test (`npm run play:browser`, in `tools/play/play.mjs`) plays whole cases in Chromium by clicking the buttons a player would click. By default it plays one case from each season and one New Game+ copy.
+- On the desktop size (1280 by 800), the browser test runs axe-core 4.14, through @axe-core/playwright, on the first screen of each kind. It uses the WCAG 2.1 A and AA rules, and no rule is turned off. The test fails on any violation. The default run on December 7, 2026 found none.
+- Before each click, the browser test checks that the button is on screen, that nothing covers it, and that it is at least 24 pixels wide and tall.
+- With `--phone`, the browser test makes the same layout checks at 390 by 844 with touch. It does not run axe at that size.
+- An earlier audit checked keyboard focus and colour contrast on the title screen, the menus and the play screens. Its fixes are in the game. Examples are the "Next line" button, the focus that moves to **Next** or **Present**, and the scrolling boxes that take focus.
+
+### What was not tested
+
+- The game has not been checked with a screen reader. The markup gives a screen reader the text listed under [Screen readers](#screen-readers), but what a screen reader does with it is not known. The walk-through above is the way to check. If you run it, report what you find.
+- The browser test runs in Chromium only. Firefox and Safari were not checked by a test.
+- axe was not run at the phone size.
+- No test checks colour contrast for every text colour on every background. axe checks the contrast of the screens it scans.
+- Windows High Contrast and other forced colours were not checked.
+- Browser zoom, and a text size set in the browser, were not checked. Only the game's own text size setting was.
+- The game was checked on an emulated phone, not on a phone itself, and not with a phone's screen reader.
+
+### What is known not to work
+
+- Dialogue is typed onto the screen a few letters at a time. A screen reader may read a line in pieces, or may read it late. Settings has a text speed named Instant, which puts a whole line on screen at once.
+- The name of the speaker is shown above each line, but it is not part of the text that is announced. A screen reader user has to move to the name to hear who is talking.
+- Pictures of evidence have no text description. The name and the detail of each item hold everything needed to solve a case, and a picture never shows a number that the text does not.
+- In an investigation, the pins on the room picture are buttons in a list, so the keyboard reaches each one. A screen reader user does not learn where a pin is in the room. No case needs that to be solved.
+- A character's pose, e.g., a nervous look, is not described. A tell found with **Watch** is described in the line that follows it.
+- The game needs JavaScript. Without it, the page shows a short notice and nothing else.
+- Sound effects and voiced shouts have no captions of their own. Every shout is also shown as text, and no puzzle depends on a sound.
+
+### How to report a problem
+
+Open an issue on the repository, and put "Accessibility" at the start of its title. Say which case and which screen it is about, what you did, what you expected, and what happened. Give your browser and its version, and your screen reader or other assistive technology and its version.
