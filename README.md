@@ -54,7 +54,9 @@ Later cases add more to do. You reconcile two documents that should agree, join 
 
 ### Between cases
 
-Close a case and you get a grade for the Credibility you kept, from "Vibes-based" to "Statistically significant", and a new entry in the Data Dictionary. At some verdicts you choose which action item to ship, and later cases remember what you chose. The title screen also keeps an Org Chart of everyone you have met, Hunch's confident and mostly wrong memory of you, and endorsements from your colleagues. Progress saves as you go.
+Close a case and you get a grade for the Credibility you kept, from "Vibes-based" to "Statistically significant", and a new entry in the Data Dictionary. At some verdicts you choose which action item to ship, and later cases remember what you chose. The title screen also keeps an Org Chart of everyone you have met, Hunch's confident and mostly wrong memory of you, and endorsements from your colleagues.
+
+Progress saves as you go, in your browser, with no account. [Saved games](docs/SAVED-GAMES.md) says how that works and when your progress does not carry over.
 
 ### After the story
 
@@ -192,6 +194,7 @@ tools/play/             the browser smoke test
 taste/ada-query/        the look of the game on one page: colours, fonts and interface pieces
 docs/design.md          game design, review notes and ideas
 docs/ACCESSIBILITY.md   what the game does for keyboard and screen reader players
+docs/SAVED-GAMES.md     how progress is saved, and when it does not carry over
 CHANGELOG.md            what changed in each release
 ```
 
