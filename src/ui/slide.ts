@@ -11,6 +11,9 @@ const H = 400;
 const TOP = 70;
 const BOTTOM = 300;
 const LEFT = 76;
+// Under the chart, the bottom axis and the footnote each get half of what is left: on a 360px phone the slide is
+// drawn at about half size, and 50 units is the least that is still 24px tall to tap.
+const UNDER = (H - BOTTOM) / 2;
 const INK = '#21162b';
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -50,14 +53,14 @@ export function slideParts(s: Slide): SlidePart[] {
   const parts: SlidePart[] = [
     { id: 'title', label: `The title: "${s.title}"`, box: pct(0, 0, W, TOP - 14) },
     { id: 'yaxis', label: `The left axis: ${fmt(y0, s.unit)} to ${fmt(y1, s.unit)}`, box: pct(0, TOP - 10, LEFT - 2, BOTTOM - TOP + 20) },
-    ...s.x.map((x, i) => ({ id: `point:${i}`, label: `${x}: ${fmt(s.y[i]!, s.unit)}`, box: pct(LEFT + i * slot, TOP - 10, slot, BOTTOM - TOP + 12) })),
-    { id: 'xaxis', label: `The bottom axis: ${s.x[0]} to ${s.x[s.x.length - 1]}`, box: pct(LEFT, BOTTOM + 4, right - LEFT, 40) },
+    ...s.x.map((x, i) => ({ id: `point:${i}`, label: `${x}: ${fmt(s.y[i]!, s.unit)}`, box: pct(LEFT + i * slot, TOP - 10, slot, BOTTOM - TOP + 10) })),
+    { id: 'xaxis', label: `The bottom axis: ${s.x[0]} to ${s.x[s.x.length - 1]}`, box: pct(LEFT, BOTTOM, right - LEFT, UNDER) },
   ];
   if (s.y2) {
     const [a, b] = range(s.y2, s.y2From, s.y2To);
     parts.push({ id: 'y2', label: `The right axis: ${fmt(a, s.unit2)} to ${fmt(b, s.unit2)}`, box: pct(right + 2, TOP - 10, W - right - 2, BOTTOM - TOP + 20) });
   }
-  if (s.foot) parts.push({ id: 'foot', label: `The footnote: "${s.foot}"`, box: pct(0, BOTTOM + 48, W, H - BOTTOM - 48) });
+  if (s.foot) parts.push({ id: 'foot', label: `The footnote: "${s.foot}"`, box: pct(0, BOTTOM + UNDER, W, H - BOTTOM - UNDER) });
   return parts;
 }
 

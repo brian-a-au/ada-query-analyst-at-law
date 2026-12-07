@@ -3,11 +3,11 @@
 // It starts its own Vite dev server, hooks the engine and the View in the page to work out each right answer
 // (the same logic as tests/playthrough.test.ts), and then clicks the button a player would. On the way it gives
 // one wrong answer per case (and plays a New Game+ copy down to a game over and back), checks before each click
-// that the button is on screen, on top and at least 24px, takes a screenshot of each new kind of screen, and on
-// desktop runs axe (WCAG 2.1 A and AA) on each new kind of screen.
+// that the button is on screen, on top and at least 24px, and on each new kind of screen takes a screenshot, runs
+// axe (WCAG 2.1 A and AA), and checks that the boxes fit the window and that every part of a slide is big enough to tap.
 //
 //   npm run play:browser                          one case per season and one New Game+ copy, desktop
-//   npm run play:browser -- --phone               the same at 390×844 with touch
+//   npm run play:browser -- --phone               the same at 360×640 with touch (the smallest phone the layout is built for)
 //   npm run play:browser -- four-pats butler-did-it+   just these cases (a "+" id is the New Game+ copy)
 //   npm run play:browser -- --all                 every main-game case
 //   npm run play:browser -- pipeline-almost+ --trace   also print every question, answer and line as it plays
@@ -72,13 +72,15 @@ async function hook(page) {
     };
     const withAdds = (l) => l.flatMap((s) => [s, ...(s.adds ? withAdds([s.adds]) : [])]);
     const owned = () => [...w.__game.owned];
+    // A press that hands something over, also from inside an `if` (Case 2's README, unless Case 1's fix gave it early).
+    const gains = (l) => { let n = 0; W.walkSteps(l, (s) => { if (s.t === 'gain' || s.t === 'update') n++; }); return n > 0; };
     // Every View method that waits for the player: remember which one is open now.
     const M = ['statement', 'choose', 'reconcile', 'chartCrime', 'join', 'testify', 'vote', 'accuse', 'investigate', 'caseClosed', 'preread', 'message', 'versus', 'credits', 'seasonGag', 'captchaGag'];
     for (const m of M) {
       const o = View.prototype[m];
       View.prototype[m] = function (...args) {
         const id = ++w.__seq;
-        w.__ask = { m, id, args };
+        w.__ask = { m, id, args, at: performance.now() };
         w.__log.asks[m] = (w.__log.asks[m] ?? 0) + 1;
         if (m === 'message' && args[4] === 'lose') w.__log.gameOvers++;
         const p = o.apply(this, args);
@@ -122,7 +124,7 @@ async function hook(page) {
           w.__shown.set(st, (w.__shown.get(st) ?? 0) + 1);
           const once = (k) => (w.__done.has(`${index}:${k}`) ? false : (w.__done.add(`${index}:${k}`), true));
           const target = all.find((s) => s.contradiction) ?? all.find((s) => s.define?.answers);
-          if ((st.adds || st.press.some((s) => s.t === 'gain' || s.t === 'update')) && once('press')) return { do: 'press' };
+          if ((st.adds || gains(st.press)) && once('press')) return { do: 'press' };
           if (st.define && st.define.answers && once('define')) return { do: 'define' };
           if (index < total - 1 && once('passed')) return { do: 'next' };
           if (st !== target) return { do: 'next' };
@@ -172,7 +174,7 @@ async function playCase(id) {
   const file = id.replace('+', 'plus');
   const errors = [], layout = [], axe = {}, timeline = [], recent = [];
   const ctx = await browser.newContext(phone
-    ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }
+    ? { viewport: { width: 360, height: 640 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }
     : { viewport: { width: 1280, height: 800 } });
   const page = await ctx.newPage();
   page.setDefaultTimeout(15_000); // no single step may hang a run
@@ -192,15 +194,30 @@ async function playCase(id) {
   await page.goto(url);
   await page.waitForSelector('#screen [data-go]');
   await hook(page);
+  await page.waitForTimeout(400); // a screen that has just arrived takes no click yet
 
-  // A screenshot (and on desktop an axe scan) of the first screen of each kind.
+  // The first screen of each kind: a screenshot, the fit checks and an axe scan.
   const seenKinds = new Set();
   const snap = async (kind) => {
     if (seenKinds.has(kind)) return;
     seenKinds.add(kind);
     await page.waitForTimeout(250);
     await page.screenshot({ path: `${out}/${file}-${kind}.png` });
-    if (phone) return;
+    // Boxes that must fit the window, side to side, and every part of a slide, which must be big enough to tap
+    // whether or not it is the answer.
+    for (const x of await page.evaluate(() => {
+      const vw = innerWidth, bad = [];
+      for (const sel of ['#box', '#puzzle', '#invest .panel', '#modal .panel', '#sheet .panel']) for (const e of document.querySelectorAll(sel)) {
+        const r = e.getBoundingClientRect();
+        if (!r.width || !e.checkVisibility()) continue;
+        if (r.left < -0.5 || r.right > vw + 0.5) bad.push(`${sel} → runs off the side (${Math.round(r.left)} to ${Math.round(r.right)} of ${vw})`);
+      }
+      for (const e of document.querySelectorAll('#puzzle .part')) {
+        const r = e.getBoundingClientRect();
+        if (r.width < 24 || r.height < 24) bad.push(`#puzzle .part[data-part="${e.dataset.part}"] → small tap target ${Math.round(r.width)}x${Math.round(r.height)}`);
+      }
+      return bad;
+    })) layout.push(`${kind}: ${x}`);
     const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
       .catch((e) => ({ violations: [{ id: 'axe-error', impact: 'n/a', help: String(e).slice(0, 100), nodes: [] }] }));
     for (const v of r.violations) {
@@ -258,7 +275,7 @@ async function playCase(id) {
   let wrongLeft = plus ? 0 : 1, overLeft = plus ? 1 : 0, lastAsk = 0, idle = 0;
   const t0 = Date.now();
   let result = 'timeout';
-  let lastLines = -1, lastMove = Date.now();
+  let lastLines = -1, lastMove = Date.now(), lastBlind = 0;
   const stalls = [];
   while (Date.now() - t0 < MAX_MINUTES * 60_000) {
     const st = await page.evaluate(() => ({
@@ -316,7 +333,10 @@ async function playCase(id) {
         case 'accuse':
           for (const [i, v] of ans.picks.entries()) await click(`#puzzle .ccard[data-slot="${i}"][data-v="${v}"]`, m);
           await click('#puzzle .go', m); break;
-        case 'click': await click(ans.sel, m); break;
+        case 'click':
+          // A full screen ignores taps for its first moments (the game's guard against a tap meant for the line before).
+          if (ans.sel.includes('#screen')) await page.waitForFunction(() => !window.__ask || performance.now() - window.__ask.at > 450);
+          await click(ans.sel, m); break;
         case 'stuck': result = `stuck: ${ans.why}`; break;
         default: await page.keyboard.press('Enter');
       }
@@ -337,14 +357,24 @@ async function playCase(id) {
     }
     if (st.card) { await page.locator('#app > .season-card').click({ force: true }).catch(() => {}); await page.waitForTimeout(100); continue; }
     if (st.drive) { await page.keyboard.press('Escape'); continue; }
-    // A line of dialogue, or anything else waiting: click the text box, else the screen's button.
-    if (await page.locator('#box:not([hidden])').count()) {
+    // A line of dialogue is waiting (the ▶ shows): tap the text box. Otherwise a screen's button. The box is never
+    // tapped blind while things move: a screen or the testimony buttons can arrive under the same spot between the
+    // look and the tap, and the tap would press them ("Back to title" on a game over sits where the box is on a
+    // small phone). Only when nothing has moved for a while is the box tapped anyway, slowly.
+    const ui = await page.evaluate(() => {
+      const b = document.querySelector('#box'), s = document.querySelector('#screen');
+      return { box: !b.hidden, waiting: b.classList.contains('waiting'), screen: !s.hidden };
+    });
+    if (ui.box && ui.waiting && !ui.screen) {
       await page.locator('#box').click({ force: true, timeout: 2000 }).catch(() => {});
-    } else {
+    } else if (ui.screen || !ui.box) {
       const b = page.locator('#screen:not([hidden]) button.primary, #puzzle .go, #screen:not([hidden]) [data-go=ok]');
       if (await b.count()) await b.first().click({ timeout: 2000 }).catch(() => {});
       else await page.waitForTimeout(80);
-    }
+    } else if (Date.now() - lastMove > 1500 && Date.now() - lastBlind > 500) {
+      lastBlind = Date.now();
+      await page.locator('#box').click({ force: true, timeout: 2000 }).catch(() => {});
+    } else await page.waitForTimeout(40);
   }
   if (result === 'closed') await snap('after-verdict');
   const log = await page.evaluate(() => window.__log);

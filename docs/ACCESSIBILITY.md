@@ -42,6 +42,7 @@ This page has three parts. The first part lists what the game does for players w
 - Settings has a switch for screen shake. The same switch covers phone vibration.
 - Settings has a sound level (Off, Quiet, On) and a separate switch for music and room tone.
 - Settings has four text speeds. The fastest, Instant, shows a whole line at once.
+- When a full screen arrives during play, e.g., the game over screen, you cannot tap or click its buttons for the first third of a second. This stops a tap that you meant for a line of dialogue from pressing a button on the new screen. The keyboard is not held back.
 - Nothing in the game has a time limit. A witness says one extra line if a statement waits for 30 seconds, and that line costs nothing.
 - Press, Watch and Define are free. A wrong answer that you repeat on the same question costs nothing the second time.
 
@@ -95,16 +96,16 @@ The aim is for Ada Query: Analyst at Law to meet the Web Content Accessibility G
 ### What was tested, and with which tools
 
 - The browser test (`npm run play:browser`, in `tools/play/play.mjs`) plays whole cases in Chromium by clicking the buttons a player would click. By default it plays one case from each season and one New Game+ copy.
-- On the desktop size (1280 by 800), the browser test runs axe-core 4.14, through @axe-core/playwright, on the first screen of each kind. It uses the WCAG 2.1 A and AA rules, and no rule is turned off. The test fails on any violation. The default run on December 7, 2026 found none.
+- The browser test runs axe-core 4.14, through @axe-core/playwright, on the first screen of each kind. It uses the WCAG 2.1 A and AA rules, and no rule is turned off. The test fails on any violation. On December 7, 2026 it played every case on the desktop size (1280 by 800) and on the phone size, and it found none.
 - Before each click, the browser test checks that the button is on screen, that nothing covers it, and that it is at least 24 pixels wide and tall.
-- With `--phone`, the browser test makes the same layout checks at 390 by 844 with touch. It does not run axe at that size.
+- On the first screen of each kind, the browser test also checks that the main boxes fit the window from side to side. On a Chart Crimes slide it checks that every part you can tap is at least 24 pixels wide and tall.
+- With `--phone`, the browser test makes the same checks, axe included, at 360 by 640 with touch. This is the smallest phone that the layout is built for.
 - An earlier audit checked keyboard focus and colour contrast on the title screen, the menus and the play screens. Its fixes are in the game. Examples are the "Next line" button, the focus that moves to **Next** or **Present**, and the scrolling boxes that take focus.
 
 ### What was not tested
 
 - The game has not been checked with a screen reader. The markup gives a screen reader the text listed under [Screen readers](#screen-readers), but what a screen reader does with it is not known. The walk-through above is the way to check. If you run it, report what you find.
 - The browser test runs in Chromium only. Firefox and Safari were not checked by a test.
-- axe was not run at the phone size.
 - No test checks colour contrast for every text colour on every background. axe checks the contrast of the screens it scans.
 - Windows High Contrast and other forced colours were not checked.
 - Browser zoom, and a text size set in the browser, were not checked. Only the game's own text size setting was.

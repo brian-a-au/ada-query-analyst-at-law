@@ -177,6 +177,8 @@ interface LogLine {
  */
 /** How far below the top of the stage a whole room picture starts on a narrow screen, clear of the HUD. Matches #scene.whole in the CSS. */
 const WHOLE_TOP = 64;
+/** How long a full screen that arrives over the game takes no tap or click, in milliseconds. */
+const SCREEN_TAP_GUARD = 350;
 
 /** A short, stable name for one line of dialogue (who says it, and what), for remembering what has been read. */
 function lineKey(who: string, text: string): string {
@@ -699,7 +701,7 @@ export class View {
   /** On the stand: the question, the record so far, and the answers to pick from. */
   testify(s: { asker: Character; prompt: string; record: string[]; answers: string[]; index: number; total: number; spot: Spot; tried?: string[] }): Promise<{ kind: 'hint' } | { kind: 'answer'; index: number }> {
     const tried = (i: number) => !!s.tried?.includes(String(i));
-    const body = `<div class="stand"><aside class="record" aria-label="On the record"><h3>📝 On the record</h3><ul>${s.record.map((r) => `<li>${esc(r)}</li>`).join('')}</ul><p class="note">Everything in your Evidence Drive is on the record too.</p></aside>
+    const body = `<div class="onstand"><aside class="record" aria-label="On the record"><h3>📝 On the record</h3><ul>${s.record.map((r) => `<li>${esc(r)}</li>`).join('')}</ul><p class="note">Everything in your Evidence Drive is on the record too.</p></aside>
       <div class="answers">${s.answers.map((a, i) => `<button type="button" class="ans${tried(i) ? ' tried' : ''}" data-i="${i}" aria-pressed="false">${esc(a)}${tried(i) ? ' <small>(tried)</small>' : ''}</button>`).join('')}</div></div>
       <div class="foot"><span class="status" role="status" aria-live="polite">Pick the answer that fits everything you have already said.</span><button type="button" class="hintb">💡 Hint</button><button type="button" class="go" disabled>Answer ▶</button></div>`;
     return this.puzzle(s.asker, s.spot, `On the stand · question ${s.index + 1} of ${s.total} · do not contradict yourself`, s.prompt, body, (ov, done) => {
@@ -2151,6 +2153,9 @@ export class View {
 
   // ================================================================ full screens
 
+  /** When the last full screen closed (`performance.now()`), to tell a screen that follows another from one that arrives over the game. */
+  private screenClosed = -Infinity;
+
   private async screenWith(html: string, setup?: (root: HTMLElement) => void): Promise<string> {
     // The menu or the drive can still be open when a full screen arrives (a Game Over after the last wrong
     // answer, a verdict at the end of skipped lines). Left open, they sit under it and make it inert.
@@ -2164,14 +2169,22 @@ export class View {
     // Focus lands on the first button, unless the screen asks for somewhere safer (a verdict
     // should not be dismissed, or a fix chosen, by the last tap of a fast reader).
     (this.screen.querySelector<HTMLElement>('[data-autofocus]') ?? this.screen.querySelector<HTMLElement>('button:not([disabled])'))?.focus();
+    // A screen that arrives over the game takes no tap or click in its first moments. It often arrives under a
+    // finger that is still tapping through dialogue, and on a small phone a game over's "Back to title" sits just
+    // where the text box was. One screen that follows another (the menus) is not held back, and neither are keys
+    // (a click made by a key has `detail` 0): focus already starts somewhere safe.
+    const shown = performance.now();
+    const guarded = shown - this.screenClosed > 100;
     const choice = await new Promise<string>((r) => {
       this.screen.onclick = (e) => {
+        if (guarded && e.detail > 0 && performance.now() - shown < SCREEN_TAP_GUARD) return;
         const b = (e.target as HTMLElement).closest('button');
         if (b && !b.disabled && b.dataset.go) r(b.dataset.go);
       };
     });
     this.screen.onclick = null;
     this.screen.hidden = true;
+    this.screenClosed = performance.now();
     this.syncInert();
     return choice;
   }

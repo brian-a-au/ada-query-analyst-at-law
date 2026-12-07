@@ -701,8 +701,11 @@ body.no-shake #stage, body.no-shake #portrait.jolt { animation: none !important;
 #invest .pin i { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--gold); color: var(--ink); font-style: normal; font-family: var(--shout); font-size: 16px; }
 #invest .pin.done { border-color: #5c6690; opacity: .7; }
 #invest .pin.done i { background: #5c6690; color: #fff; }
-#invest .panel { position: absolute; left: 10px; right: 10px; bottom: 10px; pointer-events: auto; padding: 12px 14px; background: rgba(8, 12, 40, .96); border: 3px solid #c9d1ff; border-radius: 12px; display: grid; gap: 8px; }
-#invest .where { display: flex; justify-content: space-between; align-items: baseline; }
+/* The width undoes the drive's `.panel` rule (min(900px, 100%)), which pushed this one past the right edge of a phone. */
+#invest .panel { position: absolute; left: 10px; right: 10px; bottom: 10px; width: auto; max-width: 900px; pointer-events: auto; padding: 12px 14px; background: rgba(8, 12, 40, .96); border: 3px solid #c9d1ff; border-radius: 12px; display: grid; gap: 8px; }
+/* The room and the counts each stay on one line; on a narrow phone the counts go under the name. */
+#invest .where { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 10px; }
+#invest .where b, #invest .where span { white-space: nowrap; }
 #invest .where b { font-family: var(--shout); font-size: 24px; letter-spacing: .04em; color: var(--gold); }
 #invest .where span { font-weight: 800; font-size: 13px; color: #aeb7d6; }
 #invest .leads { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; font-weight: 700; color: #dfe4ff; }
@@ -1080,7 +1083,7 @@ html[data-text='larger'] #text.failed .fail-msg { font-size: clamp(18px, 2.3vw, 
 #puzzle .foot .go.tried { opacity: .75; }
 
 /* On the stand: the record on one side, the answers on the other. */
-#puzzle .stand { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 12px; min-height: 0; }
+#puzzle .onstand { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 12px; min-height: 0; }
 #puzzle .record { min-height: 0; overflow: auto; padding: 10px 14px; background: var(--paper); color: var(--ink); border: 3px solid var(--ink); border-radius: 8px; }
 #puzzle .record h3 { margin: 0 0 6px; font-size: 15px; }
 #puzzle .record ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
@@ -1093,7 +1096,7 @@ html[data-text='larger'] #text.failed .fail-msg { font-size: clamp(18px, 2.3vw, 
 #puzzle .ans.on { border-color: var(--gold); background: #2a2f63; box-shadow: inset 6px 0 0 var(--gold); }
 #puzzle .ans.tried { opacity: .6; }
 #puzzle .ans small { color: var(--muted); font-weight: 700; }
-@media (max-aspect-ratio: 1/1) { #puzzle .stand { grid-template-columns: 1fr; grid-template-rows: minmax(0, .8fr) minmax(0, 1fr); } }
+@media (max-aspect-ratio: 1/1) { #puzzle .onstand { grid-template-columns: 1fr; grid-template-rows: minmax(0, .8fr) minmax(0, 1fr); } }
 
 /* Same word, two meanings. */
 #puzzle.versus .vs-row { position: relative; align-self: center; display: grid; grid-template-columns: 1fr auto 1fr; align-items: stretch; gap: 12px; min-height: 0; margin-bottom: 70px; }

@@ -8,6 +8,16 @@ The version numbers follow [Semantic Versioning](https://semver.org/). In this g
 - The second number changes when a release adds cases or features.
 - The third number changes when a release only fixes bugs or wording.
 
+## 1.0.3 (2026-12-07)
+
+This release fixes bugs, most of them on phones. Saved games are not affected.
+
+- In an investigation on a phone, the panel under the room ran a few pixels off the right edge of the screen. It now fits. When the room's name and the counts do not fit on one line, the counts go under the name.
+- In the vote in Case −3, the "The count stands" button was too tall on a phone and too wide on a laptop. It now has the size of the buttons next to it.
+- On a Chart Crimes slide, the bottom axis was hard to tap on a small phone. The area that you tap is now taller.
+- When a full screen arrives during play, e.g., the game over screen, you cannot tap or click its buttons for the first third of a second. On a small phone, "Back to title" on the game over screen sits where the text box was, and a quick tap meant for the dialogue could press it. The keyboard is not held back.
+- The browser test (`npm run play:browser -- --phone`) now plays at 360 by 640, the smallest phone that the layout is built for, and it runs axe at that size. It also checks that the main boxes fit the window and that every part of a Chart Crimes slide is big enough to tap. With `--all` it now plays Case 2 to the end.
+
 ## 1.0.2 (2026-12-07)
 
 This release fixes bugs. Saved games are not affected.
