@@ -290,7 +290,7 @@ Series A Case 1 teaches the game outright. Before Brad testifies, Hunch names th
 
 ## Fairness and replays
 
-- **Tried answers are marked, and a repeat is free.** Ace Attorney charges for the same wrong evidence every time; this game charges once. Anything already tried at a statement or question is marked TRIED HERE in the Evidence Drive (charts show how many cuts were tried), tried Reconcile pairs and slide parts are marked too, and showing one again costs nothing. The memory lasts the whole case, through a game over and a quit. It does not make guessing cheaper: each new wrong answer still costs a bar.
+- **Tried answers are marked, and a repeat is free.** Games in this genre usually charge for the same wrong evidence every time. This game charges once. Anything already tried at a statement or question is marked TRIED HERE in the Evidence Drive (charts show how many cuts were tried), tried Reconcile pairs and slide parts are marked too, and showing one again costs nothing. The memory lasts the whole case, through a game over and a quit. It does not make guessing cheaper: each new wrong answer still costs a bar.
 - **Skip read lines.** The ⏩ button (or S) races through every line already read, in any case or run, and stops at the first new one. New Game+ reuses most of the main game's dialogue, so this is mostly for it, and for replays.
 - **Phones see the whole room while looking around.** Cropping the room picture on a tall screen hid the pins' props, so on a narrow screen the full picture sits between the HUD and the panel.
 

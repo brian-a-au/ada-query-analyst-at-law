@@ -2078,7 +2078,8 @@ export class View {
       <div class="ctl"><span class="lab">Sound</span><span class="seg">${[['0', 'Off'], ['0.5', 'Quiet'], ['1', 'On']].map(([v, l]) => `<button type="button" data-sound="${v}" class="${String(s.sound ?? 1) === v ? 'on' : ''}">${l}</button>`).join('')}</span></div>
       <div class="ctl"><span class="lab">Case order</span><span class="seg"><button type="button" data-unlock="0" class="${!s.unlockAll ? 'on' : ''}">One at a time</button><button type="button" data-unlock="1" class="${s.unlockAll ? 'on' : ''}">All unlocked</button></span></div>
       <button type="button" class="erase">Erase all progress</button>
-      <p class="fine">${NOT_AFFILIATED}</p>`;
+      <p class="fine">${NOT_AFFILIATED}</p>
+      <p class="fine version">Version ${__APP_VERSION__}</p>`;
     wrap.addEventListener('click', (e) => {
       const b = (e.target as HTMLElement).closest('button');
       if (!b) return;

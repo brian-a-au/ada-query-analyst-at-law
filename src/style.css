@@ -468,7 +468,7 @@ body.no-shake #stage, body.no-shake #portrait.jolt { animation: none !important;
   font-family: var(--shout); font-size: clamp(15px, 1.9vw, 24px); letter-spacing: .06em; color: #fff; text-shadow: 2px 2px 0 var(--ink);
 }
 .title-screen .tagline {
-  display: table; margin: clamp(26px, 5vh, 44px) 0 18px; padding: 8px 16px;
+  display: block; width: fit-content; margin: clamp(26px, 5vh, 44px) 0 18px; padding: 8px 16px;
   background: rgba(5, 6, 15, .85); border-left: 6px solid var(--gold); border-radius: 0 8px 8px 0;
   font-size: clamp(16px, 1.7vw, 20px); font-weight: 800; color: #fff;
 }
@@ -481,6 +481,21 @@ body.no-shake #stage, body.no-shake #portrait.jolt { animation: none !important;
   .title-screen .logo { padding: 1.5vh 0; }
   .title-screen .tagline { margin-bottom: 12px; }
   .title-screen .tagline { margin-top: clamp(14px, 3vh, 44px); }
+  /* The tagline is never wider than the menu under it. A long one wraps. */
+  .title-screen .tagline { max-width: 460px; text-wrap: balance; }
+  /* The line-up stands beside the logo, the tagline and the menu, never behind them. The menu is at most 460px
+     wide, so the leftmost face has to start 480px from the left edge of the content (`--room` is what is left).
+     `--k` is how far that face is from the right edge of the line-up, in line-up heights. A wide window has spare
+     room at its sides (`--side`), so the line-up first moves right into it (`--shift`) and only then gets smaller. */
+  .title-screen .hero.group {
+    --k: .96;
+    --room: calc(min(92vw, 1160px) - 480px);
+    --side: calc(max(4vw, (100vw - 1160px) / 2) - 4vw);
+    --h: min(90dvh, 760px, calc((var(--room) + var(--side)) / var(--k)));
+    --shift: clamp(0px, calc(var(--h) * var(--k) - var(--room)), var(--side));
+    translate: var(--shift) 0;
+  }
+  .title-screen .hero.group.n4 { --k: .99; }
 }
 .title-screen .hero { --h: min(90dvh, 760px); align-self: end; height: var(--h); position: relative; z-index: 1; }
 /* The line-up: the lead on the right, pointing back across the others, who step down to the left.
@@ -758,6 +773,7 @@ body.no-shake #stage, body.no-shake #portrait.jolt { animation: none !important;
 .credits section, .credits .sign, .credits .menu, .credits .fine { animation: rise .6s backwards; }
 .credits .fine, .settings .fine { margin: 6px 0 0; text-align: center; font-size: 13px; font-weight: 600; color: #a5b1cc; }
 .settings .fine { margin-top: 14px; }
+.settings .fine.version { margin-top: 4px; }
 .credits section { background: var(--paper); color: var(--ink); border: 3px solid var(--ink); border-radius: 10px; padding: 10px 14px 12px; box-shadow: 0 5px 0 rgba(0, 0, 0, .35); }
 .credits section:nth-of-type(odd) { transform: rotate(-.5deg); }
 .credits section:nth-of-type(even) { transform: rotate(.4deg); }

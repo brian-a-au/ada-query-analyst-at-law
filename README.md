@@ -6,6 +6,12 @@
   <a href="https://brian-a-au.github.io/ada-query-analyst-at-law/"><img src="docs/play-here.svg" alt="Play here" width="300"></a>
 </p>
 
+<p align="center">
+  <a href="https://github.com/brian-a-au/ada-query-analyst-at-law/actions/workflows/ci.yml"><img src="https://github.com/brian-a-au/ada-query-analyst-at-law/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status"></a>
+  <a href="https://github.com/brian-a-au/ada-query-analyst-at-law/releases/latest"><img src="https://img.shields.io/github/v/release/brian-a-au/ada-query-analyst-at-law" alt="Latest release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue" alt="License: Apache 2.0"></a>
+</p>
+
 A courtroom comedy game about data, product management, and blame. Twenty-four cases, four seasons, one cursed mug.
 
 You are Ada Query, the only data analyst at a SaaS startup. Every time a number moves, somebody gets blamed at the lunch-hour QBR Tribunal, and the loser drinks from the Shame Mug for a quarter. Your job is to prove that the culprit is never a person. It is a renamed event, a timezone, a coupon nobody switched off. It runs in the browser, on desktop or phone, with nothing to install.
@@ -174,12 +180,16 @@ Text speed, text size, and screen shake (which also covers vibration on phones) 
 You need Node.js 22 or newer.
 
 ```
-npm install      # once
-npm run dev      # play locally at the address it prints
-npm run build    # type-check and build to dist/
+npm install            # once
+npm run dev            # play locally at the address it prints
+npm run build          # type-check and build to dist/
+npm test               # unit tests, the case validator and an auto-player for every case
+npm run play:browser   # plays whole cases in a headless browser
 ```
 
-To publish: set Settings → Pages → Source to **GitHub Actions**, then run **Deploy to GitHub Pages** (`.github/workflows/deploy.yml`) from the Actions tab. The workflow is manual on purpose. A Pages site is public to anyone with the link even when the repository is private, and Pages on a private repository needs a paid GitHub plan.
+`npm run play:browser` needs Chromium for Playwright. Install it once with `npx playwright install chromium`.
+
+The live site updates when a release is made. Pushing a tag such as `v1.0.0` runs `.github/workflows/release.yml`. It builds the game, creates a GitHub Release with the notes from [CHANGELOG.md](CHANGELOG.md) and a zip of the build, and publishes the build to the `gh-pages` branch, which GitHub Pages serves.
 
 ## How it is built
 
@@ -199,8 +209,14 @@ src/
   data/dictionary.ts    Data Dictionary entries and verdict grades
   data/org.ts           the Org Chart: everyone, by team, with their outfits
   assets/art/           generated sprites, backgrounds and desks
+tests/                  unit tests, the case validator and the auto-player
 tools/art/              the art pipeline
+tools/audio/            the pipeline for the voiced callouts
+tools/play/             the browser smoke test
+taste/ada-query/        the look of the game on one page: colours, fonts and interface pieces
 docs/design.md          game design, review notes and ideas
+docs/ACCESSIBILITY.md   what the game does for keyboard and screen reader players
+CHANGELOG.md            what changed in each release
 ```
 
 ### Tools
@@ -208,6 +224,14 @@ docs/design.md          game design, review notes and ideas
 - **Art:** character sprites, backgrounds and desks are generated with Google's Gemini image API by `tools/art/gen.mjs`, which also cuts out the backgrounds and packs everything into `src/assets/art/`. Every pose is an edit of one approved reference, so faces stay consistent. See [`tools/art/README.md`](tools/art/README.md).
 - **Sound:** every effect is synthesised in the browser with Web Audio (`src/ui/audio.ts`). The only audio files are the voiced callouts ("Objection!", "Hold it!" and the rest), one clip per line in `src/assets/audio/voice/`, made with `npm run voice:make`. See [`tools/audio/README.md`](tools/audio/README.md).
 - **Fonts:** Bangers and Nunito, bundled through Fontsource.
+
+## Security
+
+The game is a static site. It has no server and no accounts, and your progress stays in your browser. To report a security problem, please use GitHub's private vulnerability reporting and do not open a public issue. [SECURITY.md](SECURITY.md) has the steps and says what to expect.
+
+## Contributing
+
+Bug reports and reports of mistakes in a case are welcome. Pull requests are not accepted. [CONTRIBUTING.md](CONTRIBUTING.md) says why and how to report.
 
 ## Credits
 
@@ -217,4 +241,4 @@ docs/design.md          game design, review notes and ideas
 
 ## License
 
-[Apache License 2.0](LICENSE). Copyright 2026 Brian Au; see [NOTICE](NOTICE). The Bangers and Nunito fonts are under the SIL Open Font License.
+[Apache License 2.0](LICENSE). Copyright 2026 Brian Au; see [NOTICE](NOTICE). The Bangers and Nunito fonts are under the SIL Open Font License, and its text is in [`public/licenses/`](public/licenses/).

@@ -331,7 +331,8 @@ async function main() {
       // A bug should cost the player a trip to the title screen, not the whole game. Progress was saved as they went.
       // Hunch files the incident report; the data team's correction on it says what really happened.
       console.error(e);
-      const detail = e instanceof Error ? e.message : String(e);
+      // The version goes first, so a bug report says which build it came from.
+      const detail = `Version ${__APP_VERSION__}. ${e instanceof Error ? e.message : String(e)}`;
       try {
         await view.crash(aiCast.hunch!, detail);
       } catch (e2) {

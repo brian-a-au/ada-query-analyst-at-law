@@ -3,5 +3,11 @@ Copyright 2026 Brian Au
 
 Licensed under the Apache License, Version 2.0 (see LICENSE).
 
+The character art, backgrounds, evidence pictures and voiced callouts in
+src/assets/ were made for this game with the tools in tools/art and
+tools/audio. They are part of this work and are under the same license.
+
 This product bundles the Bangers and Nunito typefaces (via @fontsource),
-which are licensed separately under the SIL Open Font License 1.1.
+which are licensed separately under the SIL Open Font License 1.1. The
+license text for each typeface is in public/licenses/, and the built game
+carries a copy in licenses/.

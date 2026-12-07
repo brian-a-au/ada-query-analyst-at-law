@@ -1,29 +1,36 @@
-# Checks types, the unit tests and case validator, and a production build.
+# Checks every push and every pull request.
 #
-# Manual only for now: the account's Actions budget stops jobs on this private repository,
-# so a run on every push would only fail without starting. Run `npm run typecheck && npm test`
-# locally instead, or start this from the Actions tab. To check every push and pull request
-# once Actions minutes are available, add under `on:`
-#   push:
-#   pull_request:
+# check:   types, the unit tests and case validator, and a production build. This is the job that
+#          branch protection on main should require.
+# browser: plays whole cases in headless Chromium by clicking the real buttons (npm run play:browser).
+#          It is a separate job so that a slow or stuck browser never hides the result of `check`.
 name: CI
 
 on:
+  push:
+    # Dependabot's branches are checked through their pull requests, so they are not checked twice.
+    branches-ignore:
+      - 'dependabot/**'
+  pull_request:
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  # A newer push replaces an older run on a branch or pull request. Every commit on main is checked.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: npm
@@ -31,3 +38,26 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run play:browser
+      - name: Keep the report and screenshots when a case fails
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: play-report
+          path: play-report/
+          retention-days: 7
+          if-no-files-found: ignore

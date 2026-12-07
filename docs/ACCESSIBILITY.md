@@ -119,4 +119,4 @@ The aim is for Ada Query: Analyst at Law to meet the Web Content Accessibility G
 
 ### How to report a problem
 
-Open an issue on the repository, and put "Accessibility" at the start of its title. Say which case and which screen it is about, what you did, what you expected, and what happened. Give your browser and its version, and your screen reader or other assistive technology and its version.
+Open an issue on the repository, and put "Accessibility" at the start of its title. Say which case and which screen it is about, what you did, what you expected, and what happened. Give your browser and its version, and your screen reader or other assistive technology and its version. Give the version of the game too. It is on the last line of Settings.

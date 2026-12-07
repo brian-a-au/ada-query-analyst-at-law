@@ -1,0 +1,53 @@
+name: Bug report
+description: The game froze, a button did nothing, or a screen looked wrong.
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for the report. Please keep spoilers out of the title.
+        For a security problem, do not use this form. See SECURITY.md.
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The version is on the last line of Settings in the game.
+      placeholder: 1.0.0
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: Where in the game
+      description: The season and case, and the screen, e.g. "Series A Case 3, second testimony" or "the title screen".
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: What you did
+      description: The steps that lead to the problem, one per line.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened
+      description: If the crash screen appeared, open "Details for a bug report" on it and paste the text here. A screenshot helps too.
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and device
+      description: The browser and its version, and whether you played on a phone or a computer.
+      placeholder: Safari 26 on an iPhone
+    validations:
+      required: true

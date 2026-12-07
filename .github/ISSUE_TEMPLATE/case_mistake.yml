@@ -1,0 +1,66 @@
+name: Case or writing mistake
+description: A typo, a number that does not match the evidence, a wrong hint, or an answer that should have been accepted.
+labels:
+  - case
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for the report. Please keep spoilers out of the title. The answer to a case can go in the fields below.
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The version is on the last line of Settings in the game.
+      placeholder: 1.0.0
+    validations:
+      required: true
+  - type: dropdown
+    id: season
+    attributes:
+      label: Season
+      options:
+        - Series A
+        - Series AI
+        - Series B
+        - Pre-Seed
+        - New Game+ (The Case Studies)
+        - Not in a case (title screen, Data Dictionary, Org Chart and so on)
+    validations:
+      required: true
+  - type: input
+    id: case
+    attributes:
+      label: Case
+      description: The number or the name of the case.
+      placeholder: Case 2, The 9am Midnight
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind of mistake
+      options:
+        - A typo or a wording mistake
+        - A number or a fact that does not match the evidence
+        - The right answer was not accepted, or a wrong one was
+        - A hint points to the wrong place
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: where
+    attributes:
+      label: Where it is
+      description: Who is speaking and which statement, or which item in the Evidence Drive.
+    validations:
+      required: true
+  - type: textarea
+    id: says
+    attributes:
+      label: What it says now
+      description: Copy the words or the numbers as they appear. The Log button (or the L key) shows every line that was said.
+    validations:
+      required: true
+  - type: textarea
+    id: should
+    attributes:
+      label: What it should say, and why
