@@ -1,4 +1,4 @@
-# Ada Query: Analyst at Law (repo: objection-handling): notes for coding agents
+# Ada Query: Analyst at Law (repo: ada-query-analyst-at-law): notes for coding agents
 
 Read `PROMPT.md` (the brief) and `docs/design.md` (design and ideas) before making design decisions.
 
