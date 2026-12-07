@@ -756,7 +756,8 @@ body.no-shake #stage, body.no-shake #portrait.jolt { animation: none !important;
 .credits .kicker { font-weight: 800; letter-spacing: .14em; text-transform: uppercase; font-size: 13px; color: var(--gold); }
 .credits h1 { margin: 0; font-family: var(--shout); font-size: clamp(44px, 9vw, 84px); line-height: .95; color: #fff; -webkit-text-stroke: 3px var(--ink); paint-order: stroke fill; text-shadow: 5px 6px 0 var(--ink); }
 .credits section, .credits .sign, .credits .menu, .credits .fine { animation: rise .6s backwards; }
-.credits .fine { margin: 6px 0 0; text-align: center; font-size: 13px; font-weight: 600; color: #a5b1cc; }
+.credits .fine, .settings .fine { margin: 6px 0 0; text-align: center; font-size: 13px; font-weight: 600; color: #a5b1cc; }
+.settings .fine { margin-top: 14px; }
 .credits section { background: var(--paper); color: var(--ink); border: 3px solid var(--ink); border-radius: 10px; padding: 10px 14px 12px; box-shadow: 0 5px 0 rgba(0, 0, 0, .35); }
 .credits section:nth-of-type(odd) { transform: rotate(-.5deg); }
 .credits section:nth-of-type(even) { transform: rotate(.4deg); }

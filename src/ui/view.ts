@@ -68,6 +68,9 @@ function el<T extends HTMLElement = HTMLElement>(sel: string): T {
   return e;
 }
 
+/** The non-affiliation line: under the closing credits and at the bottom of Settings, for players who never reach the credits. */
+const NOT_AFFILIATED = 'An original game inspired by courtroom adventure games; not affiliated with any game publisher.';
+
 /** How each character's text sounds: a pitch and a wave, so you can tell who is talking with your eyes shut. */
 const VOICES: Record<string, Voice> = {
   ada: { pitch: 310, wave: 'triangle' },
@@ -2074,7 +2077,8 @@ export class View {
       <div class="ctl"><span class="lab">Shake &amp; vibration</span><span class="seg"><button type="button" data-shake="1" class="${s.shake ? 'on' : ''}">On</button><button type="button" data-shake="0" class="${!s.shake ? 'on' : ''}">Off</button></span></div>
       <div class="ctl"><span class="lab">Sound</span><span class="seg">${[['0', 'Off'], ['0.5', 'Quiet'], ['1', 'On']].map(([v, l]) => `<button type="button" data-sound="${v}" class="${String(s.sound ?? 1) === v ? 'on' : ''}">${l}</button>`).join('')}</span></div>
       <div class="ctl"><span class="lab">Case order</span><span class="seg"><button type="button" data-unlock="0" class="${!s.unlockAll ? 'on' : ''}">One at a time</button><button type="button" data-unlock="1" class="${s.unlockAll ? 'on' : ''}">All unlocked</button></span></div>
-      <button type="button" class="erase">Erase all progress</button>`;
+      <button type="button" class="erase">Erase all progress</button>
+      <p class="fine">${NOT_AFFILIATED}</p>`;
     wrap.addEventListener('click', (e) => {
       const b = (e.target as HTMLElement).closest('button');
       if (!b) return;
@@ -2707,7 +2711,7 @@ export class View {
         ${sections.map((sec) => `<section style="animation-delay:${0.5 + n++ * 0.9}s"><h2>${esc(sec.heading)}</h2><ul>${sec.lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul></section>`).join('')}
         <p class="sign" style="animation-delay:${0.5 + n * 0.9}s">${esc(sign)}</p>
         <div class="menu" style="animation-delay:${1 + n * 0.9}s"><button type="button" class="primary" data-go="ok">Back to the title</button></div>
-        <p class="fine" style="animation-delay:${1.4 + n * 0.9}s">An original game inspired by courtroom adventure games; not affiliated with any game publisher.</p>
+        <p class="fine" style="animation-delay:${1.4 + n * 0.9}s">${NOT_AFFILIATED}</p>
       </div>`);
   }
 
