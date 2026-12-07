@@ -177,7 +177,7 @@ Text speed, text size, and screen shake (which also covers vibration on phones) 
 
 ## Running it
 
-You need Node.js 22 or newer.
+You need Node.js 26 or newer.
 
 ```
 npm install            # once
