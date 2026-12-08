@@ -12,7 +12,7 @@ export function defaultView(spec: ChartSpec): ChartView {
 export function chartSVG(spec: ChartSpec, view: ChartView, W = 560): string {
   const H = 250, L = 44, R = 16, T = 34, B = 30;
   const series = spec.series?.(view) ?? [];
-  const labels = spec.labels ?? [];
+  const labels = (typeof spec.labels === 'function' ? spec.labels(view) : spec.labels) ?? [];
   const n = labels.length;
   const unit = spec.unit ?? '';
   const max = Math.max(0.1, ...series.flatMap((s) => s.values));

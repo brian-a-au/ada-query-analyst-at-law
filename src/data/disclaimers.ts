@@ -37,6 +37,7 @@ export const DISCLAIMERS: Record<Case['season'], string[]> = {
     'Hunch may credit itself.',
     'Results not incremental.',
     'Last touch: this message.',
+    'Removal effect of this disclaimer: 0.71.',
     'Hunch is AI and can make mistakes. It attributes them to the last touch.',
     'This answer was 100% driven by Hunch. Source: Hunch Attribution\u2122.',
   ],

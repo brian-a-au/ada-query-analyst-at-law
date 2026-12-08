@@ -7,13 +7,16 @@
  * main story is ever changed by accident, or if "finished" starts counting anything else.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { CASES, ENDING_ID, MAIN_CASES, PLUS_CASES, PLUS_TITLE, SEASONS } from '../src/data/cases';
+import { CASES, ENDING_ID, EXPANSIONS, MAIN_CASES, PLUS_CASES, PLUS_TITLE, SEASONS } from '../src/data/cases';
 import { case0 } from '../src/data/cases/case0';
 import { Game } from '../src/engine/game';
-import { backToTitle, caseOpen, seasonPlates, storyState, studyOpen, titleStage, type CaseLists } from '../src/engine/progress';
+import { ORG } from '../src/data/org';
+import { backToTitle, caseListed, caseOpen, orgShown, seasonPlates, storyState, studyOpen, titleSigns, titleStage, type CaseLists } from '../src/engine/progress';
+import { peopleIn } from '../src/engine/walk';
 import { Store } from '../src/engine/save';
 import type { Case } from '../src/engine/types';
 import type { View } from '../src/ui/view';
+import { SEASON_TIPS, TIPS, tipsFor } from '../src/data/tips';
 
 const SAVE = 'objection-handling.save.v1';
 
@@ -56,7 +59,21 @@ const everything = () => load([...MAIN_IDS, 'intro+', ...STUDY_IDS], { gags: ['A
 function withExpansion(): { lists: CaseLists; c: Case; study: Case } {
   const c: Case = { ...MAIN_CASES[0]!, id: 'expansion-test', season: 'C', number: 25, label: '1' };
   const study: Case = { ...c, id: 'expansion-test+', plusOf: c.id };
-  return { lists: { main: MAIN_CASES, all: [...MAIN_CASES, c], plus: [...PLUS_CASES.filter((p) => MAIN_IDS.includes(p.plusOf ?? '')), study] }, c, study };
+  return { lists: { main: MAIN_CASES, expansions: [{ name: 'Series C', cases: [c] }], plus: [...PLUS_CASES.filter((p) => MAIN_IDS.includes(p.plusOf ?? '')), study] }, c, study };
+}
+
+/** Two expansions, two cases each, and one more with no case yet: what the lists look like some seasons from now. */
+function withTwoExpansions() {
+  const make = (id: string, n: number): Case => ({ ...MAIN_CASES[0]!, id, season: 'C', number: n, label: String(n) });
+  const c = [make('c-one', 25), make('c-two', 26)];
+  const d = [make('d-one', 27), make('d-two', 28)];
+  const studies = [...c, ...d].map((x): Case => ({ ...x, id: `${x.id}+`, plusOf: x.id }));
+  const lists: CaseLists = {
+    main: MAIN_CASES,
+    expansions: [{ name: 'Series C', cases: c }, { name: 'Series D', cases: d }, { name: 'Series E', cases: [] }],
+    plus: [...PLUS_CASES.filter((p) => MAIN_IDS.includes(p.plusOf ?? '')), ...studies],
+  };
+  return { lists, c, d, studies };
 }
 
 describe('the main story', () => {
@@ -66,9 +83,18 @@ describe('the main story', () => {
     expect(MAIN_CASES[MAIN_CASES.length - 1]!.id).toBe(ENDING_ID);
   });
 
-  it('comes first in the list of every case, so an expansion unlocks after it', () => {
+  it('comes first in the list of every case, and every case after it belongs to one expansion', () => {
     expect(CASES.slice(0, MAIN_CASES.length)).toEqual(MAIN_CASES);
-    for (const c of CASES.slice(MAIN_CASES.length)) expect(c.season, c.id).toBe('C');
+    expect(CASES.slice(MAIN_CASES.length)).toEqual(EXPANSIONS.flatMap((e) => e.cases));
+    const mainSeasons = new Set(MAIN_CASES.map((c) => c.season));
+    // An expansion is one season of its own: never a main season, never shared with another expansion.
+    expect(new Set(EXPANSIONS.map((e) => e.season)).size).toBe(EXPANSIONS.length);
+    for (const e of EXPANSIONS) {
+      expect(mainSeasons.has(e.season), e.name).toBe(false);
+      expect(SEASONS[e.season].startsWith(e.name), e.name).toBe(true);
+      for (const c of e.cases) expect(c.season, c.id).toBe(e.season);
+    }
+    expect(new Set(CASES.map((c) => c.id)).size).toBe(CASES.length);
   });
 
   it('has a case study for each of its cases', () => {
@@ -106,7 +132,7 @@ describe('a save with all 24 main cases and their case studies closed', () => {
     // The new season is what the title shows on arrival, and its first case is open.
     expect(titleStage(save, true, lists)).toEqual({ key: 'C', label: SEASONS.C });
     expect(caseOpen(save, c.id, lists)).toBe(true);
-    expect(seasonPlates(lists)).toContain(SEASONS.C);
+    expect(seasonPlates(save, lists)).toContain(SEASONS.C);
     // Its case study waits for its own case; a verdict in it comes back to the case list until the season is closed.
     expect(studyOpen(save, study, lists)).toBe(false);
     expect(backToTitle(save, c.id, lists)).toBe(false);
@@ -129,12 +155,65 @@ describe('a save with all 24 main cases and their case studies closed', () => {
     const save = everything();
     if (CASES.length === MAIN_CASES.length) {
       expect(titleStage(save, true)).toEqual({ key: 'plus', label: PLUS_TITLE });
-      expect(seasonPlates()).toEqual([SEASONS.A, SEASONS.AI, SEASONS.B, SEASONS.X]);
+      expect(seasonPlates(save)).toEqual([SEASONS.A, SEASONS.AI, SEASONS.B, SEASONS.X]);
       expect(storyState(save).dictionary).toBe('25/25');
       expect(storyState(save).studies).toEqual({ done: 24, total: 24 });
     }
     // Whatever is registered, the four main seasons stay on the logo, in order.
-    expect(seasonPlates().slice(0, 4)).toEqual([SEASONS.A, SEASONS.AI, SEASONS.B, SEASONS.X]);
+    expect(seasonPlates(save).slice(0, 4)).toEqual([SEASONS.A, SEASONS.AI, SEASONS.B, SEASONS.X]);
+  });
+});
+
+describe('more than one expansion', () => {
+  it('leaves a finished save as it was, and counts each expansion on its own', () => {
+    const save = everything();
+    const { lists } = withTwoExpansions();
+    const s = storyState(save, lists);
+    expect(s.finished).toBe(true);
+    expect(s.duck).toBe(true);
+    expect(s.shipped).toBe(true);
+    expect(s.allHandsDue).toBe(false);
+    // An expansion with no case yet is not counted or named.
+    expect(s.dictionary).toBe('25/25 · Series C 0/2 · Series D 0/2');
+    expect(s.studies).toEqual({ done: 24, total: 28 });
+    expect(s.expansion.map((c) => c.id)).toEqual(['c-one', 'c-two', 'd-one', 'd-two']);
+  });
+
+  it('opens each with the main story, in order inside it, and never makes one wait for another', () => {
+    const { lists, c, d } = withTwoExpansions();
+    const before = load(MAIN_IDS.slice(0, -1));
+    for (const x of [...c, ...d]) expect(caseOpen(before, x.id, lists), x.id).toBe(false);
+    const save = load(MAIN_IDS);
+    expect(caseOpen(save, 'c-one', lists)).toBe(true);
+    expect(caseOpen(save, 'd-one', lists)).toBe(true);
+    expect(caseOpen(save, 'c-two', lists)).toBe(false);
+    expect(caseOpen(save, 'd-two', lists)).toBe(false);
+    // The later season can be played, and finished, with the earlier one untouched.
+    save.complete('d-one');
+    expect(caseOpen(save, 'd-two', lists)).toBe(true);
+    expect(caseOpen(save, 'c-two', lists)).toBe(false);
+    expect(backToTitle(save, 'd-one', lists)).toBe(false);
+    save.complete('d-two');
+    expect(backToTitle(save, 'd-two', lists), 'its last verdict is its own ending').toBe(true);
+    expect(backToTitle(save, 'c-one', lists)).toBe(false);
+    expect(storyState(save, lists).dictionary).toBe('25/25 · Series C 0/2 · Series D 2/2');
+    // The title still shows the season with a case left to play.
+    expect(titleStage(save, true, lists).key).toBe('C');
+    // A main case is never held back by an expansion, and an id nobody registered opens nothing.
+    expect(caseOpen(save, MAIN_IDS[5]!, lists)).toBe(true);
+    expect(caseOpen(save, 'no-such-case', lists)).toBe(false);
+    expect(backToTitle(save, 'no-such-case', lists)).toBe(false);
+  });
+
+  it('opens a case study when its own case is closed, and the All-Hands stays the main story\'s', () => {
+    const { lists, studies } = withTwoExpansions();
+    const save = everything();
+    for (const p of studies) expect(studyOpen(save, p, lists), p.id).toBe(false);
+    save.complete('d-one');
+    expect(studies.filter((p) => studyOpen(save, p, lists)).map((p) => p.id)).toEqual(['d-one+']);
+    save.complete('d-one+');
+    expect(storyState(save, lists).allHandsDue).toBe(false);
+    expect(storyState(save, lists).shipped).toBe(true);
   });
 });
 
@@ -181,6 +260,25 @@ describe('saves partway through', () => {
     expect(storyState(only, lists).duck).toBe(false);
   });
 
+  it('shows nothing of an expansion until the main story is closed', () => {
+    const { lists, c } = withExpansion();
+    // A new player, and one with a single case left: the logo, the Data Dictionary count and the case list are as released.
+    for (const save of [load([]), load(MAIN_IDS.slice(0, -1))]) {
+      expect(seasonPlates(save, lists)).toEqual([SEASONS.A, SEASONS.AI, SEASONS.B, SEASONS.X]);
+      expect(storyState(save, lists).dictionary).not.toContain('Series C');
+      expect(storyState(save, lists).expansion).toEqual([]);
+      expect(caseListed(save, c.id, lists)).toBe(false);
+      expect(caseOpen(save, c.id, lists)).toBe(false);
+      for (const id of MAIN_IDS) expect(caseListed(save, id, lists), id).toBe(true);
+    }
+    // Case 0 closed: the season is on the logo, counted, listed and open.
+    const done = load(MAIN_IDS);
+    expect(seasonPlates(done, lists)).toEqual([SEASONS.A, SEASONS.AI, SEASONS.B, SEASONS.X, SEASONS.C]);
+    expect(storyState(done, lists).dictionary).toBe('25/25 · Series C 0/1');
+    expect(caseListed(done, c.id, lists)).toBe(true);
+    expect(caseOpen(done, c.id, lists)).toBe(true);
+  });
+
   it('opens cases in order from an empty save', () => {
     const save = load([]);
     expect(caseOpen(save, MAIN_IDS[0]!)).toBe(true);
@@ -208,5 +306,85 @@ describe("Case 0's retro", () => {
     }) as unknown as View;
     await new Game(view, case0, save).play(save.checkpoint!);
     expect(lines).toContain('24 cases closed. 3 of them without losing any Credibility.');
+  });
+});
+
+describe("an expansion's sign on the title screen", () => {
+  const DAY = 86_400_000;
+  const signed = () => {
+    const { lists, c } = withExpansion();
+    const last: Case = { ...c, id: 'expansion-last', number: 26, label: '2' };
+    return { lists: { ...lists, expansions: [{ name: 'Series C', cases: [c, last], sign: 'DAYS SINCE' }] } as CaseLists, c, last };
+  };
+
+  it('hangs only once the main story and every case of the expansion are closed', () => {
+    const { lists, c, last } = signed();
+    expect(titleSigns(everything(), Date.now(), lists)).toEqual([]);
+    expect(titleSigns(load([...MAIN_IDS, c.id]), Date.now(), lists)).toEqual([]);
+    expect(titleSigns(load([c.id, last.id]), Date.now(), lists)).toEqual([]);
+    expect(titleSigns(load([...MAIN_IDS, c.id, last.id]), Date.now(), lists)).toEqual([{ text: 'DAYS SINCE', days: 1 }]);
+  });
+
+  it('reads 1 on the day the last case is closed, and one more for each day after', () => {
+    const { lists, c, last } = signed();
+    const store = load([...MAIN_IDS, c.id]);
+    store.close(last.id);
+    const at = store.closedAt(last.id)!;
+    expect(at).toBeGreaterThan(0);
+    expect(titleSigns(store, at, lists)).toEqual([{ text: 'DAYS SINCE', days: 1 }]);
+    expect(titleSigns(store, at + DAY - 1, lists)[0]!.days).toBe(1);
+    expect(titleSigns(store, at + DAY, lists)[0]!.days).toBe(2);
+    expect(titleSigns(store, at + 40 * DAY + 5, lists)[0]!.days).toBe(41);
+    // The time is kept in the save, and closing the case again (a replay) does not move it.
+    const again = new Store();
+    again.close(last.id);
+    again.complete(last.id);
+    expect(again.closedAt(last.id)).toBe(at);
+  });
+
+  it('is not hung by an expansion that has none, and Series C has one', () => {
+    const { lists, c } = withExpansion();
+    expect(titleSigns(load([...MAIN_IDS, c.id]), Date.now(), lists)).toEqual([]);
+    expect(EXPANSIONS.filter((e) => e.sign).map((e) => e.season)).toEqual(['C']);
+  });
+});
+
+describe('the Org Chart', () => {
+  const firsts = (org: typeof ORG) => org.flatMap((t) => t.people.map((p) => p.looks[0]![0]));
+  const expansionCases = EXPANSIONS.flatMap((e) => e.cases);
+  /** Everyone whose every appearance is in an expansion: the people a season added. */
+  const newPeople = firsts(ORG).filter((key) => {
+    const looks = ORG.flatMap((t) => t.people).find((p) => p.looks[0]![0] === key)!.looks.map(([id]) => id);
+    const inAny = (cases: Case[]) => looks.some((id) => cases.some((c) => peopleIn(c).has(id)));
+    return inAny(expansionCases) && !inAny(MAIN_CASES);
+  });
+
+  it('lists nobody an expansion added, and no team of theirs, until its cases are on the case list', () => {
+    expect(newPeople).toEqual(expect.arrayContaining(['wren', 'mei', 'theo', 'astrid', 'rhoda']));
+    const before = orgShown(ORG, MAIN_CASES, CASES, new Set());
+    expect(firsts(before).filter((k) => newPeople.includes(k))).toEqual([]);
+    expect(firsts(before).length).toBe(firsts(ORG).length - newPeople.length);
+    expect(before.some((t) => t.team === 'Halo Effect Media')).toBe(false);
+    // Everyone who was there before is still there, in the same order, with every outfit they have.
+    expect(firsts(before)).toEqual(firsts(ORG).filter((k) => !newPeople.includes(k)));
+    for (const t of before) for (const p of t.people) expect(ORG.flatMap((x) => x.people)).toContain(p);
+  });
+
+  it('lists everyone once the expansion is on the case list, and anyone already met before that', () => {
+    expect(orgShown(ORG, CASES, CASES, new Set())).toEqual(ORG);
+    const early = orgShown(ORG, MAIN_CASES, CASES, new Set(['rhoda']));
+    expect(firsts(early)).toContain('rhoda');
+    expect(firsts(early)).not.toContain('wren');
+  });
+});
+
+describe('case-start tips', () => {
+  it("shows a later season's tips in that season's cases only", () => {
+    for (const c of MAIN_CASES) expect(tipsFor(c.season), `${c.id} can show a tip that is not the main story's`).toEqual(TIPS);
+    for (const e of EXPANSIONS) {
+      const season = e.cases[0]!.season;
+      expect(tipsFor(season)).toEqual([...TIPS, ...(SEASON_TIPS[season] ?? [])]);
+      expect(MAIN_CASES.some((c) => c.season === season), `${e.name} shares a season with the main story`).toBe(false);
+    }
   });
 });

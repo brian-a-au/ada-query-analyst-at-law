@@ -1,8 +1,8 @@
-import type { Case, Character, ChartView, Evidence, JoinTable, Pose, Presented, Slide, Spot, UpcomingCase } from '../engine/types';
-import { answerKey, joinRows, shoutKey, shoutsOf, walkSteps } from '../engine/walk';
+import type { Case, Character, ChartView, Evidence, JoinTable, Journey, Pose, Presented, Slide, Spot, Touch, UpcomingCase } from '../engine/types';
+import { answerKey, creditText, joinRows, shoutKey, shoutsOf, walkSteps, type ModelTab } from '../engine/walk';
 import type { Store, TextSpeed } from '../engine/save';
 import { portraitSVG } from './portraits';
-import { backgroundSVG, deskSVG, EMPTY, MIRRORED, ROOM_DESK, ROOM_MOOD, ROOM_SEATS, ROOM_WHOLE } from './scenes';
+import { backgroundSVG, deskSVG, EMPTY, MIRRORED, ROOM_BASE, ROOM_DESK, ROOM_MOOD, ROOM_SEATS, ROOM_WHOLE, roomDrawn } from './scenes';
 import { chartSVG, defaultView, tableHTML } from './chart';
 import { slideParts, slideSVG } from './slide';
 import { blip, cuesInText, play, playVoice, preloadVoices, setAmbience, setHeartbeat, setMusic, setMusicEnabled, setVolume, unlockAudio, type Cue, type Voice } from './audio';
@@ -74,6 +74,9 @@ const BUG_FORM = 'https://github.com/brian-a-au/ada-query-analyst-at-law/issues/
 /** The non-affiliation line: under the closing credits and at the bottom of Settings, for players who never reach the credits. */
 const NOT_AFFILIATED = 'An original game inspired by courtroom adventure games; not affiliated with any game publisher.';
 
+/** Rooms only ever visited after dark: the data platform floor at 11 p.m. (Series C Case 5) and the night before the board meeting (Case 8). */
+const NIGHT_ROOMS: Spot[] = ['wrendesk', 'scheduler', 'whiteboard', 'olddesk', 'mldesk', 'stagingapp', 'boardroom'];
+
 /** How each character's text sounds: a pitch and a wave, so you can tell who is talking with your eyes shut. */
 const VOICES: Record<string, Voice> = {
   ada: { pitch: 310, wave: 'triangle' },
@@ -86,6 +89,12 @@ const VOICES: Record<string, Voice> = {
   mika: { pitch: 330, wave: 'square' },
   remi: { pitch: 225, wave: 'triangle' },
   hunter: { pitch: 160, wave: 'triangle' },
+  hunter_consult: { pitch: 160, wave: 'triangle' },
+  wren: { pitch: 255, wave: 'triangle' },
+  mei: { pitch: 295, wave: 'square' },
+  theo: { pitch: 205, wave: 'sawtooth' },
+  astrid: { pitch: 240, wave: 'sine' },
+  rhoda: { pitch: 275, wave: 'triangle' },
   hunter14: { pitch: 185, wave: 'triangle' },
   topher: { pitch: 230, wave: 'sawtooth' },
   marge: { pitch: 270, wave: 'triangle' },
@@ -128,6 +137,8 @@ function edgeHint(box: HTMLElement, label?: string) {
     const more = box.scrollWidth - box.clientWidth;
     box.classList.toggle('more-right', more > 2 && box.scrollLeft < more - 2);
     box.classList.toggle('more-left', more > 2 && box.scrollLeft > 2);
+    const down = box.scrollHeight - box.clientHeight;
+    box.classList.toggle('more-down', down > 2 && box.scrollTop < down - 2);
     if (more > 2 || box.scrollHeight - box.clientHeight > 2) box.tabIndex = 0;
     else box.removeAttribute('tabindex');
   };
@@ -136,7 +147,43 @@ function edgeHint(box: HTMLElement, label?: string) {
   requestAnimationFrame(sync);
 }
 
+/**
+ * One re-cut control: a label and a row of options, one of them on. The chart controls in the Evidence Drive and
+ * a journey's model switcher are both made of these, so they look and behave the same.
+ */
+function recutControl(c: { id: string; label: string; options: { id: string; label: string }[] }, current: string | undefined, onPick: (opt: string) => void): HTMLElement {
+  const row = document.createElement('div');
+  row.className = 'ctl';
+  row.innerHTML = `<span class="lab">${esc(c.label)}</span><span class="seg" role="radiogroup" aria-label="${esc(c.label)}"></span>`;
+  const seg = row.querySelector('.seg')!;
+  for (const o of c.options) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = o.label;
+    b.setAttribute('role', 'radio');
+    b.setAttribute('aria-checked', String(current === o.id));
+    if (current === o.id) b.className = 'on';
+    b.dataset.ctl = c.id;
+    b.dataset.opt = o.id;
+    b.addEventListener('click', () => onPick(o.id));
+    seg.appendChild(b);
+  }
+  return row;
+}
+
 /** A character's sprite for a pose: their own art, or the art they fall back to (a costume not generated yet). */
+/**
+ * The title's Data Dictionary button. With an expansion counted ("25/25 · Series C 3/8") the button is named by
+ * its own text, with "Series" for a screen reader only: the visible count is shorter ("25/25 · C 3/8", and a phone
+ * shows the expansion's alone), and a written label that differs from what is on screen fails WCAG 2.5.3.
+ */
+function dictButton(count: string): string {
+  const at = count.indexOf(' · ');
+  if (at < 0) return `<button type="button" data-go="dictionary" aria-label="Data Dictionary ${esc(count)}"><span class="long">Data </span>Dictionary <small>${esc(count)}</small></button>`;
+  const more = count.slice(at + 3).split(' · ').map((part) => (part.startsWith('Series ') ? `<span class="sr-only">Series </span>${esc(part.slice(7))}` : esc(part))).join(' · ');
+  return `<button type="button" data-go="dictionary">Dictionary <small>${esc(count.slice(0, at))}</small><small class="more"><span class="sep"> · </span>${more}</small></button>`;
+}
+
 const artFor = (c: Character, pose: Pose) => spriteArt(c.art ?? c.id, pose) ?? (c.fallbackArt ? spriteArt(c.fallbackArt, pose) : undefined);
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -403,14 +450,16 @@ export class View {
   }
 
   /** The background and desk a seat gets from the current room set, if it has any. */
-  private roomArt(base: Spot): [string | null, string | null] {
-    if (!this.room) return [null, null];
-    const whole = ROOM_WHOLE[this.room];
+  private roomArt(base: Spot, set: string | null = this.room): [string | null, string | null] {
+    if (!set) return [null, null];
+    const whole = ROOM_WHOLE[set];
+    // A redressed room (`ROOM_BASE`) shows the other set's picture or desk wherever it has none of its own.
+    const [underBg, underDesk] = ROOM_BASE[set] ? this.roomArt(base, ROOM_BASE[set]!) : [null, null];
     // A set can have its own wide shot, `<set>_overview`; otherwise its one picture of the whole room.
-    if (base === 'overview') return [backgroundArt(`${this.room}_overview`) ?? (whole ? backgroundArt(whole) : null), null];
+    if (base === 'overview') return [backgroundArt(`${set}_overview`) ?? (whole ? backgroundArt(whole) : null) ?? underBg, null];
     if (!ROOM_SEATS.includes(base)) return [null, null];
     // One desk serves every seat in the room: `<set>_desk`, or the desk that goes with the whole-room picture.
-    return [backgroundArt(`${this.room}_${base}`) ?? (whole ? backgroundArt(whole) : null), deskArt(`${this.room}_${base}`) ?? deskArt(`${ROOM_DESK[this.room] ?? this.room}_desk`) ?? (whole ? deskArt(whole) : null)];
+    return [backgroundArt(`${set}_${base}`) ?? (whole ? backgroundArt(whole) : null) ?? underBg, deskArt(`${set}_${base}`) ?? deskArt(`${ROOM_DESK[set] ?? set}_desk`) ?? (whole ? deskArt(whole) : null) ?? underDesk];
   }
 
   /** The room's tone: by the room set, or by the place for the rooms you only visit while looking around. */
@@ -419,11 +468,13 @@ export class View {
     if (spot === 'dock' || spot === 'farmcall') return 'wind';
     if (spot === 'lodge' || spot === 'lodgekitchen' || spot === 'manorkitchen') return 'fire';
     if (spot === 'library' || spot === 'finance') return 'clock';
+    if (NIGHT_ROOMS.includes(spot)) return 'hum';
     if (spot === 'manor') return 'fire';
-    const room = this.room ?? '';
+    const room = ROOM_BASE[this.room ?? ''] ?? this.room ?? '';
     if (room === 'dataroom') return 'clock';
     if (room === 'lodge' || room === 'manor') return 'fire';
     if (room === 'party') return 'party';
+    if (room === 'warroom') return 'murmur';
     return 'hum';
   }
 
@@ -437,7 +488,7 @@ export class View {
   /** The light on a background: a room set's own (Halloween, snow, candles), else the case's, never on screens or calls. */
   private moodFor(spot: Spot): string | null {
     if (spot === 'slack' || spot === 'zoom' || spot === 'farmcall' || spot === 'analyst') return null;
-    if (spot === 'finance') return 'night';
+    if (spot === 'finance' || NIGHT_ROOMS.includes(spot)) return 'night';
     if (spot === 'dock') return 'snow';
     return (this.room && ROOM_MOOD[this.room]) || this.caseMood;
   }
@@ -458,12 +509,14 @@ export class View {
     if (prev === 'slack') el('#slack .msgs').innerHTML = '';
     const base: Spot = spot === 'cocounsel' ? 'defense' : spot;
     const [setBg, setDesk] = this.roomArt(base);
-    const bgUrl = setBg ?? backgroundArt(spot) ?? backgroundArt(base);
-    this.bg.innerHTML = bgUrl ? `<img class="bg-art" src="${bgUrl}" alt="">` : backgroundSVG(spot);
+    // A set that is drawn until it has pictures (the War Room) shows its drawing, never the conference room's art.
+    const drawn = roomDrawn(this.room, spot);
+    const bgUrl = setBg ?? (drawn ? null : backgroundArt(spot) ?? backgroundArt(base));
+    this.bg.innerHTML = bgUrl ? `<img class="bg-art" src="${bgUrl}" alt="">` : backgroundSVG(spot, this.room);
     const mood = this.moodFor(spot);
     if (mood) this.bg.insertAdjacentHTML('beforeend', `<div class="mood ${mood}" aria-hidden="true">${mood === 'snow' ? '<i></i><i></i>' : ''}</div>`);
-    const deskUrl = setDesk ?? deskArt(spot) ?? deskArt(base);
-    this.desk.innerHTML = deskUrl ? `<img class="desk-art" src="${deskUrl}" alt="">` : deskSVG(spot);
+    const deskUrl = setDesk ?? (drawn ? null : deskArt(spot) ?? deskArt(base));
+    this.desk.innerHTML = deskUrl ? `<img class="desk-art" src="${deskUrl}" alt="">` : deskSVG(spot, this.room);
     this.desk.classList.toggle('art', !!deskUrl);
     if (EMPTY.includes(spot)) {
       this.portrait.innerHTML = '';
@@ -540,7 +593,7 @@ export class View {
     // Tables and lists that scroll: reachable with the keyboard, named after their section.
     ov.querySelectorAll<HTMLElement>('.scroll, .record').forEach((b) => edgeHint(b, b.closest('[aria-label]')?.getAttribute('aria-label') ?? 'Scrolling table'));
     // Keyboard and screen-reader users land on the first thing they can pick.
-    ov.querySelector<HTMLElement>('.num, .part, .col, .ans, .cnt, .ccard')?.focus({ preventScroll: true });
+    ov.querySelector<HTMLElement>('.num, .part, .col, .ans, .cnt, .ccard, .tcard')?.focus({ preventScroll: true });
     return new Promise<T>((resolve, reject) => {
       const close = () => {
         ov.remove();
@@ -798,6 +851,145 @@ export class View {
           refresh();
         } else if (t.closest('.hintb')) done({ kind: 'hint' });
         else if (t.closest('.go') && picks.every(Boolean)) done({ kind: 'accuse', picks: picks as string[] });
+      });
+    });
+  }
+
+  /** The model a journey's switcher was left on, so it stays put when the screen comes back after a hint or a wrong tap. */
+  private journeyModel = 'last';
+
+  /**
+   * A journey's row and its model switcher, as HTML, and the wiring for the switcher. `tap` makes the cards
+   * buttons. `struck` is the card caught (drawn struck out, with `caught` stamped on it); with `caught` and no
+   * struck card the stamp goes on the row.
+   */
+  private journeyRow(s: { teller: Character | null; title: string; touches: Touch[]; models: ModelTab[]; style?: Journey['style']; tap: boolean; tried?: string[]; struck?: number | null; caught?: string }) {
+    const model = () => s.models.find((m) => m.id === this.journeyModel) ?? s.models.find((m) => m.id === 'last') ?? s.models[0]!;
+    const n = s.touches.length;
+    // What a card is worth under the model that is on. Said in words: never by the chip's colour alone.
+    const worth = (t: Touch, i: number, m: ModelTab) => {
+      if (i === s.struck) return { text: 'Struck out', got: false };
+      if (t.kind === 'sale') return { text: 'The sale', got: false };
+      if (t.kind === 'step') return { text: 'No model sees this', got: false };
+      const share = m.credit[i] ?? 0;
+      return share > 0 ? { text: `Credit: ${creditText(share)}`, got: true } : { text: 'No credit', got: false };
+    };
+    const card = (t: Touch, i: number) => {
+      const tried = !!s.tried?.includes(String(i));
+      const w = worth(t, i, model());
+      const inner = `<span class="ch"><span class="no"><span class="sr-only">Card </span>${i + 1}<span class="sr-only"> of ${n}: </span></span><span aria-hidden="true">${esc(t.icon)} </span>${esc(t.channel)}${tried ? ' <span class="trd">tried</span>' : ''}</span>
+        <span class="meta"><span class="what">${esc(t.what)}</span><span class="sr-only">, </span><span class="when">${esc(t.when)}</span></span>
+        <span class="fields">${t.fields.map(([k, v]) => `<span class="f"><i>${esc(k)}</i> ${esc(v)}</span>`).join('')}</span>
+        <span class="credit${w.got ? ' got' : ''}">${esc(w.text)}</span>${i === s.struck && s.caught ? `<span class="stamp">${esc(s.caught)}</span>` : ''}`;
+      const cls = `tcard kind-${t.kind ?? 'touch'}${tried ? ' tried' : ''}${i === s.struck ? ' struck' : ''}`;
+      return `<li>${s.tap ? `<button type="button" class="${cls}" data-i="${i}" aria-pressed="false">${inner}</button>` : `<div class="${cls}" data-i="${i}">${inner}</div>`}</li>`;
+    };
+    const face = s.teller ? artFor(s.teller, 'normal')?.still : undefined;
+    const dress = `${s.style?.color || s.teller ? `--teller:${esc(s.style?.color ?? s.teller!.color)};` : ''}${s.style?.paper ? `--jpaper:${esc(s.style.paper)};` : ''}`;
+    const html = `<div class="jny${s.teller ? ' told' : ''}" style="${dress}">
+        <h3 class="jhead">${face ? `<span class="face" aria-hidden="true" style="background-image:url('${face}');filter:${s.teller!.filter ?? 'none'}"></span>` : ''}<span class="jt">${s.teller ? `<small>${esc(s.teller.name.split(' ')[0]!)}’s version</small>` : ''}<span aria-hidden="true">🧭 </span>${esc(s.title)}</span>${s.style?.stamp ? `<span class="jstamp">${esc(s.style.stamp)}</span>` : ''}${s.struck == null && s.caught ? `<span class="stamp">${esc(s.caught)}</span>` : ''}</h3>
+        <ol class="track scroll" aria-label="${esc(s.title)}: ${n} cards, in order">${s.touches.map(card).join('')}</ol>
+        <div class="recut models"><div class="note" role="status" aria-live="polite"></div></div>
+      </div>`;
+    const wire = (ov: HTMLElement) => {
+      const box = ov.querySelector('.recut.models') as HTMLElement;
+      const note = box.querySelector('.note') as HTMLElement;
+      const show = () => {
+        const m = model();
+        box.querySelectorAll<HTMLElement>('.seg button').forEach((b) => {
+          const on = b.dataset.opt === m.id;
+          b.classList.toggle('on', on);
+          b.setAttribute('aria-checked', String(on));
+        });
+        ov.querySelectorAll<HTMLElement>('.tcard').forEach((c) => {
+          const i = Number(c.dataset.i);
+          const w = worth(s.touches[i]!, i, m);
+          const chip = c.querySelector('.credit') as HTMLElement;
+          chip.textContent = w.text;
+          chip.classList.toggle('got', w.got);
+        });
+        note.textContent = m.note;
+      };
+      box.prepend(
+        recutControl({ id: 'model', label: 'Credit model', options: s.models }, model().id, (opt) => {
+          this.journeyModel = opt;
+          play('tick');
+          show();
+        }),
+      );
+      show();
+    };
+    return { html, wire };
+  }
+
+  /** A customer's journey: a row of touchpoint cards, a model switcher under it, and one card to tap. */
+  journey(s: { asker: Character; teller: Character | null; prompt: string; title: string; touches: Touch[]; models: ModelTab[]; expect: string; style?: Journey['style']; spot: Spot; tried?: string[] }): Promise<{ kind: 'hint' } | { kind: 'card'; index: number }> {
+    const row = this.journeyRow({ ...s, tap: true });
+    const tried = (i: number) => !!s.tried?.includes(String(i));
+    const body = `${row.html}
+      <div class="foot"><span class="status" role="status" aria-live="polite"></span><button type="button" class="hintb">💡 Hint</button><button type="button" class="go" disabled>Strike this card ▶</button></div>`;
+    return this.puzzle(s.asker, s.spot, `Journey · tap ${s.expect}`, s.prompt, body, (ov, done) => {
+      ov.classList.add('journey');
+      row.wire(ov);
+      let picked = -1;
+      const status = ov.querySelector('.foot .status') as HTMLElement;
+      const go = ov.querySelector('.go') as HTMLButtonElement;
+      status.textContent = 'Tap a card. Switching the model is free.';
+      ov.addEventListener('click', (e) => {
+        const t = e.target as HTMLElement;
+        const card = t.closest<HTMLElement>('.tcard');
+        if (card) {
+          ov.querySelectorAll('.tcard').forEach((c) => {
+            c.classList.remove('on');
+            c.setAttribute('aria-pressed', 'false');
+          });
+          card.classList.add('on');
+          card.setAttribute('aria-pressed', 'true');
+          picked = Number(card.dataset.i);
+          const p = s.touches[picked]!;
+          play('tick');
+          go.disabled = false;
+          go.textContent = tried(picked) ? 'Already tried ▶' : 'Strike this card ▶';
+          go.classList.toggle('tried', tried(picked));
+          status.textContent = tried(picked) ? `Card ${picked + 1} again: it costs nothing, and it is still wrong.` : `Picked card ${picked + 1}: ${p.channel}, ${p.what}.`;
+        } else if (t.closest('.hintb')) done({ kind: 'hint' });
+        else if (t.closest('.go') && picked >= 0) done({ kind: 'card', index: picked });
+      });
+    });
+  }
+
+  /** After a catch: the journey put right (the card struck out, or the row as it should have been recorded), with the switcher still working. */
+  journeyReveal(s: { teller: Character | null; title: string; touches: Touch[]; struck: number | null; models: ModelTab[]; caught: string; note: string | null; style?: Journey['style'] }): Promise<void> {
+    this.checkQuit();
+    document.getElementById('puzzle')?.remove();
+    const row = this.journeyRow({ ...s, tap: false });
+    const ov = document.createElement('div');
+    ov.id = 'puzzle';
+    ov.className = 'reveal journey';
+    ov.setAttribute('role', 'group');
+    ov.setAttribute('aria-label', `Caught: ${s.caught}`);
+    play('stamp');
+    ov.innerHTML = `<div class="q"><span class="kicker">${s.struck == null ? 'The journey, as it should have been recorded' : 'Caught · the journey without that card'}</span><p>${esc(s.note ?? '')}</p></div>
+      ${row.html}
+      <div class="foot"><span class="status" role="status" aria-live="polite">Caught: ${esc(s.caught)}. See who gets the credit now.</span><button type="button" class="go">Continue ▶</button></div>`;
+    el('#stage').appendChild(ov);
+    this.box.hidden = true;
+    row.wire(ov);
+    ov.querySelectorAll<HTMLElement>('.scroll').forEach((b) => edgeHint(b));
+    ov.querySelector<HTMLElement>('.go')?.focus({ preventScroll: true });
+    return new Promise<void>((resolve, reject) => {
+      const close = () => {
+        ov.remove();
+        this.box.hidden = false;
+        this.rejectCurrent = null;
+      };
+      this.rejectCurrent = (e) => {
+        close();
+        reject(e);
+      };
+      ov.querySelector('.go')!.addEventListener('click', () => {
+        close();
+        resolve();
       });
     });
   }
@@ -1084,7 +1276,9 @@ export class View {
     const place = () => {
       const st = el('#stage').getBoundingClientRect();
       const img = this.bg.querySelector<HTMLImageElement>('img.bg-art');
-      const whole = !!img && st.width / st.height < 1.1;
+      // A room with no picture yet is a drawing: it is shown whole the same way.
+      const drawn = img ? null : this.bg.querySelector<SVGSVGElement>('svg');
+      const whole = st.width / st.height < 1.1;
       this.scene.classList.toggle('whole', whole);
       const [bw, bh, anchor] = img?.naturalWidth ? [img.naturalWidth, img.naturalHeight, 0.5] : img ? [1536, 864, 0.5] : [1000, 600, 1];
       const k = whole ? st.width / bw : Math.max(st.width / bw, st.height / bh);
@@ -1093,6 +1287,10 @@ export class View {
       const room = st.height - ov.querySelector<HTMLElement>('.panel')!.offsetHeight - 16 - WHOLE_TOP;
       const oy = whole ? WHOLE_TOP + Math.max(0, (room - bh * k) / 2) : (st.height - bh * k) * anchor;
       if (img) img.style.objectPosition = whole ? `50% ${oy}px` : '';
+      if (drawn) {
+        drawn.setAttribute('preserveAspectRatio', whole ? 'xMidYMin meet' : 'xMidYMax slice');
+        drawn.style.top = whole ? `${oy}px` : '';
+      }
       const floor = st.height - ov.querySelector<HTMLElement>('.panel')!.offsetHeight - 34;
       const placed: { x: number; y: number; w: number; pin: HTMLElement }[] = [];
       ov.querySelectorAll<HTMLElement>('.pin').forEach((pin, i) => {
@@ -1119,6 +1317,11 @@ export class View {
         this.scene.classList.remove('whole');
         const img = this.bg.querySelector<HTMLImageElement>('img.bg-art');
         if (img) img.style.objectPosition = '';
+        const drawn = this.bg.querySelector<SVGSVGElement>(':scope > svg');
+        if (drawn) {
+          drawn.setAttribute('preserveAspectRatio', 'xMidYMax slice');
+          drawn.style.top = '';
+        }
         ov.remove();
         this.box.hidden = false;
         this.rejectCurrent = null;
@@ -1956,28 +2159,14 @@ export class View {
     const wrap = document.createElement('div');
     wrap.className = 'recut';
     for (const c of spec.controls) {
-      const row = document.createElement('div');
-      row.className = 'ctl';
-      row.innerHTML = `<span class="lab">${esc(c.label)}</span><span class="seg" role="radiogroup"></span>`;
-      const seg = row.querySelector('.seg')!;
-      for (const o of c.options) {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.textContent = o.label;
-        b.setAttribute('role', 'radio');
-        b.setAttribute('aria-checked', String(view[c.id] === o.id));
-        if (view[c.id] === o.id) b.className = 'on';
-        b.dataset.ctl = c.id;
-        b.dataset.opt = o.id;
-        b.addEventListener('click', () => {
-          this.views.set(ev.id, { ...view, [c.id]: o.id });
+      wrap.appendChild(
+        recutControl(c, view[c.id], (opt) => {
+          this.views.set(ev.id, { ...view, [c.id]: opt });
           this.select(ev.id);
           // The panel is rebuilt, so put focus back on the same option. Left on the page, the next Enter would present.
-          this.detail.querySelector<HTMLElement>(`button[data-ctl="${CSS.escape(c.id)}"][data-opt="${CSS.escape(o.id)}"]`)?.focus();
-        });
-        seg.appendChild(b);
-      }
-      wrap.appendChild(row);
+          this.detail.querySelector<HTMLElement>(`button[data-ctl="${CSS.escape(c.id)}"][data-opt="${CSS.escape(opt)}"]`)?.focus();
+        }),
+      );
     }
     const fig = document.createElement('div');
     fig.className = 'fig';
@@ -2218,7 +2407,7 @@ export class View {
   /** Title screen. Resolves with 'continue', 'select' or 'settings'. */
   /** `seasons` lists the seasons on the logo (the ones that have a case); `season` is the one the player is in. */
   title(
-    stage: { key: string; cast: { who: Character; pose: Pose }[]; backdrop: Spot },
+    stage: { key: string; cast: { who: Character; pose: Pose }[]; backdrop: Spot | string },
     canContinue: boolean,
     season: string,
     dictCount: string,
@@ -2230,6 +2419,8 @@ export class View {
     memory = false,
     endorsed = '',
     galleryCount = '',
+    /** Signs that hang over the line-up once an expansion is closed, each counting the days since (`titleSigns`). */
+    signs: { text: string; days: number }[] = [],
   ): Promise<string> {
     this.inGame = false;
     this.resetUI();
@@ -2243,7 +2434,12 @@ export class View {
       const i = stage.cast.indexOf(m);
       return `<div class="m ${slot}" data-i="${i}" role="button" tabindex="-1" aria-label="${esc(m.who.name)}">${a ? `<img src="${a.still}" alt="">` : portraitSVG(m.who.look, m.pose)}</div>`;
     };
-    const hero = key ? `<div class="hero key"><img src="${key}" alt=""></div>` : `<div class="hero group n${people.length}">${[...stage.cast].reverse().map(figure).join('')}</div>`;
+    const wall = signs.map((s) => `<div class="daysign" role="img" aria-label="A sign on the wall. ${esc(s.text)}: ${s.days}"><span>${esc(s.text)}</span><b>${s.days}</b></div>`).join('');
+    // On a phone the line-up is below the menu and mostly off screen, so the sign goes in the menu's last cell
+    // when that cell is free: an odd number of small buttons. With a game to continue there is none, and no sign.
+    const small = (canContinue ? 1 : 0) + (plus ? 1 : 0) + (orgCount ? 1 : 0) + (memory ? 1 : 0) + (endorsed ? 1 : 0) + (galleryCount ? 1 : 0) + 2;
+    const cell = small % 2 ? wall : '';
+    const hero = key ? `<div class="hero key"><img src="${key}" alt="">${wall}</div>` : `<div class="hero group n${people.length}">${[...stage.cast].reverse().map(figure).join('')}${wall}</div>`;
     const room = backgroundArt(stage.backdrop);
     // The first visit gets the motto. After that, a different line each time.
     // Once the hidden ending is seen, the motto changes for good and the duck moves in.
@@ -2335,12 +2531,13 @@ export class View {
             <button type="button" data-go="select" class="${canContinue ? '' : 'primary'}"${canContinue ? '' : ' data-autofocus'}>${canContinue ? 'Case select' : 'Start'}</button>
             ${plus ? `<button type="button" data-go="plus" class="plus">New Game+ <small>${plus.test ? 'test · ' : ''}${plus.done}/${plus.total}</small></button>` : ''}
             <button type="button" data-go="plustest" hidden tabindex="-1" aria-hidden="true"></button>
-            <button type="button" data-go="dictionary" aria-label="Data Dictionary ${esc(dictCount)}"><span class="long">Data </span>Dictionary <small>${esc(dictCount)}</small></button>
+            ${dictButton(dictCount)}
             ${orgCount ? `<button type="button" data-go="org">Org Chart <small>${esc(orgCount)}</small></button>` : ''}
             ${memory ? '<button type="button" data-go="memory">Hunch’s Memory <small>✨</small></button>' : ''}
             ${endorsed ? `<button type="button" data-go="endorse">Endorsements <small>${esc(endorsed)}</small></button>` : ''}
             ${galleryCount ? `<button type="button" data-go="gallery">Gallery <small>${esc(galleryCount)}</small></button>` : ''}
             <button type="button" data-go="settings">Settings</button>
+            ${cell}
           </div>
         </div>
         ${hero}
@@ -2390,7 +2587,7 @@ export class View {
    *   B:  the Data Room NDA, with one clause that should not be there.
    *   X:  a "How was Series B?" survey where only 9 and 10 can be picked.
    */
-  async seasonGag(season: 'AI' | 'B' | 'X', people: Record<string, Character>) {
+  async seasonGag(season: 'AI' | 'B' | 'X' | 'C', people: Record<string, Character>) {
     const faceOf = (c: Character | undefined, pose: Pose) => {
       if (!c) return '';
       const a = artFor(c, pose) ?? artFor(c, 'normal');
@@ -2514,6 +2711,41 @@ export class View {
         }
         play('select');
         note = `Clause ${i + 1} is fine. Bea initials it.`;
+      }
+    }
+    if (season === 'C') {
+      // The Attribution Blame Form. Every answer to "What broke?" is attribution, and one is filled in already.
+      const opts: [string, string][] = [['a', 'Attribution'], ['b', 'The attribution model'], ['c', 'Other (attribution)']];
+      let picked = 'a';
+      for (;;) {
+        const go = await this.screenWith(`
+          <div class="captcha-screen gag-screen">
+            <div class="kicker">To enter the Growth War Room</div>
+            <div class="captcha blame" role="group" aria-label="A form">
+              <div class="cap-head"><small>Growth Operations · Form GR-1</small><h1 tabindex="-1" data-autofocus>Attribution Blame Form</h1></div>
+              <div class="cap-bot">${faceOf(people.ingrid, 'smug')}<p><b>Ingrid Halvorsen</b> files one of these whenever a number goes down. The form saves time.</p></div>
+              <div class="cap-body">
+                <p><b>1. Which number went down?</b></p>
+                <p class="filled">Paid social signups</p>
+                <p><b>2. What broke?</b> <span class="req">Required</span></p>
+                <div class="opts">${opts.map(([k, t]) => `<button type="button" data-go="${k}" class="opt${picked === k ? ' picked' : ''}" aria-pressed="${picked === k}"><b aria-hidden="true">${picked === k ? '●' : '○'}</b> ${esc(t)}${k === 'a' ? ' <i>(Filled in for you.)</i>' : ''}</button>`).join('')}</div>
+                <p><b>3. Evidence attached</b> <span class="opt-note">Optional</span></p>
+                <p class="filled none">None</p>
+              </div>
+              <div class="cap-foot"><span>Forms filed this quarter: 31. Found to be attribution: 0.</span><button type="button" data-go="ok" class="verify">Submit</button></div>
+            </div>
+            <button type="button" data-go="alt" class="object">OBJECTION! The answer was filled in for me</button>
+          </div>`);
+        if (go === 'alt') {
+          await this.message('SUSTAINED', 'Answer struck.', 'Question 2 is blank now, and question 3 is required. Nothing gets blamed until somebody has opened the data.\n\nThe model is presumed innocent. A consultant starts today to fix it anyway. The War Room is open.', 'Enter the War Room');
+          return;
+        }
+        if (go === 'ok') {
+          await hold('You blamed attribution.', 'The form had its answer before anyone looked at a number, and every other choice was attribution too. Evidence attached: none.\n\nObject to the answer that was filled in for you.', 'Back to the form');
+          continue;
+        }
+        picked = go;
+        play('select');
       }
     }
     // X: the survey.
@@ -3073,6 +3305,7 @@ export class View {
     // The rooms this case moves to, seat by seat.
     const sets = new Set<string>(c.set ? [c.set] : []);
     for (const s of c.steps) if (s.t === 'scene' && s.set) sets.add(s.set);
+    for (const set of [...sets]) if (ROOM_BASE[set]) sets.add(ROOM_BASE[set]!);
     for (const set of sets) {
       const wide = backgroundArt(`${set}_overview`);
       if (wide) urls.add(wide);

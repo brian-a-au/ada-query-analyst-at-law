@@ -24,6 +24,8 @@ export interface Endorsement {
   note: string;
   hint: string;
   earned: (r: Progress) => boolean;
+  /** From an expansion: listed (and counted) only once the main story is closed, like the expansion's cases. */
+  expansion?: boolean;
 }
 
 const SERIES_B = ['pipeline-almost', 'revenue-not-started', 'setup-fee-arr', 'customer-family-tree', 'cac-shortcut', 'margin-glow-up', 'runway-longer', 'series-b-final-final'];
@@ -47,4 +49,14 @@ export const ENDORSEMENTS: Endorsement[] = [
   { skill: 'Thoroughness', by: 'duck', note: 'The duck endorsed you. It did not say anything. It never does.', hint: 'Find every extra in five cases.', earned: (r) => r.allExtras >= 5 },
   { skill: 'Statistical significance', by: 'remi', note: 'Remi endorsed you, with a confidence interval. It is narrow.', hint: 'Close ten cases without losing any Credibility.', earned: (r) => r.perfects >= 10 },
   { skill: 'Storytelling', by: 'mika', note: 'Mika endorsed you for Storytelling. Remi asked for a label.', hint: 'Close a case study in New Game+.', earned: (r) => r.plusClosed > 0 },
+  { skill: 'Query strings', by: 'hunter_consult', note: 'Hunter endorsed you for Query Strings. Everything after the question mark counts. He wrote it on a napkin.', hint: 'Close Series C Case 1.', earned: (r) => r.closed('direct-traffic'), expansion: true },
+  { skill: 'Reading the footer', by: 'elliot', note: 'Elliot endorsed you for Reading the Footer. You read 9-point type out loud, in court, to a VP.', hint: 'Close Series C Case 2.', earned: (r) => r.closed('monday-dip'), expansion: true },
+  { skill: 'User interviews', by: 'mateo', note: 'Mateo endorsed you for User Interviews. Accused twice, acquitted twice. He is asking how we might stop there.', hint: 'Close Series C Case 3.', earned: (r) => r.closed('how-heard'), expansion: true },
+  { skill: 'Customer knowledge', by: 'sade', note: "Sade endorsed you for Customer Knowledge. You knew it was the scanner. She knew the dog's name.", hint: 'Close Series C Case 4.', earned: (r) => r.closed('email-closed'), expansion: true },
+  { skill: 'On-call', by: 'wren', note: 'Wren endorsed you for On-Call. You stayed up past eleven for a fern and a duck.', hint: 'Close Series C Case 5.', earned: (r) => r.closed('backfill-twice'), expansion: true },
+  { skill: 'Data modeling', by: 'astrid', note: 'Astrid endorsed you for Data Modeling. You looked under the plant pot. She colored in the box.', hint: 'Leave no stone, or plant pot, unturned in Series C Case 5.', earned: (r) => r.found('backfill-twice', 'search'), expansion: true },
+  { skill: 'Media buying', by: 'rhoda', note: 'Rhoda endorsed you for Media Buying. You ate zero pastries and found the footnote.', hint: 'Close Series C Case 6.', earned: (r) => r.closed('agency-180'), expansion: true },
+  { skill: 'Experiment design', by: 'remi', note: 'Remi endorsed you for Experiment Design. Pre-registered, read once, at the end. He is 95% sure you would do it again.', hint: 'Close Series C Case 7.', earned: (r) => r.closed('holdout-early'), expansion: true },
+  { skill: 'Attribution', by: 'hunter_consult', note: 'Hunter endorsed you for Attribution. You did 1 to 4 before 5. He gave you the last gold star and kept the sheet.', hint: 'Close Series C.', earned: (r) => r.closed('hunch-attribution'), expansion: true },
+  { skill: 'Stakeholder alignment', by: 'mei', note: 'Mei endorsed you for Stakeholder Alignment. Five versions of one sale, and you raised the room from a 1 to a 3.', hint: 'Close Series C Case 8 without losing any Credibility.', earned: (r) => r.perfect('hunch-attribution'), expansion: true },
 ];

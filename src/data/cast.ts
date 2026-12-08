@@ -231,6 +231,138 @@ export const cast = {
     id: 'caller', name: 'Caller: 555-0142', title: 'A voice on a speakerphone', color: '#212529', spot: 'witness',
     look: { kind: 'robot', skin: '#343a40', hair: '#000000', eyes: '#000000', outfit: '#495057', accent: '#51cf66', hairStyle: 'bob', outfitStyle: 'blazer' },
   },
+  // Series C, 2028. Hunter is back in person as a consultant, clean-shaven for the first time since 2014.
+  // No fallback: his other sprites would bring the beard back, so until this look has art he is drawn from `look`.
+  hunter_consult: {
+    id: 'hunter_consult', name: 'Data Hunter', title: 'Attribution consultant (in person)', color: '#94d82d', spot: 'witness',
+    look: { skin: '#e8b48a', hair: '#8d5524', eyes: '#2f9e44', outfit: '#26306a', accent: '#f8f9fa', hairStyle: 'slick', outfitStyle: 'blazer' },
+  },
+  // New in Series C. Drawn from `look` until each has art. `poses` are the ones each will have art for (POSE_SETS in tools/art/config.mjs).
+  wren: {
+    id: 'wren', name: 'Wren Backfill', title: 'Data Engineer', color: '#ff922b', spot: 'witness', poses: ['happy', 'think', 'sweat', 'shock', 'smug'],
+    look: { skin: '#c68e63', hair: '#1f1b24', eyes: '#4a3728', outfit: '#2f4858', accent: '#ffa94d', hairStyle: 'bun', outfitStyle: 'hoodie', prop: 'headphones' },
+  },
+  mei: {
+    id: 'mei', name: 'Mei Zhou', title: 'Quant UX Researcher', color: '#9c36b5', spot: 'witness', poses: ['happy', 'think', 'sweat', 'shock', 'smug'],
+    look: { skin: '#f1c9a5', hair: '#2a1a12', eyes: '#3b2f2f', outfit: '#9c36b5', accent: '#fff3bf', hairStyle: 'bob', outfitStyle: 'cardigan', prop: 'badge' },
+  },
+  theo: {
+    id: 'theo', name: 'Theo Gradient', title: 'Machine Learning Engineer', color: '#12b886', spot: 'witness', poses: ['happy', 'think', 'sweat', 'shock'],
+    look: { skin: '#8d5a3b', hair: '#141414', eyes: '#3b2314', outfit: '#12b886', accent: '#fcc419', hairStyle: 'messy', outfitStyle: 'hoodie', glasses: true, prop: 'stressball' },
+  },
+  astrid: {
+    id: 'astrid', name: 'Astrid Schema', title: 'Data Architect', color: '#4dabf7', spot: 'witness', poses: ['happy', 'think', 'shock'],
+    look: { skin: '#f2d3bd', hair: '#d8d2c4', eyes: '#3b6ea5', outfit: '#343a40', accent: '#4dabf7', hairStyle: 'slick', outfitStyle: 'turtleneck', glasses: true, prop: 'badge' },
+  },
+  rhoda: {
+    id: 'rhoda', name: 'Rhoda Ross', title: 'Account Director, Halo Effect Media', color: '#1c7ed6', spot: 'witness', poses: ['happy', 'think', 'sweat', 'shock', 'smug'],
+    look: { skin: '#b97a56', hair: '#3a2218', eyes: '#3b2314', outfit: '#1c7ed6', accent: '#ffd43b', hairStyle: 'bob', outfitStyle: 'blazer' },
+  },
+  // Case costumes of Series C. Each falls back to the wearer's usual art and keeps to the poses listed.
+  // Series C Case 5: on call at 11 p.m., in a headlamp, with the pager on her hoodie pocket.
+  wren_night: {
+    id: 'wren_night', name: 'Wren Backfill', title: 'Data Engineer (on call)', color: '#ff922b', spot: 'witness', art: 'wren_night', fallbackArt: 'wren', poses: ['think', 'shock', 'sweat', 'happy'],
+    look: { skin: '#c68e63', hair: '#1f1b24', eyes: '#4a3728', outfit: '#1f2f3a', accent: '#ffd43b', hairStyle: 'bun', outfitStyle: 'hoodie', prop: 'headphones' },
+  },
+  // Series C Case 3: studio headphones and a podcast microphone on a boom arm.
+  brad_pod: {
+    id: 'brad_pod', name: 'Brad Upward', title: 'VP of Growth & AI (podcasting)', color: '#f94144', spot: 'prosecution', art: 'brad_pod', fallbackArt: 'brad', poses: ['happy', 'smug', 'sweat'],
+    look: { skin: '#f0c09a', hair: '#f2c14e', eyes: '#4a90e2', outfit: '#f1e9da', accent: '#e03131', hairStyle: 'quiff', outfitStyle: 'cardigan', prop: 'headphones' },
+  },
+  // Series C Case 4: party hat, carrying the sheet cake with 79% in icing.
+  mika_cake: {
+    id: 'mika_cake', name: 'Mika Rollout', title: 'Product Marketing Manager (with the cake)', color: '#e64980', spot: 'witness', art: 'mika_cake', fallbackArt: 'mika', poses: ['happy', 'shock', 'sweat'],
+    look: { skin: '#d9a679', hair: '#2b2130', eyes: '#3b2314', outfit: '#ff8787', accent: '#ffd43b', hairStyle: 'bob', outfitStyle: 'blazer' },
+  },
+  // Halloween 2028 (Series C Case 7), fifteen years after Potluckr's Halloween Week. Four poses each.
+  ingrid28: {
+    id: 'ingrid28', name: 'Ingrid Halvorsen', title: 'Head of Marketing (as a mad scientist)', color: '#e03131', spot: 'witness', art: 'ingrid28', fallbackArt: 'ingrid', poses: ['happy', 'shock', 'sweat'],
+    look: { skin: '#f3d5c0', hair: '#d0d4da', eyes: '#4c6ef5', outfit: '#f8f9fa', accent: '#e03131', hairStyle: 'messy', outfitStyle: 'blazer', glasses: true },
+  },
+  remi28: {
+    id: 'remi28', name: 'Remi Prior', title: 'Data Scientist (as a bell curve)', color: '#7950f2', spot: 'witness', art: 'remi28', fallbackArt: 'remi', poses: ['happy', 'shock', 'sweat'],
+    look: { skin: '#8d5a3b', hair: '#1b1b1f', eyes: '#2b1d14', outfit: '#748ffc', accent: '#ffd43b', hairStyle: 'messy', outfitStyle: 'hoodie', glasses: true },
+  },
+  brad28: {
+    id: 'brad28', name: 'Brad Upward', title: 'VP of Growth & AI (as a hockey-stick chart)', color: '#f94144', spot: 'prosecution', art: 'brad28', fallbackArt: 'brad', poses: ['happy', 'shock', 'sweat'],
+    look: { skin: '#f0c09a', hair: '#f2c14e', eyes: '#4a90e2', outfit: '#2f9e44', accent: '#ffffff', hairStyle: 'quiff', outfitStyle: 'hoodie' },
+  },
+  skyler28: {
+    id: 'skyler28', name: 'Skyler Vision', title: 'CEO, presiding (in the 2013 fox onesie)', color: '#f9c74f', spot: 'judge', art: 'skyler28', fallbackArt: 'skyler', poses: ['happy', 'shock', 'sweat'],
+    look: { skin: '#e9bf9b', hair: '#dee2e6', eyes: '#6b7280', outfit: '#e8590c', accent: '#ffffff', hairStyle: 'slick', outfitStyle: 'hoodie', glasses: true },
+  },
+  elliot28: {
+    id: 'elliot28', name: 'Elliot Tanaka-Hughes', title: 'Analytics Engineer (as a red pen)', color: '#0c8599', spot: 'cocounsel', art: 'elliot28', fallbackArt: 'elliot', poses: ['happy', 'shock', 'sweat'],
+    look: { skin: '#e9c4a0', hair: '#4a4a52', eyes: '#3b2314', outfit: '#e03131', accent: '#f8f9fa', hairStyle: 'messy', outfitStyle: 'turtleneck', glasses: true },
+  },
+  hunter28: {
+    id: 'hunter28', name: 'Data Hunter', title: 'Attribution consultant (as an alpaca)', color: '#94d82d', spot: 'witness', art: 'hunter28', fallbackArt: 'hunter_consult', poses: ['happy', 'shock', 'sweat'],
+    look: { skin: '#e8b48a', hair: '#f1e9da', eyes: '#2f9e44', outfit: '#f1e9da', accent: '#c9a26b', hairStyle: 'messy', outfitStyle: 'hoodie' },
+  },
+  mateo28: {
+    id: 'mateo28', name: 'Mateo Quispe', title: 'UX Researcher (as a giant sticky note)', color: '#2f9e44', spot: 'witness', art: 'mateo28', fallbackArt: 'mateo', poses: ['happy'],
+    look: { skin: '#c68e63', hair: '#1a1a1a', eyes: '#4a2f1b', outfit: '#ffd43b', accent: '#21162b', hairStyle: 'messy', outfitStyle: 'cardigan', glasses: true },
+  },
+  // The Series C finale, December 2028. Hunch's own attribution model: Hunch with a tiny tie and a ™ badge.
+  hunch_attr: {
+    id: 'hunch_attr', name: 'Hunch Attribution™', title: 'Attribution model (credits itself)', color: '#fab005', spot: 'prosecution', art: 'hunch_attr', fallbackArt: 'hunch', poses: ['smug', 'happy', 'shock'],
+    look: { kind: 'robot', skin: '#e9ecef', hair: '#000000', eyes: '#000000', outfit: '#ced4da', accent: '#fab005', hairStyle: 'bob', outfitStyle: 'blazer' },
+  },
+  // The holiday party that ends Series C: sweaters, seen in the ending scene only, so normal and happy are all they have.
+  ada_holiday: {
+    id: 'ada_holiday', name: 'Ada Query', title: 'Data Analyst (bar chart sweater)', color: '#22b8cf', spot: 'defense', art: 'ada_holiday', fallbackArt: 'ada', poses: ['happy'],
+    look: { skin: '#f3c9a8', hair: '#2b2346', eyes: '#3a7bd5', outfit: '#c92a2a', accent: '#f8f9fa', hairStyle: 'bob', outfitStyle: 'cardigan', glasses: true },
+  },
+  skyler_holiday: {
+    id: 'skyler_holiday', name: 'Skyler Vision', title: 'CEO (plain sweater, too big)', color: '#f9c74f', spot: 'judge', art: 'skyler_holiday', fallbackArt: 'skyler', poses: ['happy'],
+    look: { skin: '#e9bf9b', hair: '#dee2e6', eyes: '#6b7280', outfit: '#2b8a3e', accent: '#2b8a3e', hairStyle: 'slick', outfitStyle: 'cardigan', glasses: true },
+  },
+  elliot_holiday: {
+    id: 'elliot_holiday', name: 'Elliot Tanaka-Hughes', title: 'Analytics Engineer (red pen sweater)', color: '#0c8599', spot: 'cocounsel', art: 'elliot_holiday', fallbackArt: 'elliot', poses: ['happy'],
+    look: { skin: '#e9c4a0', hair: '#4a4a52', eyes: '#3b2314', outfit: '#f8f9fa', accent: '#e03131', hairStyle: 'messy', outfitStyle: 'cardigan', glasses: true },
+  },
+  brad_holiday: {
+    id: 'brad_holiday', name: 'Brad Upward', title: 'VP of Growth & AI (spike sweater)', color: '#f94144', spot: 'prosecution', art: 'brad_holiday', fallbackArt: 'brad', poses: ['happy'],
+    look: { skin: '#f0c09a', hair: '#f2c14e', eyes: '#4a90e2', outfit: '#1c7ed6', accent: '#ffd43b', hairStyle: 'quiff', outfitStyle: 'cardigan' },
+  },
+  hunter_holiday: {
+    id: 'hunter_holiday', name: 'Data Hunter', title: 'Attribution consultant, last day (alpaca sweater)', color: '#94d82d', spot: 'witness', art: 'hunter_holiday', fallbackArt: 'hunter_consult', poses: ['happy'],
+    look: { skin: '#e8b48a', hair: '#8d5524', eyes: '#2f9e44', outfit: '#2b8a3e', accent: '#f1e9da', hairStyle: 'slick', outfitStyle: 'cardigan' },
+  },
+  wren_holiday: {
+    id: 'wren_holiday', name: 'Wren Backfill', title: 'Data Engineer ("line 212" sweater)', color: '#ff922b', spot: 'witness', art: 'wren_holiday', fallbackArt: 'wren', poses: ['happy'],
+    look: { skin: '#c68e63', hair: '#1f1b24', eyes: '#4a3728', outfit: '#c92a2a', accent: '#ffd43b', hairStyle: 'bun', outfitStyle: 'cardigan' },
+  },
+  theo_holiday: {
+    id: 'theo_holiday', name: 'Theo Gradient', title: 'Machine Learning Engineer (loss curve sweater)', color: '#12b886', spot: 'witness', art: 'theo_holiday', fallbackArt: 'theo', poses: ['happy'],
+    look: { skin: '#8d5a3b', hair: '#141414', eyes: '#3b2314', outfit: '#1c7ed6', accent: '#f8f9fa', hairStyle: 'messy', outfitStyle: 'cardigan', glasses: true },
+  },
+  mei_holiday: {
+    id: 'mei_holiday', name: 'Mei Zhou', title: 'Quant UX Researcher ("5/5" sweater)', color: '#9c36b5', spot: 'witness', art: 'mei_holiday', fallbackArt: 'mei', poses: ['happy'],
+    look: { skin: '#f1c9a5', hair: '#2a1a12', eyes: '#3b2f2f', outfit: '#2b8a3e', accent: '#fff3bf', hairStyle: 'bob', outfitStyle: 'cardigan' },
+  },
+  // The Series C wardrobe: the five regulars with the most lines get a 2028 look. Series C cases reach them
+  // through `cCast`, so a script still says `who: 'ada'`. Each falls back to the wearer's art until its own exists.
+  ada_c: {
+    id: 'ada_c', name: 'Ada Query', title: 'Data Analyst (you)', color: '#22b8cf', spot: 'defense', art: 'ada_c', fallbackArt: 'ada',
+    look: { skin: '#f3c9a8', hair: '#2b2346', eyes: '#3a7bd5', outfit: '#3d5a80', accent: '#ffd43b', hairStyle: 'bob', outfitStyle: 'hoodie', glasses: true, prop: 'badge' },
+  },
+  skyler_c: {
+    id: 'skyler_c', name: 'Skyler Vision', title: 'CEO, presiding', color: '#f9c74f', spot: 'judge', art: 'skyler_c', fallbackArt: 'skyler',
+    look: { skin: '#e9bf9b', hair: '#dee2e6', eyes: '#6b7280', outfit: '#1f1d24', accent: '#ffd43b', hairStyle: 'slick', outfitStyle: 'turtleneck', glasses: true, prop: 'stressball' },
+  },
+  elliot_c: {
+    id: 'elliot_c', name: 'Elliot Tanaka-Hughes', title: 'Analytics Engineer', color: '#0c8599', spot: 'cocounsel', art: 'elliot_c', fallbackArt: 'elliot',
+    look: { skin: '#e9c4a0', hair: '#4a4a52', eyes: '#3b2314', outfit: '#7a5230', accent: '#e03131', hairStyle: 'messy', outfitStyle: 'cardigan', glasses: true },
+  },
+  brad_c: {
+    id: 'brad_c', name: 'Brad Upward', title: 'VP of Growth & AI', color: '#f94144', spot: 'prosecution', art: 'brad_c', fallbackArt: 'brad',
+    look: { skin: '#f0c09a', hair: '#f2c14e', eyes: '#4a90e2', outfit: '#f1e9da', accent: '#e03131', hairStyle: 'quiff', outfitStyle: 'cardigan' },
+  },
+  ingrid_c: {
+    id: 'ingrid_c', name: 'Ingrid Halvorsen', title: 'Head of Marketing', color: '#e03131', spot: 'witness', art: 'ingrid_c', fallbackArt: 'ingrid',
+    look: { skin: '#f3d5c0', hair: '#d0d4da', eyes: '#4c6ef5', outfit: '#17171c', accent: '#e03131', hairStyle: 'slick', outfitStyle: 'blazer', glasses: true },
+  },
   hunch_slack: {
     id: 'hunch_slack', name: 'Hunch (Slack)', title: 'Answers in Slack', color: '#9c36b5', spot: 'witness', art: 'hunch', filter: 'hue-rotate(95deg)',
     look: { kind: 'robot', skin: '#e9ecef', hair: '#000000', eyes: '#000000', outfit: '#ced4da', accent: '#da77f2', hairStyle: 'bob', outfitStyle: 'blazer' },
@@ -259,4 +391,18 @@ export const aiCast: Record<string, Character> = {
   brad: { ...cast.brad!, title: 'VP of Growth & AI' },
   brad_coat: { ...cast.brad_coat!, title: 'VP of Growth & AI (in the chore coat)' },
   brad_navy: { ...cast.brad_navy!, title: 'VP of Growth & AI (in the sample coat)' },
+};
+
+/**
+ * The cast from Series C on (2028): the five regulars with the most lines wear the season's wardrobe. The
+ * script still names them `ada`, `skyler`, `elliot`, `brad` and `ingrid`; the character under that name is
+ * the 2028 look, which falls back to the usual art until its own exists. Hunter is `hunter_consult`.
+ */
+export const cCast: Record<string, Character> = {
+  ...aiCast,
+  ada: cast.ada_c,
+  skyler: cast.skyler_c,
+  elliot: cast.elliot_c,
+  brad: cast.brad_c,
+  ingrid: cast.ingrid_c,
 };

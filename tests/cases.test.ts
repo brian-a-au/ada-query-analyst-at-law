@@ -18,11 +18,12 @@ import { MEMORIES } from '../src/data/memory';
 import { ORG } from '../src/data/org';
 import { PLUS } from '../src/data/plus';
 import { ALL_HANDS, APPENDIX } from '../src/data/allhands';
-import { TITLE_CAST, TITLE_QUIPS } from '../src/data/titles';
+import { TITLE_CAST, TITLE_CAST_NEXT, TITLE_QUIPS } from '../src/data/titles';
 import type { Answer, Case, Character, Pose, Statement, Step } from '../src/engine/types';
-import { joinRows, pollCounts } from '../src/engine/walk';
+import { joinRows, journeyProblems, pollCounts } from '../src/engine/walk';
+import journeyFixture from './fixtures/journey';
 import { slideParts } from '../src/ui/slide';
-import { ROOM_MOOD, ROOM_WHOLE } from '../src/ui/scenes';
+import { ROOM_BASE, ROOM_MOOD, ROOM_SVG, ROOM_WHOLE } from '../src/ui/scenes';
 
 const ROOT = joinPath(__dirname, '..');
 const ART = joinPath(ROOT, 'src/assets/art');
@@ -48,7 +49,9 @@ const artDirOf = (ch: Character): string | null => {
   return null;
 };
 
-const ALL: Case[] = [...CASES, ...PLUS_CASES, PLUS_INTRO];
+/** Test fixtures are held to every rule a case is, so a step they exist to exercise is validated before a released case uses it. */
+const FIXTURES: Case[] = [journeyFixture];
+const ALL: Case[] = [...CASES, ...PLUS_CASES, PLUS_INTRO, ...FIXTURES];
 const MAIN = CASES;
 
 type Visit = { path: string; step: Step };
@@ -61,7 +64,7 @@ function collect(c: Case) {
   const statement = (st: Statement, path: string) => {
     statements.push({ path, st });
     const groups: [string, Step[] | undefined][] = [
-      ['press', st.press], ['onCorrect', st.onCorrect], ['notYet', st.notYet], ['tell', st.tell?.steps],
+      ['press', st.press], ['onCorrect', st.onCorrect], ['notYet', st.notYet], ['wrongCut', st.wrongCut], ['tell', st.tell?.steps],
       ['bonus', st.bonus?.steps], ['define', st.define?.steps], ['define.onCorrect', st.define?.onCorrect],
     ];
     for (const [k, list] of groups) walk(list ?? [], `${path}.${k}`);
@@ -84,6 +87,7 @@ function collect(c: Case) {
         case 'chartcrime':
         case 'join':
         case 'vote':
+        case 'journey':
           walk([...s.onCorrect, ...s.wrong], p);
           break;
         case 'accuse':
@@ -106,6 +110,9 @@ function collect(c: Case) {
         case 'tutorial':
           walk(s.steps, `${p}.steps`);
           break;
+        case 'wrap':
+          walk(s.steps ?? [], `${p}.steps`);
+          break;
       }
     });
   };
@@ -121,7 +128,10 @@ function answersOf(c: Case) {
   const out: { path: string; answer: Answer }[] = [];
   const { steps, statements } = collect(c);
   for (const { path, step: s } of steps) {
-    if (s.t === 'present') out.push({ path, answer: s.answer });
+    if (s.t === 'present') {
+      out.push({ path, answer: s.answer });
+      s.also?.forEach((a, i) => out.push({ path: `${path}.also[${i}]`, answer: a }));
+    }
     if (s.t === 'locks') s.blocks.forEach((b, i) => out.push({ path: `${path}.blocks[${i}]`, answer: b.answer }));
   }
   for (const { path, st } of statements) {
@@ -148,7 +158,8 @@ describe.each(ALL.map((c) => [c.id, c] as const))('%s', (_id, c) => {
   const { steps, statements } = collect(c);
 
   it('keys its cast and evidence by their own ids', () => {
-    for (const [k, ch] of Object.entries(c.cast)) expect(ch.id, `cast key ${k}`).toBe(k);
+    // A season's wardrobe sits under the wearer's name (`cCast`): that character is the wearer's look, falling back to the wearer's art.
+    for (const [k, ch] of Object.entries(c.cast)) expect(ch.id === k || ch.fallbackArt === k, `cast key ${k} holds "${ch.id}"`).toBe(true);
     for (const [k, ev] of Object.entries(c.evidence)) expect(ev.id, `evidence key ${k}`).toBe(k);
     expect(c.cast[c.player], `player ${c.player}`).toBeDefined();
     expect(c.cast[c.sidekick], `sidekick ${c.sidekick}`).toBeDefined();
@@ -161,6 +172,7 @@ describe.each(ALL.map((c) => [c.id, c] as const))('%s', (_id, c) => {
       if ('who' in s && typeof s.who === 'string') need(s.who, path);
       if (s.t === 'cross') need(s.witness, path);
       if (s.t === 'present') need(s.as, path);
+      if (s.t === 'journey') need(s.teller, path);
       if (s.t === 'versus') (need(s.a.who, path), need(s.b.who, path));
     }
     for (const { path, st } of statements) need(st.who, path);
@@ -241,6 +253,17 @@ describe.each(ALL.map((c) => [c.id, c] as const))('%s', (_id, c) => {
     }
   });
 
+  it('keeps a costume to the poses it will have art for', () => {
+    // A costume lists its poses (`Character.poses`), so a script written before the art exists cannot ask for more.
+    const bad: string[] = [];
+    for (const { path, step: s } of steps) {
+      if (s.t !== 'say' || !s.pose || s.pose === 'normal') continue;
+      const ch = c.cast[s.who];
+      if (ch?.poses && !ch.poses.includes(s.pose)) bad.push(`${path}: ${ch.id} has no "${s.pose}" pose (it has ${ch.poses.join(', ')})`);
+    }
+    expect(bad, bad.join('\n')).toEqual([]);
+  });
+
   it('puts every tell and defined word in its statement', () => {
     const bad: string[] = [];
     for (const { path, st } of statements) {
@@ -254,9 +277,9 @@ describe.each(ALL.map((c) => [c.id, c] as const))('%s', (_id, c) => {
 
   it('holds its trial in a room set that exists', () => {
     const sets = [c.set, ...steps.map(({ step: s }) => (s.t === 'scene' ? s.set : undefined))].filter((x): x is string => typeof x === 'string');
-    // A set is drawn from its whole-room picture (ROOM_WHOLE) or its own seat pictures (bg/<set>_<seat>).
+    // A set is drawn from its whole-room picture (ROOM_WHOLE), its own seat pictures (bg/<set>_<seat>), or a drawing that stands in until it has pictures (ROOM_SVG).
     const seats = new Set(readdirSync(joinPath(ART, 'bg')).filter((f) => f.includes('_')).map((f) => f.slice(0, f.lastIndexOf('_'))));
-    for (const set of sets) expect(set in ROOM_WHOLE || seats.has(set), `set "${set}" has no art and no ROOM_WHOLE entry`).toBe(true);
+    for (const set of sets) expect(set in ROOM_WHOLE || set in ROOM_SVG || (ROOM_BASE[set] ?? '') in ROOM_SVG || seats.has(set), `set "${set}" has no art, no ROOM_WHOLE entry and no drawing`).toBe(true);
   });
 
   it('keeps Reconcile answers on numbers the player can tap', () => {
@@ -276,13 +299,14 @@ describe.each(ALL.map((c) => [c.id, c] as const))('%s', (_id, c) => {
     for (const [id, ev] of Object.entries(c.evidence)) {
       const ch = ev.chart;
       if (!ch?.labels || !ch.series) continue;
-      if (ch.labels.length < 2) bad.push(`${id}: a line chart needs two labels or more`);
       // Every cut the player can make.
       let views: Record<string, string>[] = [{}];
       for (const ctl of ch.controls) views = views.flatMap((v) => ctl.options.map((o) => ({ ...v, [ctl.id]: o.id })));
       for (const v of views) {
+        const labels = typeof ch.labels === 'function' ? ch.labels(v) : ch.labels;
+        if (labels.length < 2) bad.push(`${id} ${JSON.stringify(v)}: a line chart needs two labels or more`);
         for (const line of ch.series(v)) {
-          if (line.values.length !== ch.labels.length) bad.push(`${id} ${JSON.stringify(v)}: "${line.name}" has ${line.values.length} values for ${ch.labels.length} labels`);
+          if (line.values.length !== labels.length) bad.push(`${id} ${JSON.stringify(v)}: "${line.name}" has ${line.values.length} values for ${labels.length} labels`);
         }
       }
     }
@@ -336,6 +360,31 @@ describe.each(ALL.map((c) => [c.id, c] as const))('%s', (_id, c) => {
     }
   });
 
+  it('builds every journey from evidence the player holds, with models that disagree', () => {
+    // Held evidence is worked out the way "only asks for evidence the player can hold by then" does it:
+    // from the start, handed over by an earlier top-level step, or somewhere inside the same one.
+    const held = new Set(c.startingEvidence);
+    const bad: string[] = [];
+    c.steps.forEach((top, i) => {
+      const inside = gainsIn(c, [top]);
+      const text = [...new Set([...held, ...inside])].map((id) => c.evidence[id]?.detail ?? '');
+      for (const { path, step: s } of collect({ ...c, steps: [top], rescue: undefined, evidence: {} }).steps) {
+        if (s.t !== 'journey') continue;
+        for (const p of journeyProblems(s, text, (id) => !!c.cast[id])) bad.push(`${path.replace('steps[0]', `steps[${i}]`)}: ${p}`);
+      }
+      if (top.t === 'tutorial') return;
+      if (top.t === 'if') {
+        const a = gainsIn(c, top.then);
+        const b = gainsIn(c, top.else ?? []);
+        for (const id of a) if (b.has(id)) held.add(id);
+        return;
+      }
+      for (const id of inside) held.add(id);
+      if (top.t === 'update') held.delete(top.from);
+    });
+    expect(bad, bad.join('\n')).toEqual([]);
+  });
+
   it('gives every question on the stand exactly one right answer', () => {
     for (const { path, step: s } of steps) {
       if (s.t !== 'testify') continue;
@@ -352,12 +401,23 @@ describe.each(ALL.map((c) => [c.id, c] as const))('%s', (_id, c) => {
         if (a.lead) expect(leads, `${path} › ${a.id}: lead`).toContain(a.lead);
         if (a.needs) expect(leads, `${path} › ${a.id}: needs`).toContain(a.needs);
       }
-      // Settle leads the way a player can: an action is open once what it needs is settled.
+      // Settle leads the way a player can: an action is open once what it needs is settled and what it
+      // holds has been found, here or before (`holds`: a question that takes two finds to ask).
       const settled = new Set<string>();
+      const found = new Set(Object.keys(c.evidence).filter((id) => !actions.some((x) => gainsIn(c, x.steps).has(id))));
+      const taken = new Set<string>();
       for (let grew = true; grew; ) {
         grew = false;
-        for (const a of actions) if (a.lead && !settled.has(a.lead) && (!a.needs || settled.has(a.needs))) (settled.add(a.lead), (grew = true));
+        for (const a of actions) {
+          if (taken.has(a.id) || (a.needs && !settled.has(a.needs)) || !(a.holds ?? []).every((id) => found.has(id))) continue;
+          taken.add(a.id);
+          for (const id of gainsIn(c, a.steps)) found.add(id);
+          if (a.lead) settled.add(a.lead);
+          grew = true;
+        }
       }
+      for (const a of actions) for (const id of a.holds ?? []) expect(c.evidence[id], `${path} › ${a.id}: holds "${id}"`).toBeDefined();
+      expect(actions.filter((x) => !taken.has(x.id)).map((x) => x.id), `${path}: actions that can never open`).toEqual([]);
       expect([...leads].filter((l) => !settled.has(l)), `${path}: leads no action can settle`).toEqual([]);
       for (const p of s.places) for (const h of p.hotspots) {
         expect(h.x >= 0 && h.x <= 100 && h.y >= 0 && h.y <= 100, `${path} › ${p.id}.${h.id}: pin at ${h.x},${h.y}`).toBe(true);
@@ -471,6 +531,16 @@ describe('people and poses', () => {
     for (const [i, slide] of [...ALL_HANDS, APPENDIX].entries()) for (const [who, pose] of slide.lines) check(who, pose, `ALL_HANDS[${i}]`);
     for (const [who, quips] of Object.entries(TITLE_QUIPS)) for (const [pose] of quips) check(who, pose, `TITLE_QUIPS.${who}`);
     for (const [stage, list] of Object.entries(TITLE_CAST)) for (const m of list) check(m.who, m.pose, `TITLE_CAST.${stage}`);
+    // A line-up that waits for its art: the poses must be ones its people will have, and it is as long as the one it replaces.
+    for (const [stage, list] of Object.entries(TITLE_CAST_NEXT)) {
+      for (const m of list) {
+        check(m.who, m.pose, `TITLE_CAST_NEXT.${stage}`);
+        const ch = chars[m.who];
+        if (ch?.poses && m.pose !== 'normal' && !ch.poses.includes(m.pose)) bad.push(`TITLE_CAST_NEXT.${stage}: ${m.who} will have no "${m.pose}" art`);
+      }
+      if (list.length !== TITLE_CAST[stage as keyof typeof TITLE_CAST].length) bad.push(`TITLE_CAST_NEXT.${stage} is not as long as TITLE_CAST.${stage}`);
+    }
+    for (const [who, quips] of Object.entries(TITLE_QUIPS)) for (const [pose] of quips) if (chars[who]?.poses && pose !== 'normal' && !chars[who]!.poses!.includes(pose)) bad.push(`TITLE_QUIPS.${who}: ${who} will have no "${pose}" art`);
     expect(bad, bad.join('\n')).toEqual([]);
   });
 });

@@ -11,11 +11,12 @@
  * - resume: quit partway, Continue from the saved checkpoint, and finish. Repeated through the case.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { CASES, PLUS_CASES, PLUS_INTRO } from '../src/data/cases';
+import { CASES, EXPANSIONS, PLUS_CASES, PLUS_INTRO } from '../src/data/cases';
 import { Game } from '../src/engine/game';
 import { Store } from '../src/engine/save';
 import type { Answer, Case, CrossExam, Statement, Step } from '../src/engine/types';
 import { pollCounts, walkSteps } from '../src/engine/walk';
+import journeyFixture from './fixtures/journey';
 import { Quit, type View } from '../src/ui/view';
 
 const mem = new Map<string, string>();
@@ -43,7 +44,7 @@ const withAdds = (list: Statement[]): Statement[] => list.flatMap((s) => [s, ...
 const LIMIT = 60_000;
 
 /** A View that plays the case it is given. `quitAt` quits at that many view calls. */
-function player(c: Case, mode: Mode, opts: { quitAt?: number; fix?: number } = {}) {
+function player(c: Case, mode: Mode, opts: { quitAt?: number; fix?: number; wrongCut?: boolean } = {}) {
   const steps = stepsOf(c);
   let calls = 0;
   let held: string[] = [];
@@ -95,11 +96,13 @@ function player(c: Case, mode: Mode, opts: { quitAt?: number; fix?: number } = {
     async watch() { tick('watch'); },
     async versus() { tick('versus'); },
     async slideReveal() { tick('slideReveal'); },
+    async journeyReveal() { tick('journeyReveal'); },
     async credits() { tick('credits'); },
     async preread() { tick('preread'); return 'read' as const; },
     async message(_k: string, _t: string, _b: string, _btn: string, tone?: string) { tick('message'); log.push(`[${tone ?? 'win'}]`); return 'ok'; },
-    async caseClosed(_t: string, _x: string, _cr: number, _m: number, _d: unknown, more: { choices: { id: string }[] | null }) {
+    async caseClosed(_t: string, _x: string, cr: number, m: number, _d: unknown, more: { choices: { id: string }[] | null }) {
       tick('caseClosed');
+      log.push(`[credibility ${cr}/${m}]`);
       return more.choices?.length ? more.choices[(opts.fix ?? 0) % more.choices.length]!.id : null;
     },
     async banner(kind: string, title: string) {
@@ -127,6 +130,8 @@ function player(c: Case, mode: Mode, opts: { quitAt?: number; fix?: number } = {
       if (st.define && (mode === 'chaos' || st.define.answers) && once('define')) return { kind: 'define' as const };
       if (mode === 'chaos' && once('watch')) return { kind: 'watch' as const };
       if (mode === 'chaos' && st.bonus && once('bonus')) return { kind: 'present' as const, ...st.bonus.answer };
+      // The right chart with no cut chosen: a statement with `wrongCut` lets it go for free.
+      if ((mode === 'chaos' || opts.wrongCut) && st.wrongCut && st.contradiction?.view && once('wrongCut')) return { kind: 'present' as const, evidence: st.contradiction.evidence };
       if (index < total - 1 && once('passed')) return { kind: 'next' as const };
       if (st !== target) return { kind: 'next' as const };
       const t = turn(`x:${cross.title}`);
@@ -139,7 +144,7 @@ function player(c: Case, mode: Mode, opts: { quitAt?: number; fix?: number } = {
 
     async choose(_a: unknown, prompt: string) {
       tick('choose', true);
-      const answers: Answer[] = steps.flatMap((s) => (s.t === 'present' && s.prompt === prompt ? [s.answer] : s.t === 'locks' ? s.blocks.filter((b) => b.prompt === prompt).map((b) => b.answer) : []));
+      const answers: Answer[] = steps.flatMap((s) => (s.t === 'present' && s.prompt === prompt ? [s.answer, ...(s.also ?? [])] : s.t === 'locks' ? s.blocks.filter((b) => b.prompt === prompt).map((b) => b.answer) : []));
       const right = answers.find((a) => held.includes(a.evidence));
       if (!right) throw new Error(`asked "${prompt}", but holds none of ${answers.map((a) => a.evidence).join(', ') || 'no answer'} (holds ${held.join(', ')})`);
       const t = turn(`p:${prompt}`);
@@ -191,6 +196,17 @@ function player(c: Case, mode: Mode, opts: { quitAt?: number; fix?: number } = {
       if (t === 1) return n.wrong.length ? { kind: 'stand' as const } : { kind: 'object' as const, target: 'total' };
       return n.wrong.length ? { kind: 'object' as const, target: n.wrong[0]! } : { kind: 'stand' as const };
     },
+    async journey(s: { prompt: string; teller: { id: string } | null; touches: unknown[]; tried?: string[] }) {
+      tick('journey', true);
+      // A teller is named by cast key, and the character under it may be the season's wardrobe (`brad` is `brad_c`).
+      const j = find('journey', (x) => x.prompt === s.prompt && (x.teller ? (c.cast[x.teller]?.id ?? x.teller) : null) === (s.teller?.id ?? null));
+      const right = [j.answer].flat();
+      const t = turn(`y:${s.teller?.id ?? ''}#${s.prompt}`);
+      if (t === 0) return { kind: 'hint' as const };
+      const wrong = s.touches.findIndex((_, i) => !right.includes(i) && !s.tried?.includes(String(i)));
+      if (t === 1 && wrong >= 0) return { kind: 'card' as const, index: wrong };
+      return { kind: 'card' as const, index: right[0]! };
+    },
     async accuse(s: { prompt: string; slots: { options: string[] }[] }) {
       tick('accuse', true);
       const a = find('accuse', (x) => x.prompt === s.prompt);
@@ -222,14 +238,17 @@ function player(c: Case, mode: Mode, opts: { quitAt?: number; fix?: number } = {
   return { view: view as unknown as View, log };
 }
 
-async function play(c: Case, mode: Mode, opts: { fix?: number } = {}) {
+async function play(c: Case, mode: Mode, opts: { fix?: number; wrongCut?: boolean } = {}) {
   const store = new Store();
   const p = player(c, mode, opts);
   await new Game(p.view, c, store).play();
   return { store, log: p.log };
 }
 
-describe.each([...CASES, ...PLUS_CASES].map((c) => [c.id, c] as const))('%s', (_id, c) => {
+/** Test fixtures are played like any case (see `tests/fixtures/`). */
+const FIXTURES: Case[] = [journeyFixture];
+
+describe.each([...CASES, ...PLUS_CASES, ...FIXTURES].map((c) => [c.id, c] as const))('%s', (_id, c) => {
   it('plays to the verdict with the right answers', async () => {
     const { store, log } = await play(c, 'clean');
     expect(store.isCompleted(c.id)).toBe(true);
@@ -273,7 +292,77 @@ describe.each([...CASES, ...PLUS_CASES].map((c) => [c.id, c] as const))('%s', (_
   });
 });
 
+it('lets the right chart with the wrong cut go for free on a statement with wrongCut', async () => {
+  const c = CASES.find((x) => x.id === 'how-heard')!;
+  const { log } = await play(c, 'clean', { wrongCut: true });
+  expect(log).toContain('That is everyone at once, and Brad said every device. Change the view, then present. (No Credibility lost.)');
+  expect(log).toContain('[credibility 5/5]');
+});
+
 it('plays the New Game+ opening scene', async () => {
   const { store } = await play(PLUS_INTRO, 'clean');
   expect(store.isCompleted(PLUS_INTRO.id)).toBe(true);
+});
+
+it('hands the pre-registration over early in Series C Case 7 when the holdout was shipped in Case 6', async () => {
+  const c = CASES.find((x) => x.id === 'holdout-early')!;
+  const early = 'You asked for a holdout in September. Here is the plan I wrote first.';
+  for (const [fix, has] of [['holdout', true], ['dedupe', false]] as const) {
+    mem.clear();
+    const store = new Store();
+    store.setFix('agency-180', fix);
+    const p = player(c, 'clean');
+    await new Game(p.view, c, store).play();
+    expect(store.isCompleted(c.id)).toBe(true);
+    expect(p.log.includes(early), `shipped ${fix}`).toBe(has);
+  }
+});
+
+describe('the Series C finale', () => {
+  const c = CASES.find((x) => x.id === 'hunch-attribution')!;
+
+  it('reads the action items shipped in Cases 1, 4 and 6 in its closing checklist', async () => {
+    const lines: Record<string, Record<string, string>> = {
+      'direct-traffic': { querystring: 'Every redirect keeps its query string', datatest: 'tested against tagged sessions every week', unknown: 'is called "Unknown" now' },
+      'email-closed': { tensec: 'first 10 seconds after delivery are ignored', honeypot: 'has caught 11,900 scanners', opens: 'reports opens now' },
+      'agency-180': { dedupe: 'de-duplicated before it reaches this room', orderids: 'sends our order IDs', holdout: 'A holdout test, read once, at the end' },
+    };
+    // Every choice of every case is one the case really offers.
+    for (const [id, byChoice] of Object.entries(lines)) {
+      const end = CASES.find((x) => x.id === id)!.steps.find((x) => x.t === 'end');
+      expect(end?.t === 'end' ? end.choices?.map((ch) => ch.id) : [], id).toEqual(Object.keys(byChoice));
+    }
+    for (const n of [0, 1, 2]) {
+      mem.clear();
+      const store = new Store();
+      for (const [id, byChoice] of Object.entries(lines)) store.setFix(id, Object.keys(byChoice)[n]!);
+      const p = player(c, 'clean');
+      await new Game(p.view, c, store).play();
+      expect(store.isCompleted(c.id)).toBe(true);
+      for (const byChoice of Object.values(lines))
+        Object.values(byChoice).forEach((text, i) => expect(p.log.some((l) => l.includes(text)), `choice ${n}: "${text}"`).toBe(i === n));
+      expect(p.log.some((l) => l.includes('still on the list'))).toBe(false);
+    }
+    // Nothing shipped (a save that skipped a verdict's choice): every line says so, and the case still closes.
+    mem.clear();
+    const store = new Store();
+    const p = player(c, 'clean');
+    await new Game(p.view, c, store).play();
+    expect(p.log.filter((l) => l.includes('still on the list')).length).toBe(3);
+  });
+
+  it("ends on the season's closing card, after the verdict, and its case study does not", async () => {
+    const kinds = c.steps.map((x) => x.t);
+    expect(kinds.indexOf('wrap')).toBe(kinds.indexOf('end') + 1);
+    expect(kinds.indexOf('wrap')).toBe(kinds.length - 1);
+    const study = PLUS_CASES.find((x) => x.plusOf === c.id)!;
+    expect(study.steps.some((x) => x.t === 'wrap')).toBe(false);
+    // Only the last case of an expansion wraps its season up.
+    const last = new Set(EXPANSIONS.map((e) => e.cases[e.cases.length - 1]?.id));
+    for (const x of [...CASES, ...PLUS_CASES]) if (x.steps.some((y) => y.t === 'wrap')) expect(last.has(x.id), x.id).toBe(true);
+    mem.clear();
+    const p = player(c, 'clean');
+    await new Game(p.view, c, new Store()).play();
+    expect(p.log[p.log.length - 1]).toBe('The sign stays at 1.');
+  });
 });

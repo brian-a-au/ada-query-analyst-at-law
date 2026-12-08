@@ -54,7 +54,7 @@ for (let i = 1; i < args.length; i++) {
   } else rest.push(args[i]);
 }
 
-const MODEL = () => process.env.GEMINI_IMAGE_MODEL || 'gemini-nano-banana-2.1';
+const MODEL = () => process.env.GEMINI_IMAGE_MODEL || 'gemini-nano-banana-3';
 let made = 0;
 
 const exists = async (p) => access(p).then(() => true, () => false);
@@ -149,7 +149,8 @@ async function save(file, buf) {
 
 // ------------------------------------------------------------------ commands
 
-const isRobot = (id) => id === 'hunch';
+// Hunch, and any Hunch in costume (`hunch_attr`): their faces are screens, so they take the robot poses.
+const isRobot = (id) => id === 'hunch' || PERSONAS[id]?.from === 'hunch';
 /** Everything that can have poses: picked characters plus personas. */
 const ALL = { ...CHARACTERS, ...PERSONAS };
 const tableFor = (id) => ({ ...(isRobot(id) ? ROBOT_POSES : id === 'caller' ? CALLER_POSES : id === 'duck' || id === 'duck13' ? DUCK_POSES : POSES), ...(EXTRA_POSES[id] ?? {}) });
@@ -251,7 +252,8 @@ async function cmdTalk() {
     if (!(await exists(dir))) continue;
     console.log(`Talking frames: ${id}`);
     for (const f of await readdir(dir)) {
-      if (!f.endsWith('.png') || f.includes('_talk')) continue;
+      // The breakdown face is one held picture: nobody speaks in it, so it gets no talking frame.
+      if (!f.endsWith('.png') || f.includes('_talk') || f === 'broken.png') continue;
       const file = path.join(dir, f.replace('.png', '_talk.png'));
       if (!flags.force && (await exists(file))) continue;
       const src = await readFile(path.join(dir, f));

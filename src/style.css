@@ -519,6 +519,10 @@ body.no-shake #stage, body.no-shake #portrait.jolt { animation: none !important;
 @keyframes floaty { 50% { transform: translateY(-8px); } }
 .title-screen .hero .duck { height: 20%; right: calc(var(--h) * .47); z-index: 7; }
 .title-screen .hero .duck img { filter: none !important; }
+/* The sign a closed expansion leaves on the wall (Series C): over the back of the line-up, clear of every face. */
+.title-screen .hero .daysign { position: absolute; top: 3%; left: 8%; z-index: 0; display: flex; align-items: center; gap: 10px; max-width: min(260px, 60%); padding: 8px 10px 8px 12px; background: #171a2e; border: 3px solid #05060f; border-radius: 8px; box-shadow: 0 6px 0 rgba(5, 6, 15, .45); color: #f8f3e6; font: 800 12px/1.2 Nunito, sans-serif; letter-spacing: .06em; text-transform: uppercase; rotate: -2deg; }
+.title-screen .hero .daysign b { flex: none; min-width: 1.5em; padding: 2px 8px; background: #f8f3e6; border-radius: 5px; color: #171a2e; font: 400 30px/1 Bangers, Impact, sans-serif; letter-spacing: .02em; text-align: center; }
+.title-screen .menu .daysign { display: none; }
 .title-screen .hero.key { display: flex; justify-content: center; }
 .title-screen .hero.key img { height: 100%; width: auto; max-width: none; display: block; }
 /* The season's room, far behind and out of focus. */
@@ -613,6 +617,13 @@ body.no-shake #stage, body.no-shake #portrait.jolt { animation: none !important;
 @media (prefers-reduced-motion: reduce) { .battery.drain, .battery[data-level="1"] .cell i { animation: none; } }
 .cred-wrap { display: flex; align-items: center; flex-wrap: wrap; }
 #screen .menu button small { font-family: Nunito, system-ui, sans-serif; font-weight: 800; font-size: 14px; opacity: .8; margin-left: 6px; }
+/* The count of an expansion, after the main story's ("25/25 · C 3/8"). An expansion is only counted once the main
+   story is closed, when the first count is always full: a phone's button has room for one, so it shows the expansion's. */
+#screen .menu button small.more { margin-left: 0; white-space: pre; }
+@media (max-width: 720px) {
+  #screen .menu button:has(small.more) small:not(.more), #screen .menu button small.more .sep { display: none; }
+  #screen .menu button small.more { margin-left: 6px; }
+}
 
 .msg-screen.closed h1 { font-size: clamp(48px, 9vw, 96px); }
 .msg-screen .grade { display: grid; justify-items: center; gap: 4px; margin: 4px 0 2px; }
@@ -740,7 +751,8 @@ body.no-shake #stage, body.no-shake #portrait.jolt { animation: none !important;
 #puzzle .rdoc { display: flex; flex-direction: column; min-height: 0; background: var(--paper); color: var(--ink); border: 3px solid var(--ink); border-radius: 8px; overflow: hidden; }
 #puzzle .rdoc h3 { margin: 0; padding: 6px 10px; font-size: 14px; background: #e6dcc3; border-bottom: 2px solid var(--ink); }
 #puzzle .rdoc p { margin: 0; padding: 10px 12px; overflow: auto; white-space: pre-wrap; line-height: 1.9; font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: 13.5px; }
-#puzzle .num { font: inherit; font-weight: 800; color: var(--ink); padding: 1px 5px; margin: 0 1px; border-radius: 6px; border: 2px dashed #9a8f77; background: #fffdf6; cursor: pointer; }
+/* A one-digit number is still a tap target: never narrower than 24px. */
+#puzzle .num { font: inherit; font-weight: 800; color: var(--ink); padding: 1px 5px; margin: 0 1px; min-width: 24px; text-align: center; border-radius: 6px; border: 2px dashed #9a8f77; background: #fffdf6; cursor: pointer; }
 #puzzle .num:hover, #puzzle .num:focus-visible { border-color: var(--ink); background: #fff3bf; outline: none; }
 #puzzle .num.on { border: 2px solid var(--ink); background: var(--gold); box-shadow: 0 2px 0 var(--ink); }
 #puzzle .foot { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
@@ -882,6 +894,10 @@ body.no-shake #stage, body.no-shake #portrait.jolt { animation: none !important;
 @media (max-width: 720px) {
   .title-screen .menu.many { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; max-width: none; }
   .title-screen .menu.many .primary { grid-column: 1 / -1; }
+  /* The sign, in the cell beside Settings: the line-up it hangs over on a wide screen is below the fold here. */
+  .title-screen .hero .daysign { display: none; }
+  .title-screen .menu.many .daysign { display: flex; align-items: center; justify-content: center; gap: 8px; align-self: center; min-height: 40px; padding: 3px 6px 3px 8px; background: #171a2e; border: 2px solid #05060f; border-radius: 8px; color: #f8f3e6; font: 800 9.5px/1.12 Nunito, sans-serif; letter-spacing: .04em; text-transform: uppercase; rotate: -1.5deg; }
+  .title-screen .menu.many .daysign b { flex: none; min-width: 1.4em; padding: 2px 6px; background: #f8f3e6; border-radius: 4px; color: #171a2e; font: 400 24px/1 Bangers, Impact, sans-serif; text-align: center; }
   #screen .title-screen .menu.many button[data-go] { min-height: 44px; }
   #screen .title-screen .menu.many button[data-go]:not(.primary) { font-size: 18px; padding: 6px 8px; white-space: nowrap; }
   #screen .title-screen .menu.many button[data-go] small { font-size: 12px; margin-left: 4px; }
@@ -896,6 +912,18 @@ body.no-shake #stage, body.no-shake #portrait.jolt { animation: none !important;
   .title-screen .logo { padding-top: 2vh; }
   .title-screen .seasons { gap: 3px; margin-top: 8px; }
   .title-screen .tagline { margin-top: 14px; margin-bottom: 10px; }
+}
+/* A fifth season on the logo (an expansion, once the main story is closed) takes its height back from the
+   logo on a short window, so the last row of the menu stays on screen: 1280×720 and 360×640. */
+@media (min-width: 721px) and (max-height: 920px) {
+  .title-screen:has(.seasons .season:nth-child(5)) .big { font-size: clamp(46px, min(9.6vw, 10vh), 122px); }
+  .title-screen:has(.seasons .season:nth-child(5)) .law { font-size: clamp(42px, min(8.6vw, 9.1vh), 110px); }
+  .title-screen:has(.seasons .season:nth-child(5)) .seasons .season { font-size: clamp(11px, min(1.45vw, 1.85vh), 18px); }
+  .title-screen:has(.seasons .season:nth-child(5)) .tagline { margin-top: clamp(8px, 1.6vh, 44px); }
+}
+@media (max-width: 720px) and (max-height: 700px) {
+  .title-screen:has(.seasons .season:nth-child(5)) .seasons { gap: 2px; margin-top: 6px; }
+  .title-screen:has(.seasons .season:nth-child(5)) .tagline { margin-top: 10px; margin-bottom: 8px; }
 }
 
 /* Season-opening jokes (View.seasonGag), on the captcha's frame. */
@@ -925,6 +953,14 @@ body.no-shake #stage, body.no-shake #portrait.jolt { animation: none !important;
 .captcha .tick { font-size: 13px; color: #3a4050; }
 .captcha .tick i { color: #8a90a0; }
 .captcha.survey .cap-head { background: #6741d9; }
+.captcha.blame { transform: rotate(-.7deg); }
+.captcha.blame .cap-head { background: #d6262f; }
+.captcha.blame .filled { padding: 8px 10px; border: 1px solid #c3c8d4; border-radius: 3px; background: #f4f5f8; color: #3a4050; }
+.captcha.blame .filled.none { color: #6b7280; font-style: italic; }
+.captcha.blame .req { margin-left: 4px; padding: 1px 6px; border-radius: 3px; background: #fff1f1; color: #b4232b; font-size: 12px; font-weight: 700; }
+.captcha.blame .opt-note { margin-left: 4px; font-size: 12px; color: #6b7280; }
+#screen .captcha.blame button.opt b { background: #fff1f1; color: #b4232b; }
+#screen .captcha.blame button.opt i { color: #6b7280; font-size: 13px; }
 .captcha .scale { display: grid; grid-template-columns: repeat(11, 1fr); gap: 4px; margin: 6px 0 4px; }
 #screen .captcha .scale button {
   min-height: 38px; padding: 0; border: 1px solid #c9ced8; border-radius: 4px; background: #fff; color: #1f2430;
@@ -1177,6 +1213,83 @@ body.bare #app { background: radial-gradient(ellipse at 30% 60%, #213a9e 0%, #0b
 #puzzle .ccard.on { background: var(--gold); transform: translateY(-2px) rotate(-1deg); box-shadow: 0 6px 0 var(--ink); }
 #puzzle .status.sentence { font-size: 15px; }
 @media (max-aspect-ratio: 1/1) { #puzzle .clue { grid-template-columns: 1fr; } #puzzle .ccard { min-height: 44px; } }
+
+/* Journey: a customer's path as a row of touchpoint cards, and the model switcher (the chart re-cut controls) under it. */
+#puzzle .jny { position: relative; display: flex; flex-direction: column; justify-content: center; gap: 10px; min-height: 0; --teller: var(--box-edge); --jpaper: var(--paper); }
+#puzzle .jhead { margin: 0; display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 800; line-height: 1.2; }
+#puzzle .jhead small { display: block; font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--teller); }
+#puzzle .jhead .face { flex: none; width: 38px; height: 38px; border-radius: 50%; border: 2px solid var(--ink); box-shadow: 0 0 0 2px var(--teller); background-color: #2b3570; background-repeat: no-repeat; background-size: 230% auto; background-position: 50% 9%; }
+#puzzle .jstamp { margin-left: auto; padding: 2px 10px 1px; border: 3px solid var(--teller); border-radius: 6px; color: var(--teller); font-family: var(--shout); font-weight: 400; font-size: 17px; letter-spacing: .05em; text-transform: uppercase; white-space: nowrap; transform: rotate(-3deg); }
+#puzzle .jny.told .track { border-top: 3px solid var(--teller); }
+#puzzle .track { flex: 0 1 auto; min-height: 0; list-style: none; margin: 0; padding: 8px 4px 10px; display: flex; align-items: stretch; gap: 24px; }
+#puzzle .track li { position: relative; display: flex; flex: 1 0 150px; max-width: 250px; }
+#puzzle .track li + li::before { content: '→'; position: absolute; left: -20px; top: 50%; transform: translateY(-50%); font-weight: 800; font-size: 18px; color: var(--box-edge); }
+#puzzle .tcard { position: relative; flex: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; text-align: left; padding: 10px 12px; border-radius: 8px; border: 3px solid var(--ink); background: var(--jpaper); color: var(--ink); font: inherit; box-shadow: 0 4px 0 rgba(0, 0, 0, .4); }
+#puzzle button.tcard { cursor: pointer; transition: transform .12s cubic-bezier(.2, 1.6, .4, 1); }
+#puzzle button.tcard:hover, #puzzle button.tcard:focus-visible { background: #fff3bf; outline: none; }
+#puzzle button.tcard:focus-visible { box-shadow: 0 0 0 3px var(--gold), 0 4px 0 rgba(0, 0, 0, .4); }
+#puzzle .tcard.on { background: #fff3bf; border-color: #d6262f; box-shadow: 0 0 0 3px #d6262f, 0 6px 0 var(--ink); transform: translateY(-2px) rotate(-1deg); }
+#puzzle .tcard.kind-step { border-style: dashed; background: color-mix(in srgb, var(--jpaper) 80%, #8a93b8); }
+#puzzle .tcard.kind-sale { box-shadow: inset 0 6px 0 var(--gold), 0 4px 0 rgba(0, 0, 0, .4); padding-top: 14px; }
+#puzzle .tcard.tried:not(.on) { background-image: repeating-linear-gradient(-45deg, rgba(134, 142, 150, .22) 0 6px, transparent 6px 12px); }
+#puzzle .tcard .ch { font-weight: 800; font-size: 15px; line-height: 1.25; }
+#puzzle .tcard .no { display: inline-grid; place-items: center; min-width: 20px; height: 20px; margin-right: 6px; padding: 0 5px; border-radius: 10px; background: var(--ink); color: #fff; font-size: 11.5px; font-weight: 800; vertical-align: 2px; }
+#puzzle .tcard .meta { display: grid; gap: 3px; }
+#puzzle .tcard .what { font-weight: 800; font-size: 13.5px; color: #4a4458; }
+#puzzle .tcard .trd { margin-left: 4px; padding: 0 5px; border-radius: 4px; background: #adb5bd; color: #111; font-size: 10px; font-weight: 800; text-transform: uppercase; vertical-align: 2px; }
+#puzzle .tcard .when, #puzzle .tcard .fields { font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: 12px; line-height: 1.45; }
+#puzzle .tcard .when { color: #4a4458; }
+#puzzle .tcard .fields { display: grid; gap: 1px; margin-top: 3px; padding-top: 4px; border-top: 2px solid rgba(33, 22, 43, .18); align-self: stretch; overflow-wrap: anywhere; }
+#puzzle .tcard .f i { font-style: normal; font-weight: 800; color: #4a4458; }
+#puzzle .tcard .credit { margin-top: auto; padding: 1px 8px; border-radius: 6px; border: 2px solid var(--ink); background: #fffdf6; font-weight: 800; font-size: 12.5px; white-space: nowrap; }
+#puzzle .tcard .credit.got { background: var(--gold); box-shadow: 0 2px 0 var(--ink); }
+/* Struck out: greyed paper and a line through every word. No fading: the words must still be readable. */
+#puzzle .tcard.struck { background: color-mix(in srgb, var(--jpaper) 72%, #868e96); background-image: repeating-linear-gradient(-45deg, rgba(33, 22, 43, .09) 0 6px, transparent 6px 12px); }
+#puzzle .tcard.struck .ch, #puzzle .tcard.struck .meta, #puzzle .tcard.struck .f { text-decoration: line-through; }
+#puzzle .tcard.struck .credit { background: none; border-style: dashed; }
+#puzzle .tcard .stamp { right: auto; left: 50%; top: 38%; transform: translateX(-50%) rotate(-9deg); white-space: nowrap; font-size: clamp(15px, 2vw, 22px); border-width: 4px; background: rgba(255, 253, 246, .92); animation-name: cardstamp; }
+@keyframes cardstamp { from { transform: translateX(-50%) rotate(-9deg) scale(2.4); opacity: 0; } }
+/* The stamp on a row put right sits in the heading, beside the title, so it never covers a card. */
+#puzzle .jhead .stamp { position: static; margin-left: auto; padding: 1px 10px 0; border-width: 3px; transform: rotate(-3deg); white-space: nowrap; font-weight: 400; font-size: clamp(15px, 2vw, 20px); }
+#puzzle .jhead .jstamp + .stamp { margin-left: 0; }
+#puzzle .recut.models { margin: 0; flex: none; }
+#puzzle .recut.models .ctl { margin-bottom: 6px; }
+#puzzle .recut.models .note { margin-top: 0; min-height: 2.6em; line-height: 1.3; }
+@media (max-width: 640px), (max-aspect-ratio: 1/1) {
+  /* On a narrow screen the row is a timeline, top to bottom: each card as wide as the screen and as short as its words allow. */
+  #puzzle .jny { justify-content: flex-start; gap: 6px; }
+  #puzzle .jhead { font-size: 14px; gap: 8px; }
+  #puzzle .jhead .face { width: 30px; height: 30px; }
+  #puzzle .jstamp { font-size: 13px; padding: 1px 6px 0; border-width: 2px; }
+  #puzzle .track { flex: 1 1 auto; flex-direction: column; gap: 13px; padding: 4px 3px 8px; min-height: 96px; }
+  #puzzle .track.more-down { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 26px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 26px), transparent); }
+  #puzzle .track li { flex: none; max-width: none; }
+  #puzzle .track li + li::before { content: '↓'; left: 14px; top: -15px; transform: none; font-size: 13px; line-height: 1; }
+  #puzzle .tcard { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 8px; row-gap: 2px; padding: 6px 9px 7px; min-height: 44px; box-shadow: 0 3px 0 rgba(0, 0, 0, .4); }
+  #puzzle .tcard .ch { grid-column: 1; grid-row: 1; font-size: 14px; }
+  #puzzle .tcard .credit { grid-column: 2; grid-row: 1; margin: 0; font-size: 11.5px; }
+  #puzzle .tcard .meta { grid-column: 1 / -1; display: block; font-size: 12.5px; }
+  #puzzle .tcard .what { font-size: 12.5px; }
+  #puzzle .tcard .what::after { content: ' · '; }
+  #puzzle .tcard .when { font-size: 11.5px; }
+  #puzzle .tcard .fields { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0 12px; margin-top: 2px; padding-top: 3px; font-size: 11.5px; }
+  #puzzle .tcard.kind-sale { padding-top: 10px; }
+  #puzzle .tcard .stamp { top: 22%; font-size: 15px; border-width: 3px; }
+  /* The note goes over the tabs here: when it runs to a second line the row above gives up the room, and no tab moves under a thumb. */
+  #puzzle .recut.models { display: flex; flex-direction: column-reverse; gap: 5px; padding: 6px 8px; }
+  #puzzle .recut.models .ctl { margin-bottom: 0; }
+  #puzzle .recut.models .lab { display: none; }
+  #puzzle .recut.models .seg { display: flex; flex: 1; }
+  #puzzle .recut.models .seg button { flex: 1 1 auto; padding: 6px 8px; font-size: 12.5px; }
+  #puzzle .recut.models .note { font-size: 12.5px; min-height: 0; }
+  #puzzle .jhead { flex-wrap: wrap; }
+  #puzzle .jhead .stamp { font-size: 14px; border-width: 2px; }
+  /* The line of status over the two buttons, so the row above keeps as much of the screen as it can. */
+  #puzzle.journey .foot { gap: 6px 8px; }
+  #puzzle.journey .foot .status { flex-basis: 100%; font-size: 13px; }
+  #puzzle.journey .foot .go { flex: 1; }
+}
+@media (prefers-reduced-motion: reduce) { #puzzle button.tcard { transition: none; } #puzzle .tcard.on { transform: none; } }
 
 /* A role card from the party game. */
 .rolecard { position: relative; display: grid; gap: 4px; justify-items: center; max-width: 320px; margin: 6px auto 10px; padding: 18px 20px 22px; background: #fdf6e3; color: var(--ink); border: 3px solid #7b2d4a; border-radius: 14px; outline: 2px solid #7b2d4a; outline-offset: -9px; box-shadow: 0 6px 0 rgba(0, 0, 0, .35); text-align: center; }

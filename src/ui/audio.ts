@@ -16,7 +16,7 @@ export type Cue =
   | 'press' | 'shout' | 'hurt' | 'gameover'
   | 'gain' | 'update' | 'testimony' | 'cross'
   | 'verdict' | 'gavel' | 'lead' | 'pin' | 'move' | 'stamp'
-  | 'watch' | 'tell' | 'pop' | 'gong' | 'squeak' | 'static' | 'slack'
+  | 'watch' | 'tell' | 'pop' | 'gong' | 'squeak' | 'static' | 'slack' | 'clack'
   | 'breakdown' | 'slam' | 'bounce';
 
 /** How a character's text sounds. */
@@ -338,6 +338,13 @@ const SYNTH: Record<Cue, () => void> = {
     noise({ dur: 0.22, filter: 'bandpass', freq: 2200, q: 0.5, gain: 0.2 });
     for (let i = 0; i < 4; i++) noise({ at: Math.random() * 0.2, dur: 0.02, filter: 'highpass', freq: 4000, gain: 0.3 });
   },
+  // A flip counter: the flap lets go, falls and lands. The War Room's sign, going back to 0.
+  clack: () => {
+    noise({ dur: 0.018, filter: 'highpass', freq: 3200, gain: 0.28 });
+    noise({ at: 0.07, dur: 0.03, filter: 'bandpass', freq: 1400, q: 1.5, gain: 0.5 });
+    tone(150, { at: 0.07, dur: 0.07, to: 90, gain: 0.3, type: 'square' });
+    noise({ at: 0.13, dur: 0.015, filter: 'highpass', freq: 2600, gain: 0.14 });
+  },
 };
 
 /** Play a named cue. Safe to call before the first click: it just does nothing. */
@@ -433,6 +440,7 @@ export function cuesInText(text: string): Cue[] {
   if (/\*GONG\*|\*rings gong\*/i.test(text)) out.push('gong');
   if (/\(Squeak\.\)/.test(text)) out.push('squeak');
   if (/\*(speakerphone )?crackle\*|\(static\.?\)/i.test(text)) out.push('static');
+  if (/\*clack\*/i.test(text)) out.push('clack');
   return out;
 }
 
@@ -640,7 +648,8 @@ function bed(filter: BiquadFilterType, freq: number, gain: number, q = 0.7) {
 
 /**
  * Very quiet sound for the room: 'hum' (an office), 'clock' (the Data Room, the library), 'fire' (the lodge,
- * the manor), 'wind' (outdoors) or 'party' (glasses now and then). Null for calls, Slack and screens.
+ * the manor), 'wind' (outdoors), 'party' (glasses now and then) or 'murmur' (an open-plan floor behind
+ * glass: the War Room). Null for calls, Slack and screens.
  */
 export function setAmbience(kind: string | null) {
   if (kind === ambKind) return;
@@ -662,7 +671,7 @@ export function setAmbience(kind: string | null) {
   if (!kind) return;
   const live = () => ctx && ctx.state === 'running' && musicOn && volume > 0 && !document.hidden;
   const A = (f: number, o: Omit<ToneOpts, 'bus'>) => tone(f, { ...o, bus: amb });
-  if (kind === 'hum' || kind === 'clock' || kind === 'party') bed('lowpass', 220, 0.035);
+  if (kind === 'hum' || kind === 'clock' || kind === 'party' || kind === 'murmur') bed('lowpass', 220, 0.035);
   if (kind === 'clock') {
     let tick = 0;
     ambTimer = window.setInterval(() => {
@@ -676,6 +685,16 @@ export function setAmbience(kind: string | null) {
       A(f, { dur: 0.35, gain: 0.012, type: 'sine', attack: 0.002 });
       A(f * 1.5, { dur: 0.25, gain: 0.006, type: 'sine', attack: 0.002 });
     }, 1500);
+  } else if (kind === 'murmur') {
+    // Voices through glass, with no words in them, and a keyboard somewhere.
+    const { f, g } = bed('bandpass', 520, 0.02, 1.4);
+    ambTimer = window.setInterval(() => {
+      if (!live()) return;
+      const t = ctx!.currentTime;
+      f.frequency.setTargetAtTime(380 + Math.random() * 420, t, 0.5);
+      g.gain.setTargetAtTime(0.012 + Math.random() * 0.022, t, 0.6);
+      if (Math.random() < 0.3) for (let i = 0; i < 3; i++) noise({ at: i * (0.07 + Math.random() * 0.05), dur: 0.012, filter: 'highpass', freq: 3000, gain: 0.012, bus: amb });
+    }, 900);
   } else if (kind === 'fire') {
     bed('lowpass', 420, 0.05);
     ambTimer = window.setInterval(() => {

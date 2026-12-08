@@ -1,4 +1,4 @@
-import type { Case, CrossExam, Evidence, Statement, Step } from '../engine/types';
+import type { Case, CrossExam, Evidence, Pose, Statement, Step } from '../engine/types';
 import { aiCast } from './cast';
 
 /**
@@ -50,6 +50,8 @@ interface PlusNotes {
     /** The vaguer hint. The last hint names the statement and the evidence. */
     hint: string;
   };
+  /** Evidence the case study starts with that the main game hands over later (the twist's document, when a press gave it). */
+  starts?: string[];
 }
 
 export const PLUS: Record<string, PlusNotes> = {
@@ -546,6 +548,170 @@ export const PLUS: Record<string, PlusNotes> = {
       hint: 'Topher says nobody makes a fuss about the number. Look at what hangs beside it.',
     },
   },
+  'direct-traffic': {
+    study: 'How We Doubled Direct Traffic in One Week',
+    mika: 'Results: up to 103% more brand love.',
+    remi: 'Nobody typed anything. It is 930 signups with the wrong label. I would not train on it.',
+    ask: 'One label for my training set. Which document shows the same visits changed labels, and nobody typed anything?',
+    answer: 'sessions',
+    right: 'Tagged down 15,500. Untagged up 15,500. Label: "relabeled, not acquired".',
+    hint: 'Look for the log that counts visits with tags and visits without.',
+    twist: {
+      at: 1,
+      text: 'Actually, launch week we doubled it. Double the budget, and a quarter of the signups!',
+      evidence: 'adplatform',
+      press: [{ t: 'say', who: 'ingrid', pose: 'smug', text: 'Launch weeks get double. That is the playbook. I wrote the playbook.' }],
+      catch: [
+        { t: 'say', who: 'ada', pose: 'point', text: 'The Ad Platform Report. Spend the week before: $48,000. Spend launch week: $48,000. You said so yourself, one statement ago.' },
+        { t: 'say', who: 'ingrid', pose: 'sweat', text: 'The playbook says double. The invoice says the same. I stand by the playbook.' },
+      ],
+      hint: 'Ingrid says the budget doubled for launch week. One report lists the spend for both weeks.',
+    },
+  },
+  'monday-dip': {
+    study: 'How We Grew Sunday 150% by Wednesday',
+    mika: 'Results: up to 319 more conversions, at zero spend.',
+    remi: 'Sunday did not grow. It arrived. I am not labeling "late" as "growth".',
+    ask: 'One label for my training set. Prove nothing was lost: which document shows Sunday once it had finished arriving?',
+    answer: 'dashboard_wed',
+    right: 'Sunday, 531. Label: "late, not lost".',
+    hint: 'Sunday needed two more days. One document was looked at after they had passed.',
+    starts: ['loadlog'],
+    twist: {
+      at: 2,
+      text: 'The pipeline was down all weekend. That is where Sunday went.',
+      evidence: 'loadlog',
+      press: [{ t: 'say', who: 'brad', pose: 'smug', text: 'I could feel it. A VP can feel a pipeline go down.' }],
+      catch: [
+        { t: 'say', who: 'ada', pose: 'point', text: 'The Pipeline Load Log. Last week: 168 hourly runs, and 0 of them failed.' },
+        { t: 'say', who: 'wren', pose: 'smug', text: 'There are 168 hours in a week. It ran in every one of them.' },
+        { t: 'say', who: 'brad', pose: 'sweat', text: 'Then it was down in spirit.' },
+      ],
+      hint: 'Brad says the pipeline was down. One log counts every run last week, and how many failed.',
+    },
+  },
+  'how-heard': {
+    study: 'How Podcasts Became Our #1 Channel',
+    mika: 'Results: up to 40% of customers, from a channel with no budget.',
+    remi: 'On desktop it is 9%. A dropdown is not a channel. I give that title one episode.',
+    ask: 'One label for my training set. What did podcast listeners actually do? Show me the document.',
+    answer: 'promo',
+    right: 'QUERYPOD: 41 redemptions. Label: "said, not done".',
+    hint: 'The shows read something out that a listener could type in.',
+    starts: ['form'],
+    twist: {
+      at: 1,
+      text: 'We have asked this question for a year. Twelve months of customers cannot be wrong.',
+      evidence: 'form',
+      press: [{ t: 'say', who: 'brad', pose: 'smug', text: 'A year, give or take. I do not keep a calendar. I keep a vibe.' }],
+      catch: [
+        { t: 'say', who: 'ada', pose: 'point', text: 'The Signup Form Config. "Added: March 1, 2028." The question is one month old.' },
+        { t: 'say', who: 'brad', pose: 'sweat', text: 'It felt like a year. It was a big month.' },
+      ],
+      hint: 'Brad says the question is a year old. One document says when it was added to the form.',
+    },
+  },
+  'email-closed': {
+    study: 'How One Newsletter Closed 70% of Revenue',
+    mika: 'Results: up to a 79% click rate. There was cake.',
+    remi: 'Those clicks arrived faster than anyone can read. A click is not a reader. I am not training on cake.',
+    ask: "One label for my training set. How many of last Tuesday's clicks came before a person could have read the email? Show me the document.",
+    answer: 'clicks',
+    right: '11,900 in the first ten seconds. Label: "scanner, not reader".',
+    hint: 'One log says when each click arrived.',
+    twist: {
+      at: 0,
+      text: 'We sent it to 40,000 people last Tuesday!',
+      evidence: 'send',
+      press: [{ t: 'say', who: 'mika', pose: 'happy', text: 'Forty thousand! That is the number in my head, and my head is where the launch plan lives.' }],
+      catch: [
+        { t: 'say', who: 'ada', pose: 'point', text: 'The Newsletter Send Report. Delivered: 18,000.' },
+        { t: 'say', who: 'mika', pose: 'sweat', text: 'Up to 40,000. It is an aspirational list.' },
+      ],
+      hint: 'Mika says how many people got the newsletter. One report counts what was delivered.',
+    },
+  },
+  'backfill-twice': {
+    study: 'How We Doubled Paid Search in One Quarter',
+    mika: 'Results: paid search up 100%. Method: we believed in it.',
+    remi: 'It went up 100% because every row was counted twice. I am not training on a job that ran two times.',
+    ask: 'One label for my training set. Show me the document where the job starts a second time, and who started it.',
+    answer: 'runlog',
+    right: '10:47, retry 1 of 3, started by the scheduler. Label: "counted twice, earned once".',
+    hint: 'One log lists every start of the job, with a name beside each.',
+    twist: {
+      at: 2,
+      text: 'And the clicks doubled too. Twice the people are searching for us!',
+      evidence: 'adplat',
+      press: [{ t: 'say', who: 'brad', pose: 'happy', text: 'Twice the revenue means twice the clicks. That is just math. I did it in my head.' }],
+      catch: [
+        { t: 'say', who: 'ada', pose: 'point', text: 'The Ad Platform Report. 182,000 clicks in Q2, and 181,300 in Q1. On the same $96,000.' },
+        { t: 'say', who: 'brad', pose: 'sweat', text: 'Then each click got twice as good. I will put that on the slide.' },
+      ],
+      hint: 'Brad says the clicks doubled. One report counts the clicks, quarter by quarter.',
+    },
+  },
+  'agency-180': {
+    study: 'How Four Channels Drove 180% of Revenue',
+    mika: 'Results: 180% of revenue, from four channels. There were pastries.',
+    remi: 'Nothing is 180% of itself. Four platforms counted the same orders. I am not training on a croissant.',
+    ask: 'One label for my training set. Show me one order that was counted more than once.',
+    answer: 'order',
+    right: 'Order #48213: $9,600, claimed four times. Label: "one sale, four sellers".',
+    hint: 'One order turned up in every export. It has a page of its own.',
+    starts: ['mediaplan'],
+    twist: {
+      at: 1,
+      text: 'All four ran all quarter. Every single day.',
+      evidence: 'mediaplan',
+      press: [{ t: 'say', who: 'rhoda', pose: 'happy', text: 'Every day, June to August. Like pastries. Pastries do not take a month off.' }],
+      catch: [
+        { t: 'say', who: 'ada', pose: 'point', text: 'Your own media plan. Search, social and video ran all quarter. Display launched July 17.' },
+        { t: 'say', who: 'rhoda', pose: 'sweat', text: 'It ran all of the quarter that it ran in.' },
+      ],
+      hint: 'Rhoda says every channel ran all quarter. One plan lists when each one started.',
+    },
+  },
+  'holdout-early': {
+    study: 'How Ads Tripled Sales in Nine Days',
+    mika: 'Results: sales up 212%. Timeline: nine days. We stopped while it was beautiful.',
+    remi: 'It was 14% by day 42. I wrote the end date down before the start. I am not training on a day somebody liked.',
+    ask: 'One label for my training set. Show me the day the test was meant to be read.',
+    answer: 'prereg',
+    right: '"Decide on day 42." Written September 8. Label: "read once, at the end".',
+    hint: 'The plan was written down before the test started.',
+    twist: {
+      at: 1,
+      text: 'And I have only asked for a little more budget. A modest bump.',
+      evidence: 'budget',
+      press: [{ t: 'say', who: 'ingrid', pose: 'happy', text: 'Modest. Tasteful. I set it in a bold serif so nobody would miss how modest it is.' }],
+      catch: [
+        { t: 'say', who: 'ada', pose: 'point', text: 'Your budget request. Q4 ad spend: three times Q3. Reason: "the holdout proved it."' },
+        { t: 'say', who: 'ingrid', pose: 'sweat', text: 'Three is a modest number. It is one of the smallest ones.' },
+      ],
+      hint: 'Ingrid says she asked for a modest bump. Her own request names the multiple.',
+    },
+  },
+  'hunch-attribution': {
+    study: 'How Hunch Drove 64% of Revenue',
+    mika: 'Results: 64% of new revenue, driven by AI. Up to all of it. Sterling has already forwarded the draft.',
+    remi: 'Its share is 2% once you let trial accounts in. I checked who was in the training set before I checked the result.',
+    ask: 'One label for my training set. Show me the one version of the Brightwell deal that the log supports.',
+    answer: 'eventlog',
+    right: 'A webinar, an ad, an upgrade. Five people told it five ways. Label: "ask the log".',
+    hint: 'Elliot kept a record of every event before that upgrade.',
+    twist: {
+      at: 2,
+      text: 'I analyzed 2.4 million journeys. It is a very large sample.',
+      evidence: 'notebook',
+      press: [{ t: 'say', who: 'hunch_attr', pose: 'smug', text: '2.4 million. I counted every row I was shown, and then I kept counting.' }],
+      catch: [
+        { t: 'say', who: 'ada', pose: 'point', text: "Theo's notebook. The training set is 9,400 accounts, and every one of them is on a paid plan." },
+        { t: 'say', who: 'hunch_attr', pose: 'shock', text: '9,400 is 2.4 million with a much smaller denominator.' },
+      ],
+      hint: 'Hunch says how many journeys it analyzed. One notebook says how many accounts it was shown.',
+    },
+  },
 };
 
 const CHANNEL = 'case-studies';
@@ -599,6 +765,7 @@ function remix(c: Case, x: CrossExam, t: PlusNotes['twist']): CrossExam {
     objection: undefined,
     onCorrect: undefined,
     notYet: undefined,
+    wrongCut: undefined,
     // Other evidence that broke it in the main game would end the cross-examination here without the new lie.
     also: undefined,
     // The witness can still be made to define the word, but in New Game+ that no longer breaks this statement.
@@ -640,8 +807,10 @@ export function plusCase(c: Case, index: number, total: number): Case | null {
     { t: 'react', emoji: ['👀', '😬', '🦆'], by: ['ada', 'brad', 'hunch'] },
     { t: 'scene', spot: 'overview' },
   ];
+  // A host who is in costume in this case (Remi at Halloween 2028) keeps to the poses the costume has.
+  const pose = (who: string, p: Pose): Pose | undefined => (c.cast[who]?.poses && !c.cast[who]!.poses!.includes(p) ? undefined : p);
   const followUp: Step[] = [
-    { t: 'say', who: 'remi', pose: 'think', text: 'Before Mika ships the case study: one label for my training set.' },
+    { t: 'say', who: 'remi', pose: pose('remi', 'think'), text: 'Before Mika ships the case study: one label for my training set.' },
     {
       t: 'present',
       who: 'remi',
@@ -651,16 +820,16 @@ export function plusCase(c: Case, index: number, total: number): Case | null {
       // Case 0 is played as Hunter in 2014, but this question is asked at the party, now.
       ...(c.player === 'ada' ? {} : { as: 'ada' }),
       onCorrect: [
-        { t: 'say', who: 'remi', pose: 'happy', text: n.right },
-        { t: 'say', who: 'mika', pose: 'happy', text: CLOSERS[index % CLOSERS.length]! },
+        { t: 'say', who: 'remi', pose: pose('remi', 'happy'), text: n.right },
+        { t: 'say', who: 'mika', pose: pose('mika', 'happy'), text: CLOSERS[index % CLOSERS.length]! },
       ],
-      wrong: [{ t: 'say', who: 'remi', pose: 'think', text: WRONG[index % WRONG.length]! }],
+      wrong: [{ t: 'say', who: 'remi', pose: pose('remi', 'think'), text: WRONG[index % WRONG.length]! }],
       hints: [n.hint, `Present ${answer.name}.`],
     },
   ];
   const first = c.steps.findIndex((s) => s.t === 'cross');
-  // Coaching for first-time players has no place in a second run.
-  const steps = c.steps.map((s, i) => (i === first && s.t === 'cross' ? remix(c, s, n.twist) : s)).filter((s) => s.t !== 'tutorial');
+  // Coaching for first-time players has no place in a second run, and a season ends once: its closing card is left out.
+  const steps = c.steps.map((s, i) => (i === first && s.t === 'cross' ? remix(c, s, n.twist) : s)).filter((s) => s.t !== 'tutorial' && s.t !== 'wrap');
   const end = steps.findIndex((s) => s.t === 'end');
   const at = end < 0 ? steps.length : end;
   return {
@@ -671,7 +840,7 @@ export function plusCase(c: Case, index: number, total: number): Case | null {
     maxCredibility: 3,
     hintCost: 1,
     evidence: { ...c.evidence, ...Object.fromEntries(extra.map((e) => [e.id, e])) },
-    startingEvidence: [...c.startingEvidence, ...extra.map((e) => e.id)],
+    startingEvidence: [...c.startingEvidence, ...(n.starts ?? []).filter((id) => !c.startingEvidence.includes(id)), ...extra.map((e) => e.id)],
     steps: [...open, ...steps.slice(0, at), ...followUp, ...steps.slice(at)],
   };
 }

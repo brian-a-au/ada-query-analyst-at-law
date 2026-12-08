@@ -17,7 +17,7 @@ Every sound effect in the game is synthesised in the browser by `src/ui/audio.ts
 | `lead`, `pin`, `move` | Investigation: a lead is settled, a pin is examined, a door. |
 | `tick`, `stamp` | Reconcile and Chart Crimes: a number or part is picked; the crime is stamped. |
 | `select`, `confirm`, `cancel`, `nav`, `open`, `pop`, `slack` | Buttons, statement arrows, the Evidence Drive, emoji reactions, Slack messages. |
-| `gong`, `squeak`, `static` | Triggered by the script itself: a line containing `*GONG*` or `*rings gong*`, `(Squeak.)`, or `*crackle*`. |
+| `gong`, `squeak`, `static`, `clack` | Triggered by the script itself: a line containing `*GONG*` or `*rings gong*`, `(Squeak.)`, `*crackle*`, or `*clack*` (the War Room's sign flipping back to 0). |
 
 ## Mixing
 

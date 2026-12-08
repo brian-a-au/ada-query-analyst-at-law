@@ -26,6 +26,7 @@ This page has three parts. The first part lists what the game does for players w
 - Credibility has a text form, e.g., "4 of 5".
 - A chart has a label that reads out every value of every line.
 - A rival's slide has a list of its values as text.
+- A customer journey (Series C) is a numbered list of cards. Each card gives its channel, what happened, the time, its fields and the credit that the chosen model gives it. The credit is also written as one sentence under the cards, e.g., "Last touch: 100% to card 4 (Direct)." The models are a group of buttons, and the group marks the one that is chosen.
 - Buttons that show only a symbol have a name, e.g., "Next statement".
 - Pictures of people, rooms and evidence are decoration. The words next to them carry the information, so the pictures are hidden from a screen reader.
 
@@ -34,6 +35,9 @@ This page has three parts. The first part lists what the game does for players w
 - Settings has three sizes for the dialogue text, named Normal, Large and Larger. The setting is called **Dialogue size**. It changes the text in the dialogue box only. Evidence, puzzles, the Log and the menus keep their size.
 - Charts do not rely on colour alone. From the second line on, each line has its own dash pattern and its own marker shape.
 - Evidence you already tried on a statement is marked with the words "TRIED HERE", not only with a colour.
+- In a customer journey, a card you already tried is marked with the word "tried", and a card that is struck out is marked with a stamp in words. A card that no model can see has a dashed border and the words "No model sees this".
+- Once Series C is closed, a sign on the title screen counts the days since. It is one image with a text alternative that reads the sign and its number ("Days since someone blamed attribution: 3"). It is not a control and takes no focus. On a phone it is in the menu beside Settings; while a saved game is waiting it is left out there, because the menu has no free place for it.
+- In the Growth War Room (Series C), the sign and the poster on the wall are scenery. A line of dialogue says what the sign reads each time it changes, and the poster is an item in the Evidence Drive with its full text. On a phone the character covers the wall, so these words are the only way to read them.
 - The layout is built for a 1280 by 720 laptop and for a 360 by 640 phone that is held upright. When a phone is held sideways, the game shows a notice that asks you to turn it upright. You can choose to play sideways anyway.
 
 ### Motion, sound and timing
@@ -99,6 +103,7 @@ The aim is for Ada Query: Analyst at Law to meet the Web Content Accessibility G
 - The browser test runs axe-core 4.14, through @axe-core/playwright, on the first screen of each kind. It uses the WCAG 2.1 A and AA rules, and no rule is turned off. The test fails on any violation. On December 7, 2026 it played every case on the desktop size (1280 by 800) and on the phone size, and it found none.
 - Before each click, the browser test checks that the button is on screen, that nothing covers it, and that it is at least 24 pixels wide and tall.
 - On the first screen of each kind, the browser test also checks that the main boxes fit the window from side to side. On a Chart Crimes slide it checks that every part you can tap is at least 24 pixels wide and tall.
+- The customer journey screen is first used in Series C Case 1. The browser test plays it there and through a test case (`tests/fixtures/journey.ts`), on both sizes. On each journey it runs axe, checks that every card and every model button is at least 24 pixels wide and tall, checks that the model switcher and the buttons under the row are on screen, and checks that switching the model changes the credit and costs no Credibility. Each card has a number, the credit a model gives is written on each card and in one sentence under the row, and a card that was tried or struck out is marked with words, not only with a colour.
 - With `--phone`, the browser test makes the same checks, axe included, at 360 by 640 with touch. This is the smallest phone that the layout is built for. It also turns the phone sideways and checks the notice.
 - With `--webkit` or `--firefox`, the browser test plays in WebKit or in Firefox. On December 7, 2026 it played every case in WebKit on the phone size and in Firefox on the desktop size. Every case closed, and no check failed.
 - An earlier audit checked keyboard focus and colour contrast on the title screen, the menus and the play screens. Its fixes are in the game. Examples are the "Next line" button, the focus that moves to **Next** or **Present**, and the scrolling boxes that take focus.
@@ -118,6 +123,7 @@ The aim is for Ada Query: Analyst at Law to meet the Web Content Accessibility G
 - The name of the speaker is shown above each line, but it is not part of the text that is announced. A screen reader user has to move to the name to hear who is talking.
 - Pictures of evidence have no text description. The name and the detail of each item hold everything needed to solve a case, and a picture never shows a number that the text does not.
 - In an investigation, the pins on the room picture are buttons in a list, so the keyboard reaches each one. A screen reader user does not learn where a pin is in the room. No case needs that to be solved.
+- On a phone, a customer journey is a list that scrolls from top to bottom. About two and a half cards fit on a 360 by 640 screen at once. The model buttons and the buttons under the list stay on screen.
 - A character's pose, e.g., a nervous look, is not described. A tell found with **Watch** is described in the line that follows it.
 - A phone held sideways does not work well. The dialogue box covers the witness. In an investigation some pins sit under the panel, and you cannot tap them. The notice that asks you to turn the phone is the only help.
 - A small window with a high browser zoom has the same problems as a phone held sideways, e.g., 200% zoom on a 1280 by 720 laptop. It gets no notice.

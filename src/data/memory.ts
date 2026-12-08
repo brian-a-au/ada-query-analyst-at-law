@@ -29,6 +29,14 @@ export const MEMORIES: Record<string, { text: string; true?: boolean }> = {
   'october-miracle': { text: 'Ada was at Potluckr in 2013, dressed as a ghost. (Ada was not at Potluckr. I am keeping it.)' },
   'lake-effect': { text: 'Ada went to the lake offsite. Every visitor was internal traffic, especially Ada.' },
   'number-only-up': { text: 'Ada’s favorite number only goes up. (Edited by Ada: “allowed to go down”. I have saved both.)' },
+  'direct-traffic': { text: 'Direct traffic rose because we went viral on a podcast. I listened to it twice.' },
+  'monday-dip': { text: 'Sunday is a day of rest. For data too. I respected that.' },
+  'how-heard': { text: '40% of customers heard about us on a podcast. I was the podcast.' },
+  'email-closed': { text: '79% of our readers clicked every link. Our readers are the most engaged in history.' },
+  'backfill-twice': { text: 'Paid search doubled in Q2 because I believed in it twice.' },
+  'agency-180': { text: 'We made 180% of our revenue last quarter. I rounded down to be safe.' },
+  'holdout-early': { text: 'Ads tripled sales on day 9. I stopped reading on day 10.' },
+  'hunch-attribution': { text: 'The model did nothing wrong. Eight times. My share is 2%.', true: true },
 };
 
 /** Memories that come from how the player plays rather than from one case. */

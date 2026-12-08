@@ -164,6 +164,73 @@ Brad has two chore coats, both edited from his reference: `brad_navy` (the navy 
 
 `personas` with no ids skips any persona that has packed art but no raw files, so committed art is never redrawn by accident. Name the persona to redraw it: `npm run art -- personas brad_navy`.
 
+## Series C
+
+Series C plays today with stand-ins: the Growth War Room and the investigation rooms are drawn in SVG, the five new people and Hunter's 2028 look are drawn from their `look`, and each costume shows its wearer. Everything below has its prompt in `config.mjs`. `npm test` (`tests/art.test.ts`) fails if a person, costume, room or evidence picture that a case uses has neither packed art nor a prompt. About 300 images in all, half of them talking frames. Run the steps in this order: a costume is edited from its wearer's reference, so the wearer comes first.
+
+1. The five new people (15 candidates). Pick one of each before going on:
+
+```bash
+npm run art -- refs wren mei theo astrid rhoda
+npm run art:review
+npm run art -- pick wren 1
+npm run art -- pick mei 1
+npm run art -- pick theo 1
+npm run art -- pick astrid 1
+npm run art -- pick rhoda 1
+```
+
+2. Hunter in 2028 and the season wardrobe (6 images). `hunter_consult` is edited from `hunter` with the beard, the beanie and the flannel gone. Look at it before going on: if any beard is left, redo it with `npm run art -- personas hunter_consult --force`, because the alpaca costume and his sweater are edited from it.
+
+```bash
+npm run art -- personas hunter_consult ada_c skyler_c elliot_c brad_c ingrid_c
+```
+
+3. Case costumes, Halloween 2028 and the holiday sweaters (19 images):
+
+```bash
+npm run art -- personas brad_pod mika_cake wren_night hunch_attr
+npm run art -- personas ingrid28 remi28 brad28 skyler28 mateo28 elliot28 hunter28
+npm run art -- personas ada_holiday skyler_holiday elliot_holiday brad_holiday hunter_holiday wren_holiday theo_holiday mei_holiday
+```
+
+4. Poses (105 images) and talking frames (129 images; a breakdown face gets none). `POSE_SETS` holds each list: the new people get three to five poses, `hunter_consult` and the wardrobe get all of them (`brad_c` also his `tell` and `broken`, `ingrid_c` her `broken`), a case costume three or four, a Halloween costume three (Mateo's one-line cameo has one) and a sweater one. Wren, Mei, Rhoda and Hunch Attribution also get a breakdown face (`broken` in `EXTRA_POSES`), made by the last `poses` line because their short lists in `POSE_SETS` leave it out.
+
+```bash
+npm run art -- poses wren mei theo astrid rhoda hunter_consult ada_c skyler_c elliot_c brad_c ingrid_c
+npm run art -- poses brad_pod mika_cake wren_night hunch_attr ingrid28 remi28 brad28 skyler28 mateo28 elliot28 hunter28
+npm run art -- poses ada_holiday skyler_holiday elliot_holiday brad_holiday hunter_holiday wren_holiday theo_holiday mei_holiday
+npm run art -- poses wren mei rhoda hunch_attr --pose broken
+npm run art -- talk wren mei theo astrid rhoda hunter_consult ada_c skyler_c elliot_c brad_c ingrid_c
+npm run art -- talk brad_pod mika_cake wren_night hunch_attr ingrid28 remi28 brad28 skyler28 mateo28 elliot28 hunter28
+npm run art -- talk ada_holiday skyler_holiday elliot_holiday brad_holiday hunter_holiday wren_holiday theo_holiday mei_holiday
+```
+
+5. Rooms (22 images). The four seat names are in both `SCENES` and `DESKS`, so the first line makes the War Room's four walls, its four desks and its wide shot. The second is the same room on Halloween (Case 7, set `warroom28`), which shows the plain room for any seat it does not have. The third is the seven rooms of the two investigations and the season card.
+
+```bash
+npm run art -- scenes warroom_judge warroom_prosecution warroom_witness warroom_defense warroom_overview
+npm run art -- scenes warroom28_judge warroom28_prosecution warroom28_witness warroom28_defense warroom28_overview
+npm run art -- scenes wrendesk scheduler whiteboard olddesk mldesk stagingapp boardroom card_C
+```
+
+6. Evidence pictures, one deciding document per case and the sign (9 images), then pack:
+
+```bash
+npm run art -- props redirect_config dashboard_footer signup_picker click_log run_log agency_deck lift_chart hunch_flag blame_sign
+npm run art:pack
+```
+
+Check before keeping anything:
+
+- **Each seat has its own wall.** Navy behind the bench (the sign on the left, three dashboards on the right), warm peach on the prosecution's side (glass on the left, the mood board on the right), birch slats behind the stand (the journey whiteboard on the left, Hunter's poster on the right) and white brick on the defence's side (shelves on the left, glass on the right). The seven investigation rooms each have their own light: a lamp and a night window at Wren's desk, cold teal in the scheduler room, a pink vending machine by the whiteboard, moonlight through blinds at Hunter's old desk, purple and green at Theo's, a test ribbon on the staging app, and walnut, brass lamps and snow outside the boardroom.
+- **Sight gags.** In each of the eight seat pictures, the sign, the poster, the boards, the shelves and the screens must sit in the outer quarters of the wall (the boxes in `GAGS` in `config.mjs`), and the middle half must be plain. Redo a seat with `--force` if something drifted toward the middle. `npm run play:browser -- direct-traffic holdout-early` leaves screenshots with a character in place in `play-report/desktop/`.
+- **Words and numbers.** A picture never shows a word or number its evidence text does not. The words allowed are in each prompt: "/go", "/signup" and "Keep query string"; "Data complete through Saturday 23:59."; "Podcast", "Search", "Friend or colleague" and "Continue"; "LinkGuard/3.1"; "retry 1 of 3, from step 1"; "Halo Effect Media drove $3,060,000."; "day 9"; "show_ask_hunch" and "plan != 'free'"; the sign, reading 0. Mika's cake says 79%, Mei's paddle 4 (5 on her sweater's), Wren's sweater "line 212".
+- **Pins.** The investigation pins must still sit on their props (`x`/`y` in `src/data/cases/c5.ts` and `c8.ts`): at Wren's desk the pager (left), the left monitor and the right monitor; in the scheduler room the settings panel (centre, below the middle) and the run log screen (upper right of centre); the boxed table on the whiteboard (right of centre); the fern's pot on Hunter's old desk (left of centre); at Theo's desk the laptop (centre), the framed chart (upper left) and the tower (right); in the staging app the two windows (left and right) and the flag panel (lower centre); in the boardroom the pre-reads (centre), the box (left) and the fern (right).
+- **Costumes are things**, never a character from a film, show or game.
+
+After packing, nothing in the game needs changing: every seat, person, costume and evidence picture is found by name. The Series C title line-up changes by itself from its stand-in to `TITLE_CAST_NEXT.C` in `src/data/titles.ts` (Ada in the fleece vest, Hunter clean-shaven, Wren, Skyler in the turtleneck, Hunch) once all four people have the pose it names, and its backdrop changes to `warroom_judge` once that picture exists. Run `npm test`, `npm run build` and `npm run play:browser` (then with `--phone`) afterwards.
+
 ## Smaller downloads
 
 Sprites are most of the game's download. `npm run art:pack` writes them at WebP quality 78 with the slowest, best encoder effort (it looks the same as 86 even zoomed in, at about three quarters of the bytes), and writes each talking frame as the open mouth alone, on a transparent canvas the size of the sprite. The game lays it over the still. A character's whole set of sprites went from about 950 KB to about 390 KB this way. Packing takes a few minutes longer than it used to.
@@ -175,7 +242,7 @@ Sprites are most of the game's download. `npm run art:pack` writes them at WebP 
 - Redo something: add `--force`, e.g. `npm run art -- poses ada --pose point --force`
 - More candidates: `npm run art -- refs ada --n 5 --force`
 - Talking animation (optional, 42 more images): `npm run art -- talk`, then `npm run art:pack`
-- Different model: add `GEMINI_IMAGE_MODEL=gemini-3-pro-image` to `.env` (slower and pricier, often better for reference designs)
+- Different model: the tool uses `gemini-nano-banana-3` and prints the model at the start of each run. To use another, add a line such as `GEMINI_IMAGE_MODEL=gemini-nano-banana-2.1` to `.env` (the default before Series C, if a new picture has to match an old one closely)
 
 ## Changing the look
 

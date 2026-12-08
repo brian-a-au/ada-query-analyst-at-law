@@ -23,6 +23,14 @@ import { pre0 } from './pre0';
 import { pre1 } from './pre1';
 import { pre2 } from './pre2';
 import { case0 } from './case0';
+import { c1 } from './c1';
+import { c2 } from './c2';
+import { c3 } from './c3';
+import { c4 } from './c4';
+import { c5 } from './c5';
+import { c6 } from './c6';
+import { c7 } from './c7';
+import { c8 } from './c8';
 import { plusCase } from '../plus';
 
 export { PLUS_INTRO } from '../plus';
@@ -37,20 +45,42 @@ export const MAIN_CASES: Case[] = [case1, case2, case3, case4, case5, case6, cas
 /** Case 0, the main story's ending. Closing it puts the duck on the title logo, whatever is registered after it. */
 export const ENDING_ID = 'number-only-up';
 
-/** Series C, an expansion set in 2028: registered after Pre-Seed, so its first case opens when Case 0 is closed. Empty until its cases land. */
-export const SERIES_C: Case[] = [];
+/**
+ * An expansion: a season added after the main story. It opens when the main story is closed, its cases open in
+ * order, and its last verdict is its own ending. It never changes what "finished" means, and one expansion never
+ * waits for another. `name` is the short name used in counts ("Series C 3/8").
+ */
+export interface Expansion {
+  season: Case['season'];
+  name: string;
+  cases: Case[];
+  /**
+   * A sign that hangs on the title screen once the expansion's last case is closed, and counts the days since:
+   * its words, before the number.
+   */
+  sign?: string;
+}
 
-/** Every case, in the order they unlock: each one opens when the one before it is closed. */
-export const CASES: Case[] = [...MAIN_CASES, ...SERIES_C];
+/**
+ * Every expansion, in the order they are listed. To add one: give it a season in `Case['season']` (the build
+ * then asks for its line in each per-season table), write its cases, and add an entry here. Nothing else decides
+ * what an expansion is: `src/engine/progress.ts` works everything out from this list.
+ *
+ * Series C is set in 2028: eight cases, and a sign that hangs on the title screen once the last one is closed.
+ */
+export const EXPANSIONS: Expansion[] = [{ season: 'C', name: 'Series C', cases: [c1, c2, c3, c4, c5, c6, c7, c8], sign: 'DAYS SINCE SOMEONE BLAMED ATTRIBUTION' }];
+
+/** Every case: the main story, then each expansion. */
+export const CASES: Case[] = [...MAIN_CASES, ...EXPANSIONS.flatMap((e) => e.cases)];
 
 /**
  * New Game+: a harder copy of every case, opened once the main story is finished. Built in `../plus.ts`.
  * The copies of the main story count themselves ("case study 3 of 24"); an expansion's copies count their own season.
  */
-export const PLUS_CASES: Case[] = [...MAIN_CASES.map((c, i) => plusCase(c, i, MAIN_CASES.length)), ...SERIES_C.map((c, i) => plusCase(c, i, SERIES_C.length))].filter((c): c is Case => !!c);
+export const PLUS_CASES: Case[] = [MAIN_CASES, ...EXPANSIONS.map((e) => e.cases)].flatMap((list) => list.map((c, i) => plusCase(c, i, list.length))).filter((c): c is Case => !!c);
 export const PLUS_TITLE = 'New Game+ · The Case Studies';
 
-/** Shown on the case select screen as "Coming soon". */
+/** Shown on the case select screen as "Coming soon", with their season. Take a case out of here when it is registered. */
 export const UPCOMING: UpcomingCase[] = [];
 
 export const SEASONS = {

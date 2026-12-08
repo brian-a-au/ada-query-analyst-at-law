@@ -3,7 +3,7 @@
 export type Pose = 'normal' | 'sweat' | 'shock' | 'smug' | 'happy' | 'think' | 'point' | 'glitch' | 'sorry' | 'stitched' | 'broken';
 
 /** Camera positions in the tribunal room. Each has its own background and desk. */
-export type Spot = 'defense' | 'prosecution' | 'witness' | 'judge' | 'cocounsel' | 'overview' | 'slack' | 'farmcall' | 'analyst' | 'zoom' | 'dataroom' | 'bullpen' | 'closet' | 'glassoffice' | 'kitchen' | 'finance' | 'lodge' | 'lodgekitchen' | 'dock' | 'manor' | 'library' | 'manorkitchen';
+export type Spot = 'defense' | 'prosecution' | 'witness' | 'judge' | 'cocounsel' | 'overview' | 'slack' | 'farmcall' | 'analyst' | 'zoom' | 'dataroom' | 'bullpen' | 'closet' | 'glassoffice' | 'kitchen' | 'finance' | 'lodge' | 'lodgekitchen' | 'dock' | 'manor' | 'library' | 'manorkitchen' | 'wrendesk' | 'scheduler' | 'whiteboard' | 'olddesk' | 'mldesk' | 'stagingapp' | 'boardroom';
 
 /** How a character is drawn. Portraits are generated SVG (see src/ui/portraits.ts). */
 export interface Look {
@@ -31,6 +31,11 @@ export interface Character {
   art?: string;
   /** Art to use until this character's own is generated (a costume falls back to the person wearing it). */
   fallbackArt?: string;
+  /**
+   * The only poses this costume has, or will have, art for, besides normal. Scripts keep its lines to these
+   * (the validator checks), so a costume written before its art exists does not ask for a picture nobody plans to draw.
+   */
+  poses?: Pose[];
   /** CSS filter applied to the sprite, e.g. a hue shift to tell copies apart. */
   filter?: string;
 }
@@ -41,7 +46,8 @@ export interface Character {
  */
 export interface ChartSpec {
   controls: { id: string; label: string; options: { id: string; label: string }[] }[];
-  labels?: string[];
+  /** The points along the bottom. A function when the cut changes them (nine days, or all 42). */
+  labels?: string[] | ((view: ChartView) => string[]);
   series?: (view: ChartView) => { name: string; values: number[]; color: string }[];
   /** Appended to every value label, e.g. "%" or "K". */
   unit?: string;
@@ -98,6 +104,7 @@ export type Step =
   | Testify
   | Vote
   | Accuse
+  | Journey
   /** Two definitions of one word, side by side (after a definition is presented against another witness's). */
   | { t: 'versus'; word: string; a: { who: string; text: string }; b: { who: string; text: string }; stamp?: string }
   /** A closing roll, styled as a sprint retro. `{closed}`, `{perfect}` and `{total}` in a line are filled from the save. */
@@ -106,6 +113,11 @@ export type Step =
   /** Coaching for a first-time player: shown the first time the case is played in the main game, skipped on a replay and left out of New Game+. */
   | { t: 'tutorial'; steps: Step[] }
   | { t: 'credits'; title: string; sections: { heading: string; lines: string[] }[]; sign: string }
+  /**
+   * A season's closing card, for the last case of an expansion: the season's title card again with `line` under
+   * it, then `steps` (one last beat). It goes after the verdict, as Case 0's credits do. Never in New Game+.
+   */
+  | { t: 'wrap'; line: string; steps?: Step[] }
   /** The verdict. With `choices`, the player picks one action item to really ship; later cases can read it with an `if` step. */
   | { t: 'end'; title: string; text: string; choices?: { id: string; label: string }[] };
 
@@ -156,6 +168,8 @@ export interface Statement {
   also?: Answer[];
   /** Callout used when the contradiction is presented. Defaults to "OBJECTION!". */
   objection?: string;
+  /** Played (free, and never marked as tried) when the right chart is presented here with the wrong cut. */
+  wrongCut?: Step[];
   /** Lines played after a correct contradiction. The cross-examination ends after them. */
   onCorrect?: Step[];
   /**
@@ -205,6 +219,8 @@ export interface InvAction {
   lead?: string;
   /** Only offered once this lead has been found. */
   needs?: string;
+  /** Only offered once the player holds every one of these: a question that takes two finds to ask. */
+  holds?: string[];
 }
 
 /**
@@ -227,6 +243,8 @@ export interface Present {
   who: string;
   prompt: string;
   answer: Answer;
+  /** Other evidence that answers it just as well. Same callout and `onCorrect`, so write those lines to fit either. */
+  also?: Answer[];
   objection?: string;
   onCorrect: Step[];
   wrong: Step[];
@@ -404,6 +422,77 @@ export interface Accuse {
   hints?: string[];
 }
 
+/** One card on a customer's journey: something that happened on the way to a sale, with the fields it was recorded with. */
+export interface Touch {
+  /** The channel a model files it under: "Paid social", "Direct", "Email". */
+  channel: string;
+  icon: string;
+  /** What happened, in a word or two: "Ad click", "Visit", "Purchase". */
+  what: string;
+  /** When, written as the evidence writes it: "Apr 18, 09:00:04". */
+  when: string;
+  /** Its source fields, as name and value: the URL, the UTM tags, the user agent. */
+  fields: [string, string][];
+  /**
+   * What the card is to an attribution model. A `touch` (the default) can be given credit. A `step` happened but
+   * no model sees it (a redirect, a click only the ad platform recorded). A `sale` is the conversion: the three
+   * standard models credit the touches before the first one.
+   */
+  kind?: 'touch' | 'step' | 'sale';
+}
+
+/**
+ * An extra tab on a journey's model switcher, for a model the standard three cannot work out (a data-driven one):
+ * each card's share of the credit, written out, 0 to 1. `fixed` is its credit once the journey is put right
+ * (over the `fixed` row, or the same row with the caught card struck); without it the tab is left off after the catch.
+ */
+export interface JourneyModel {
+  id: string;
+  label: string;
+  credit: number[];
+  fixed?: number[];
+  /** One line about how it works, shown while its tab is on. */
+  note?: string;
+}
+
+/**
+ * A customer's journey: a row of touchpoint cards in order, and under it a switcher that shows which card each
+ * attribution model credits (free, like re-cutting a chart). The player taps the one card that should not count:
+ * a visit that lost its tags, a click no person made, a touch after the sale.
+ *
+ * With `teller` the row is one person's version of events (the Rashomon round): every card but the answer is in
+ * the evidence, and the answer is the one the evidence does not support.
+ */
+export interface Journey {
+  t: 'journey';
+  who: string;
+  prompt: string;
+  /** Whose journey it is: "Brightwell Freight". The row's heading. */
+  title: string;
+  touches: Touch[];
+  /** The card that should not count, by position from 0. Several, when each is as right as the other (the same click listed twice). */
+  answer: number | number[];
+  /** What a right answer looks like, to finish "tap ...": "the click no person made". */
+  expect: string;
+  /** The tabs of the model switcher, in order. Defaults to first touch, last touch and linear. */
+  models?: ('first' | 'last' | 'linear' | JourneyModel)[];
+  /** Whose telling this is. Their name and face head the row. */
+  teller?: string;
+  /** How a teller's row is dressed: its colour (the teller's own by default), the cards' paper, and a stamp across the heading ("AS TOLD BY GROWTH"). */
+  style?: { color?: string; paper?: string; stamp?: string };
+  /** Stamped on the card when it is caught: "NOT A PERSON". */
+  caught: string;
+  /** The journey as it should have been recorded, shown after the catch. Without it the same row is shown with the card struck out. */
+  fixed?: Touch[];
+  /** One line over the row after the catch. */
+  fixedNote?: string;
+  objection?: string;
+  onCorrect: Step[];
+  wrong: Step[];
+  hints?: string[];
+  stakes?: number;
+}
+
 export interface Case {
   id: string;
   number: number;
@@ -450,4 +539,6 @@ export interface UpcomingCase {
   number: number;
   title: string;
   tagline: string;
+  /** The season it will join. It is then listed with that season's cases, and an expansion's teaser waits for the main story like its cases do. */
+  season?: Case['season'];
 }

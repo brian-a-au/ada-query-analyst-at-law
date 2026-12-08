@@ -1,3 +1,5 @@
+import type { Case } from '../engine/types';
+
 /** One line shown at the start of a case, under the HUD, for a few seconds. A different one each time. */
 export const TIPS = [
   'Correlation is not causation. (Hunch has asked us to note that this is disputed.)',
@@ -21,3 +23,23 @@ export const TIPS = [
   'The duck is listening.',
   'Every culprit in this game is a data bug. Everyone else is just having a week.',
 ];
+
+/**
+ * Tips a later season adds, one per case. They are shown in that season's cases only, beside the ones above, so
+ * the main story's cases show the tips they always did.
+ */
+export const SEASON_TIPS: Partial<Record<Case['season'], string[]>> = {
+  C: [
+    'Direct traffic means "no tags". It does not mean anyone typed anything.',
+    "A chart's last day is often still arriving. Look for where it says the data is complete through.",
+    'A survey answer depends on how the question was asked. Check the form, not only the results.',
+    'A click is a request for a link, from anyone or anything. Check how fast it came.',
+    'When an extra amount equals a whole channel exactly, look for that channel counted twice.',
+    'Platforms grade their own homework. If the claims add up to more than you sold, someone is counting twice.',
+    "A test's answer is on the day you planned to read it. Every other day is a preview.",
+    'Before you credit a touch, check that it happened before the sale.',
+  ],
+};
+
+/** The tips a case can show: the main list, and its own season's. */
+export const tipsFor = (season: Case['season']): string[] => [...TIPS, ...(SEASON_TIPS[season] ?? [])];

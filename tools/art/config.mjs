@@ -54,6 +54,12 @@ export const CHARACTERS = {
   yuki: 'Yuki Tanabe, a Japanese finance analyst in their early 20s. A bleached pale-blonde chin-length bob with dark roots, fair skin, big expressive dark eyes, an oversized mustard-yellow cardigan over a striped shirt, colorful sticky index tabs stuck along the cardigan sleeve, a compact mechanical keyboard hugged to the chest. Nervous, earnest, every feeling visible on the face.',
   kofi: 'Kofi Mensah, a Ghanaian-British man in his 30s, a business operations analyst. Short neat black hair, dark brown skin, round tortoiseshell glasses, a white shirt with the sleeves rolled to the elbows, a slim forest-green knitted tie, a chunky steel pilot watch. He holds a tablet showing a spreadsheet. Calm, thoughtful, quietly proud of his models.',
   desmond: 'Desmond Clarke, a Jamaican-British man in his 60s, an external auditor. Close-cropped grey hair and a tidy grey moustache, dark brown skin, half-moon reading glasses low on the nose, a tweed three-piece suit with a burgundy bow tie, a wooden rubber stamp hanging from a chain on his waistcoat. He holds a clipboard. Dignified, unhurried, faintly amused.',
+  // ---- Series C (2028). Five new people.
+  wren: 'Wren Backfill, a woman in her early 30s, a data engineer who is on call most nights and never panics. Warm medium-brown skin, black hair in a practical high bun with a few loose strands, dark brown eyes, a steady, dry, unimpressed half-smile. A slate-teal zip hoodie over a bright orange t-shirt, big orange over-ear headphones resting around her neck, and a small black pager clipped to the hoodie pocket.',
+  mei: 'Mei Zhou, a Chinese-American woman in her mid 20s, a quantitative UX researcher who rates everything on a scale of 1 to 5. Glossy dark-brown hair in a chin-length bob tucked behind one ear with a yellow hair clip, no glasses, fair skin, bright precise dark eyes. A plum-purple cardigan over a pale-yellow collared shirt, a lanyard with a white ID badge, and in one hand a small round white scoring paddle on a stick showing a single large black number "4".',
+  theo: 'Theo Gradient, a Black man in his late 20s, a machine learning engineer who is delighted by everything. A short rounded afro, dark brown skin, square clear-framed glasses, a huge enthusiastic grin. A bright emerald-green hoodie with one small yellow line printed on the chest that slopes downward from left to right like a falling curve, and a steaming paper coffee cup in one hand.',
+  astrid: 'Astrid Schema, a Swedish woman in her 50s, a data architect, calm and exact. Pale ash-blonde hair combed straight back into a low knot, fair skin, calm blue eyes behind thin rectangular steel glasses, a small pleased smile. A charcoal turtleneck, an ID badge on a sky-blue lanyard, and a sky-blue whiteboard marker held upright in one hand like a pointer.',
+  rhoda: 'Rhoda Ross, a woman in her 40s, an account director at an advertising agency, warm and upbeat. Warm brown skin, soft dark-brown curls to her shoulders with a side part, brown eyes, a big friendly smile. A bright cobalt-blue blazer over a white top, a chunky yellow bead necklace, and a pink cardboard pastry box tied with white string held in both hands.',
 };
 
 /** Extra instructions added to every pose of one character, to keep signature props. */
@@ -82,6 +88,29 @@ export const POSE_NOTES = {
   skyler_lodge: 'Keep the cream sweater, the red scarf, the lanyard and the notebook.',
   marge_lodge: 'Keep the plum parka, the cream scarf, the glasses on their beaded chain and the binder under one arm.',
   priya_pod: 'Keep holding the podcast microphone in one hand, and keep the headphones around her neck.',
+  // Series C
+  wren: 'Keep the bun, the slate-teal hoodie, the orange headphones around her neck and the pager on the hoodie pocket.',
+  mei: 'Keep the bob with the yellow hair clip, the plum cardigan, the lanyard and the scoring paddle, which always shows the number "4".',
+  theo: 'Keep the clear-framed glasses, the emerald-green hoodie with the small yellow falling line on the chest, and the paper coffee cup in one hand.',
+  astrid: 'Keep the hair combed back, the steel glasses, the charcoal turtleneck, the sky-blue lanyard and the sky-blue marker in one hand.',
+  rhoda: 'Keep the cobalt-blue blazer, the yellow bead necklace and the pink pastry box, held in at least one hand.',
+  hunter_consult: 'He is clean-shaven in every pose: no beard, no moustache, no stubble. No beanie: his short brown hair shows. Keep the navy blazer, the white shirt, the tuft of white fluff on the lapel and the coffee mug.',
+  ada_c: 'Keep the bob, the glasses, the slate-blue fleece vest over the white shirt and the yellow lanyard.',
+  skyler_c: 'Keep the silver hair, the black turtleneck, the thin reading glasses and the yellow "SHIP IT" stress ball in one hand.',
+  elliot_c: 'Keep the half-rim glasses, the brown cardigan with elbow patches, the red pen behind the ear and the clipboard.',
+  brad_c: 'Keep the blond pompadour, the cream cable-knit sweater with the red tie knot showing at the collar, and the tiny rocket pin.',
+  ingrid_c: 'Keep the huge red glasses, the buzz cut, the black blazer and the small silver lapel pin.',
+  brad_pod: 'Keep the studio headphones over his hair, the black hoodie and the podcast microphone on its boom arm in one hand.',
+  mika_cake: 'Keep the paper party hat and the sheet cake held in both hands. The icing on the cake always reads "79%".',
+  wren_night: 'Keep the headlamp on her forehead, switched on, the oversized hoodie, the pager on its lanyard and the paper coffee cup.',
+  hunch_attr: 'Keep the tiny red necktie and the round gold badge with the "TM" mark.',
+  ingrid28: 'Keep the white lab coat, the goggles pushed up on her forehead over the red glasses, and the clipboard.',
+  remi28: 'Keep the bell curve sandwich board over his hoodie and the round glasses. His hands are free.',
+  brad28: 'Keep the hockey-stick chart costume: the line runs flat across his chest and bends sharply up over his right shoulder, above his head.',
+  skyler28: 'Keep the orange fox onesie with the hood up and its two pointed ears. A little silver hair shows under the hood.',
+  elliot28: 'Keep the red pen costume: the red tube around his body and the pointed red cap worn as a hat. His glasses still show.',
+  hunter28: 'Keep the fluffy cream alpaca suit with the hood up and its two small ears. His clean-shaven face shows in the hood: no beard.',
+  mateo28: 'Keep the giant yellow sticky note worn as a sandwich board and the round glasses.',
 };
 
 /** How each pose changes the reference. `normal` is the reference itself. */
@@ -141,6 +170,36 @@ export const PERSONAS = {
   // Series B Case 5: Priya has brought a podcast microphone.
   priya_pod: { from: 'priya', prompt: 'She has brought a podcast microphone: a chunky black broadcast microphone with a round black pop filter, on a short desk stand, held up in front of her chest in one hand. Big black over-ear headphones rest around her neck. Same top bun with the yellow pencil, same olive green cardigan over the cream blouse.' },
   duck13: { from: 'duck', prompt: 'The same rubber duck wearing a tiny orange felt pumpkin hat with a green stalk.' },
+  // ---- Series C (2028). Hunter is back in person, clean-shaven for the first time since 2014: his bearded sprites are never used after the closing party.
+  hunter_consult: { from: 'hunter', prompt: 'It is 2028 and he has shaved for a consulting job. He is completely clean-shaven: no beard, no moustache and no stubble at all, so his bare chin and jaw show for the first time. No beanie: short, slightly messy brown hair, combed for once. A navy blazer over a white dress shirt with the top button open, no tie, and one small tuft of white alpaca fluff stuck to the left lapel. No flannel shirt. He still holds the same coffee mug. Same green eyes and the same cheerful face.' },
+  // The season wardrobe: the five regulars in 2028. Same faces and hair, so nobody needs reintroducing.
+  ada_c: { from: 'ada', prompt: 'A 2028 look: instead of the teal blazer she wears a zip-up company fleece vest in deep slate blue over the same crisp white collared shirt, with a small upward arrow logo embroidered on the chest. A new bright yellow lanyard with a white ID badge. Same bob, same rectangular black glasses.' },
+  skyler_c: { from: 'skyler', prompt: 'A 2028 look: his hair is now completely silver, greyer than ever. A plain black turtleneck instead of his usual outfit, and thin rectangular reading glasses worn low on his nose. He still holds the yellow "SHIP IT" stress ball in one hand.' },
+  elliot_c: { from: 'elliot', prompt: 'A 2028 look: instead of the corduroy blazer he wears a chunky warm-brown knitted cardigan with tan leather elbow patches over a light shirt. The red pen is behind his ear, and he still has the half-rim glasses and the clipboard.' },
+  brad_c: { from: 'brad', prompt: 'A 2028 look: instead of the navy suit jacket he wears a cream cable-knit sweater, his "board meeting sweater", over the white shirt, with the collar and the knot of the bright red tie showing at the neck. The tiny rocket pin is pinned to the sweater. Same swooping blond pompadour and big grin.' },
+  ingrid_c: { from: 'ingrid', prompt: 'A 2028 look: instead of the jumpsuit with the white collar she wears a sharp black blazer over a black top, with one small silver lapel pin shaped like a single elegant lowercase letter "g". Same silver buzz cut and huge round bright-red glasses.' },
+  // Case costumes.
+  brad_pod: { from: 'brad', prompt: 'He has started a podcast: big black studio headphones worn over his pompadour, a black hoodie over his shirt and red tie with white lettering on the chest that reads "UPWARD MOBILITY: THE PODCAST", and in one hand a chunky broadcast microphone on a short folding boom arm that he carries around with him. Very pleased with the gear.' },
+  mika_cake: { from: 'mika', prompt: 'She is carrying a cake to a celebration: a small pointed paper party hat on her head, and in both hands a white rectangular sheet cake on a board, with "79%" piped on top in large coral-pink icing. No tumbler. Same coral-pink blazer and coral-pink hair tips.' },
+  wren_night: { from: 'wren', prompt: 'On call at 11 p.m.: an oversized dark grey hoodie with the sleeves pushed up, a headlamp on an elastic strap around her forehead with its small light switched on, the black pager hanging on a lanyard around her neck, and a paper cup of cold coffee in one hand. The headphones are gone. Same bun, a little more undone, and tired, steady eyes.' },
+  hunch_attr: { from: 'hunch', prompt: 'The same small robot dressed for a board meeting: a tiny bright red necktie fixed under its head, and a round gold badge on its body with the letters "TM" on it. Nothing else has changed.' },
+  // Halloween 2028 (Series C Case 7), fifteen years after Potluckr's Halloween Week. Things, not characters: nothing from a film, show or game.
+  ingrid28: { from: 'ingrid', prompt: 'A Halloween costume: a mad scientist. A long white lab coat buttoned up, round lab goggles pushed up onto her forehead above her red glasses, black rubber gloves, and a clipboard in one hand. Generic, like a costume-shop scientist.' },
+  remi28: { from: 'remi', prompt: 'A homemade Halloween costume: a bell curve. A large white cardboard sandwich board worn over his hoodie on two shoulder straps, cut along the top into the smooth symmetrical hump of a bell curve and outlined in thick cobalt blue, with a small paper name tag stuck to it that reads "p". He holds nothing.' },
+  brad28: { from: 'brad', prompt: 'A homemade Halloween costume: a hockey-stick chart. A long, thick, bright green foam line is strapped across his chest: it runs flat and level across his body, then bends sharply and shoots upward past his right shoulder to end above his head, like a line on a chart that suddenly goes up. He wears it over his usual shirt and red tie and is extremely proud of it.' },
+  skyler28: { from: 'skyler', prompt: 'A Halloween costume he has kept since 2013: a fuzzy orange fox onesie with a white chest patch, hood up, with two pointed ears on the hood, now slightly too small for him, the sleeves a little short. Plain and generic, like a pyjama onesie. A little silver hair shows under the hood.' },
+  mateo28: { from: 'mateo', prompt: 'A homemade Halloween costume: a giant sticky note. A big square of bright yellow cardboard worn over his cardigan on two shoulder straps like a sandwich board, with one corner curling up, and "How might we?" handwritten across it in thick black marker.' },
+  elliot28: { from: 'elliot', prompt: 'A homemade Halloween costume: a red pen. A smooth bright-red cardboard tube worn around his body from shoulders to waist, and a tall pointed red cone worn on his head as the pen cap, with a small silver clip on its side. His face and half-rim glasses show between the two. He holds nothing.' },
+  hunter28: { from: 'hunter_consult', prompt: 'A Halloween costume: an alpaca. A very fluffy cream-white fleece suit with the hood up, the hood topped with two small upright ears and a tuft of fluff, his clean-shaven face showing in the opening of the hood. Plain and generic, like a pyjama onesie. He holds nothing.' },
+  // The holiday party that ends Series C (December 2028): sweaters, seen in one scene, so normal and happy only.
+  ada_holiday: { from: 'ada', prompt: 'A knitted holiday sweater instead of the blazer: deep green, with a simple bar chart of five white bars knitted across the chest, rising from a straight baseline. Same bob and glasses, same yellow lanyard.' },
+  skyler_holiday: { from: 'skyler', prompt: 'A plain knitted holiday sweater in dark red that is clearly two sizes too big for him, the sleeves covering half of his hands. No pattern on it at all. He still holds the yellow "SHIP IT" stress ball.' },
+  elliot_holiday: { from: 'elliot', prompt: 'A knitted holiday sweater instead of the blazer: navy blue, with one large red pen knitted diagonally across the chest. Half-rim glasses, and the real red pen still behind his ear.' },
+  brad_holiday: { from: 'brad', prompt: 'A knitted holiday sweater instead of the suit jacket: bright red, with one white line knitted across the chest that runs flat, jumps up into a single tall narrow spike, and comes straight back down to flat. Same pompadour and grin.' },
+  hunter_holiday: { from: 'hunter_consult', prompt: 'A thick, slightly lumpy hand-knitted holiday sweater in cream wool instead of the blazer, with one brown alpaca knitted on the chest. Clean-shaven, no beanie. He still holds the coffee mug.' },
+  wren_holiday: { from: 'wren', prompt: 'A knitted holiday sweater instead of the hoodie: dark teal, with the words "line 212" knitted across the chest in orange block letters. No headphones. The pager is clipped to the hem.' },
+  theo_holiday: { from: 'theo', prompt: 'A knitted holiday sweater instead of the hoodie: emerald green, with one yellow curve knitted across the chest that starts high on the left and falls smoothly to low on the right. Same glasses and coffee cup.' },
+  mei_holiday: { from: 'mei', prompt: 'A knitted holiday sweater instead of the cardigan: plum purple, with "5/5" knitted on the chest in large pale-yellow numerals. She holds the scoring paddle, which now shows a large "5".' },
   caller: {
     style:
       'Prop sprite for a Japanese-style courtroom visual novel game. Crisp, clean black line art, flat cel shading, saturated colors. The object is centered and fills the middle of the image. Plain flat solid pure magenta background (#FF00FF) filling the whole image. No shadow on the background, no people, no border.',
@@ -186,6 +245,17 @@ export const EXTRA_POSES = {
   chip: { broken: "Deflated: his headset microphone has snapped in half, the big white grin has cracked into a grimace, and the gold watch dangles open from his wrist." },
   priya: { broken: "Overwhelmed: the yellow pencil in her bun has snapped in two and the bun is unravelling, hands up by her face." },
   topher: { broken: "Blown back: his sandy hair blown straight back as if hit by a gust of wind, the small brass gong mallet in his hand snapped in half, mouth open in shock." },
+  // Series C wardrobe: the same two moments in the 2028 clothes.
+  brad_c: {
+    broken: "Falling apart as his claim collapses: his blond pompadour has collapsed flat over his eyes, one cuff of the cream cable-knit sweater has unravelled into a long loose thread, his red tie has flipped out over the sweater's collar, and the slide clicker in his hand is sparking. Mouth open in a silent wail.",
+    tell: 'Caught in a nervous habit: one hand at his collar, pinching and straightening the knot of his red tie above the sweater, eyes glancing off to the side, a tight unconvincing smile, a single bead of sweat.',
+  },
+  ingrid_c: { broken: "Undone: one lens of her red glasses has a crack across it, the lapel pin hangs loose from the black blazer by its clasp, and she clutches her chest theatrically." },
+  // Series C witnesses. Each has a short list in POSE_SETS, so make these with `poses <ids> --pose broken`.
+  wren: { broken: "Rattled for the first time: the orange headphones have slipped off her neck and hang from one shoulder, the small black pager on her hoodie pocket is lit up and buzzing with little motion lines around it, her bun has come half undone, eyes wide, mouth open." },
+  mei: { broken: "Thrown off her scale: the round scoring paddle has snapped off its stick and spins in the air beside her, still showing the number \"4\", the yellow hair clip has sprung loose from her bob, eyes wide, mouth open." },
+  rhoda: { broken: "Caught out: the pink pastry box has burst open in her hands and three croissants are flying into the air around her, the yellow bead necklace has swung over one shoulder, her big smile frozen, eyes wide." },
+  hunch_attr: { broken: "A crash: the screen face shows a sad frown made of blocky pixels with two X eyes, the antenna bulb flickers and droops sideways, the tiny red necktie has flipped up over the screen, and the round gold \"TM\" badge hangs loose by one corner." },
 };
 
 export const POSE_SETS = {
@@ -214,10 +284,56 @@ export const POSE_SETS = {
   priya_pod: ['sweat', 'think', 'happy', 'shock'],
   marge13: ['think', 'smug', 'happy'],
   duck13: [],
+  // Series C. The five new people: no pointing, and the two with fewer lines get fewer poses (the same lists as `poses` in src/data/cast.ts).
+  wren: ['happy', 'think', 'sweat', 'shock', 'smug'],
+  mei: ['happy', 'think', 'sweat', 'shock', 'smug'],
+  rhoda: ['happy', 'think', 'sweat', 'shock', 'smug'],
+  theo: ['happy', 'think', 'sweat', 'shock'],
+  astrid: ['happy', 'think', 'shock'],
+  // `hunter_consult` and the season wardrobe (`ada_c`, `skyler_c`, `elliot_c`, `brad_c`, `ingrid_c`) get every pose, so they are not listed.
+  brad_pod: ['happy', 'smug', 'sweat'],
+  mika_cake: ['happy', 'shock', 'sweat'],
+  wren_night: ['think', 'shock', 'sweat', 'happy'],
+  hunch_attr: ['smug', 'happy', 'shock'],
+  ingrid28: ['happy', 'shock', 'sweat'],
+  remi28: ['happy', 'shock', 'sweat'],
+  brad28: ['happy', 'shock', 'sweat'],
+  skyler28: ['happy', 'shock', 'sweat'],
+  mateo28: ['happy'],
+  elliot28: ['happy', 'shock', 'sweat'],
+  hunter28: ['happy', 'shock', 'sweat'],
+  ada_holiday: ['happy'],
+  skyler_holiday: ['happy'],
+  elliot_holiday: ['happy'],
+  brad_holiday: ['happy'],
+  hunter_holiday: ['happy'],
+  wren_holiday: ['happy'],
+  theo_holiday: ['happy'],
+  mei_holiday: ['happy'],
 };
 
 const BG_STYLE =
   'Background art for a Japanese-style courtroom visual novel game. Painted with clean lines, soft lighting and rich color, matching cel-shaded character sprites. Eye-level view. No people, no characters, no foreground furniture in the bottom third of the image, which is just floor or wall so a desk can be placed in front later. No UI, no border. Any text on signs or screens is in English only.';
+
+// Shared wording for the Series C rooms. Sight gags keep to the outer quarters of the wall (see GAGS at the end of this file).
+// Each seat of the War Room has its own wall, as the conference room's seats do, so a cut across the room reads as a move.
+const WAR = 'a modern startup "Growth War Room" with glass partitions and a white ceiling strip';
+const DAYLIGHT = 'Cool, bright office daylight.';
+const HALLOWEEN = 'It is Halloween, late afternoon: warm orange light, a string of small orange lights along the top of the wall, and a few black paper bats taped high up near the left and right edges only.';
+const SIDES = 'Everything with words or a picture on it hangs on the outer quarters of the wall, between a fifth and a half of the way down the image. The middle half of the wall, from a quarter of the way in on the left to a quarter of the way in on the right, is plain empty wall with nothing on it.';
+// What each seat's wall is, and what hangs on it. The Halloween set adds its decorations to the same walls.
+const WAR_SIGN = 'a workplace-safety style sign: a cream board with a red band across its top that reads "DAYS SINCE SOMEONE BLAMED ATTRIBUTION" above a black mechanical flip counter showing one large white "0"';
+const WAR_JUDGE = `Behind the presiding chair in ${WAR}. This is the head of the room: the wall is painted deep navy blue, with a thin white picture rail near the top.`;
+const WAR_SCREENS = 'a tidy column of three small wall-mounted dashboard screens, one above another: a green line chart, a bar chart in five colours, and at the bottom a screen showing only a grey cloud icon with a question mark. No numbers on any of them';
+const WAR_PROSECUTION = `The wall behind the prosecution side of ${WAR}: the marketing and growth side of the room, its wall painted a warm pale peach. The left quarter of the view is a floor-to-ceiling glass partition with a blurred, busy open-plan office behind it.`;
+const WAR_BOARD = 'a large cork mood board crowded with paint-colour swatches, a funnel drawn in red marker on a sheet of paper, a yellow sticky note and one rocket sticker, all held with red pins, with no words on it';
+const WAR_WITNESS = `Behind the witness stand in ${WAR}: this wall is clad in pale birch wood slats running from floor to ceiling.`;
+const WAR_JOURNEY = "a whiteboard with one customer's journey drawn in blue marker: five dots joined by a single zigzag line, the last dot circled in red, and two sticky notes, with no words on it";
+const WAR_POSTER = 'a hand-lettered poster on cream paper, slightly crooked, held up with strips of yellow tape: it is headed "FIRST PRINCIPLES" in black marker over a red underline, with five numbered lines below drawn as loose marker scribbles that are not real words. No stars on the poster';
+const WAR_DEFENSE = `The wall behind the defense side of ${WAR}: the data team's side of the room, its wall white-painted brick. The right quarter of the view is a floor-to-ceiling glass partition with a blurred, quiet open-plan office behind it.`;
+const WAR_SHELVES = 'two white floating shelves: on the upper one a row of thick colourful binders and a trailing green plant, on the lower one a small black server box with four green lights and a small framed line chart. No words or numbers on anything';
+// The investigation rooms are all seen late at night, each by its own light.
+const NIGHT = 'It is late at night and the overhead lights are off, but everything is still clearly visible. No people.';
 
 /** Camera positions in conference room "Innovation", a startup meeting room run like a courtroom. */
 export const SCENES = {
@@ -278,6 +394,28 @@ export const SCENES = {
   potluckr13_prosecution: `${BG_STYLE} The founder's side of a scrappy startup office in October 2013 with exposed brick: a glass-walled corner office, a vision board, an orange beanbag chair, decorated for Halloween with paper bats, small pumpkins and orange streamers. There is no gong and no neon sign anywhere. String lights.`,
   potluckr13_witness: `${BG_STYLE} The social corner of a scrappy startup office in October 2013 with exposed brick: a banner with a cartoon casserole dish, a foosball table, a bowl of candy on a shelf of board games, decorated for Halloween with paper bats, small pumpkins and orange streamers. There is no gong and no neon sign anywhere. String lights.`,
   potluckr13_defense: `${BG_STYLE} The data corner of a scrappy startup office in October 2013 with exposed brick: a standing desk made of stacked cardboard boxes pushed against the wall, a monitor with sticky notes around it, a wall calendar for 2013, decorated for Halloween with paper bats, small pumpkins and orange streamers. There is no gong and no neon sign anywhere. String lights.`,
+  // ---- Series C: the Growth War Room (set `warroom`). Sight gags follow GAGS below: the outer quarters of the wall, never the middle.
+  warroom_judge: `${BG_STYLE} ${WAR_JUDGE} ${DAYLIGHT} On the left quarter of the wall, well away from the centre, hangs ${WAR_SIGN}. On the right quarter of the wall, ${WAR_SCREENS}. ${SIDES}`,
+  warroom_prosecution: `${BG_STYLE} ${WAR_PROSECUTION} ${DAYLIGHT} On the right quarter of the wall, ${WAR_BOARD}. At the far right edge stands a tall roll-up banner printed with one big white upward arrow on bright red and no words. ${SIDES}`,
+  warroom_witness: `${BG_STYLE} ${WAR_WITNESS} ${DAYLIGHT} On the left quarter of the wall, ${WAR_JOURNEY}. On the right quarter of the wall, ${WAR_POSTER}. ${SIDES}`,
+  warroom_defense: `${BG_STYLE} ${WAR_DEFENSE} ${DAYLIGHT} On the left quarter of the wall, ${WAR_SHELVES}. ${SIDES}`,
+  warroom_overview: `Background art for a Japanese-style courtroom visual novel game, painted with clean lines and rich color. A wide establishing shot of ${WAR}, in cool, bright office daylight, seen from the doorway: a long white table running away from the viewer with empty chairs pushed back. The far wall is deep navy blue, with a cream sign with a red top band and a black flip counter showing "0" at its left end and a column of three small dashboard screens at its right end. The left side wall is warm pale peach with a cork mood board on it; the right side wall is pale birch slats with a whiteboard and a hand-lettered poster taped to it. Glass partitions in the near corners. No people, no UI, no border.`,
+  // The same room on Halloween 2028 (set `warroom28`, Series C Case 7). A seat without its own picture shows the plain War Room.
+  warroom28_judge: `${BG_STYLE} ${WAR_JUDGE} ${HALLOWEEN} On the left quarter of the wall, well away from the centre, hangs ${WAR_SIGN}, with a fake cobweb across one corner of the board. On the right quarter of the wall, ${WAR_SCREENS}; a small carved pumpkin sits on top of the highest screen. ${SIDES}`,
+  warroom28_prosecution: `${BG_STYLE} ${WAR_PROSECUTION} ${HALLOWEEN} A paper ghost is stuck to the glass. On the right quarter of the wall, ${WAR_BOARD}; orange and black paper streamers are pinned along its top edge. At the far right edge stands a tall roll-up banner printed with one big white upward arrow on bright red and no words, with a witch's hat hung on its top corner. ${SIDES}`,
+  warroom28_witness: `${BG_STYLE} ${WAR_WITNESS} ${HALLOWEEN} On the left quarter of the wall, ${WAR_JOURNEY}; someone has drawn a small smiling ghost in one corner of it. On the right quarter of the wall, ${WAR_POSTER}; a small plastic spider hangs on a thread beside it. ${SIDES}`,
+  warroom28_defense: `${BG_STYLE} ${WAR_DEFENSE} ${HALLOWEEN} On the left quarter of the wall, ${WAR_SHELVES}; a small carved pumpkin sits on the upper shelf beside the plant, and a fake cobweb hangs from the lower shelf. ${SIDES}`,
+  warroom28_overview: `Background art for a Japanese-style courtroom visual novel game, painted with clean lines and rich color. A wide establishing shot of ${WAR}, seen from the doorway, decorated for Halloween in warm orange late-afternoon light: a long white table running away from the viewer with empty chairs pushed back and a bowl of sweets and three small carved pumpkins on it, orange string lights and black paper bats along the walls. The far wall is deep navy blue, with a cream sign with a red top band and a black flip counter showing "0" at its left end and a column of three small dashboard screens at its right end. The left side wall is warm pale peach with a cork mood board on it; the right side wall is pale birch slats with a whiteboard and a hand-lettered poster taped to it. Glass partitions in the near corners. No people, no UI, no border.`,
+  // Series C Case 5: the data platform floor at 11 p.m. Each room has its own light. The pins sit on the props named here (`x`/`y` in src/data/cases/c5.ts).
+  wrendesk: `${BG_STYLE} A data engineer's desk beside a tall window. ${NIGHT} The window behind the desk shows a city at night, and the desk sits in a pool of warm amber light from one desk lamp at the far right, mixed with the blue glow of its screens; a string of small warm fairy lights runs along the window frame. A wide desk runs across the middle of the picture. On it, side by side in the centre of the picture, stand two large monitors at eye level: the left one, just left of centre, shows a tidy list of jobs as plain bars; the right one, just right of centre, shows a column of amber warning triangles. On the desk at the left, a quarter of the way across and just below the monitors, lies a small black pager with a tiny red light. A paper coffee cup, a hoodie over the back of a chair, stickers on the desk's edge. No legible text or numbers on anything.`,
+  scheduler: `${BG_STYLE} A small glass-walled machine room that runs the company's scheduled jobs, like a miniature mission control. ${NIGHT} Everything is lit a cold teal green by rows of server racks that recede into the dark at the far left and the far right, their lights reflected in a glossy raised floor. On the back wall, in the upper part of the picture and a little right of centre, hangs one large screen showing a run log: four horizontal rows, the second marked red and the third marked amber with a circular retry arrow. In the centre of the picture, just below the middle, stands a control console with one big settings panel of dials and toggle switches. A lone swivel chair, thick cables in a ceiling tray. No legible text or numbers on anything.`,
+  whiteboard: `${BG_STYLE} A breakout corner of an open-plan office, with beanbags and a low table. ${NIGHT} The corner is lit magenta pink by a glowing vending machine at the far left edge, with one cool white spotlight on the whiteboard. A very large whiteboard on wheels fills the middle and the right of the picture. On it, drawn in blue marker, is a warehouse diagram: four boxes joined by arrows, with three of them marked with a small key symbol and the fourth, right of centre at the middle height of the picture, marked with no key and with a second box drawn around it in red. A tray of markers under the board, and a paper napkin with another small diagram on it stuck to the frame. No legible text or numbers on anything.`,
+  olddesk: `${BG_STYLE} An unused desk in a forgotten corner of an open-plan office, exactly as its owner left it years ago. ${NIGHT} Pale blue moonlight falls through half-open window blinds and lies in stripes across the desk, and a green emergency exit light glows at the far right edge. A plain desk runs across the middle of the picture. On it, a little left of centre and just below the middle of the picture, stands a large, healthy fern in a terracotta pot, and the corner of one yellow sticky note pokes out from under the pot. Beside it a dusty dark monitor, a keyboard under a dust cover, an empty pen pot and a small yellow rubber duck. Stacked cardboard archive boxes at the far left. A thin layer of dust on everything but the fern. No legible text or numbers on anything.`,
+  // Series C Case 8: the night before the board meeting, in December. Pins in src/data/cases/c8.ts.
+  mldesk: `${BG_STYLE} A machine learning engineer's cluttered, cheerful desk. ${NIGHT} The desk is lit purple and green by the glowing fans of a computer tower, and the wall behind it is covered in a scatter of colourful sticky notes and hanging plants. A desk runs across the middle of the picture. In the centre of the picture, a little above the middle, an open laptop shows a notebook of code cells as plain grey blocks with one cell highlighted in green. On the wall in the upper left, a fifth of the way across, hangs a framed chart of one curve that falls smoothly from the top left to the bottom right. At the right, three quarters of the way across and just above the middle, stands the tall computer tower with a glass side. A coffee machine with one red light at the far left edge, a small toy robot on the desk. No legible text or numbers on anything.`,
+  stagingapp: 'Background art for a Japanese-style courtroom visual novel game, painted with clean lines, soft lighting and rich color. A close view of a laptop screen at night, filling the whole picture, showing a test version of a web app in teal and white on a dark desktop, with a diagonal yellow and black striped ribbon across the top left corner to mark it as a test copy. In the upper half are two browser windows side by side, the same page in each, drawn as plain blocks: in the left window, a third of the way across the picture, the page has no button; in the right window, two thirds of the way across, the same page has one round bright orange chat button with a small sparkle in its bottom right corner. In the centre of the lower half is a dark settings panel with one large toggle switch. No people, no UI outside the screen, no border, and no legible text or numbers anywhere.',
+  boardroom: `${BG_STYLE} A startup boardroom after hours in December, set up for a board meeting in the morning. ${NIGHT} Warm walnut panelling, a row of brass pendant lamps dimmed low over the table, and floor-to-ceiling windows showing a city skyline at night with light snow falling. A long dark table runs across the picture below the middle, and in the centre of it lies a neat stack of printed slide decks with coloured tabs. At the left, a quarter of the way across at the middle height of the picture, an open cardboard moving box sits on a chair with a few belongings showing over its edge. At the right, four fifths of the way across and a little above the middle, a large fern in a terracotta pot stands on a sideboard. A small evergreen wreath hangs on the panelling at the far left. No legible text or numbers on anything.`,
+  card_C: `${BG_STYLE} Key art. A glass-walled startup war room at night, empty. One dramatic spotlight from above falls on a single computer monitor standing alone on a long white table like a defendant, with a blank white paper name badge stuck to its base. On the deep navy wall behind it hangs a cream sign with a red band across the top and a black mechanical flip counter showing the single numeral "0". A column of dim dashboard screens with plain charts. Chairs pushed back as if everyone just left in a hurry. Dramatic, a little funny. No people, no words: the "0" is the only character anywhere.`,
 };
 
 const DESK_STYLE =
@@ -296,6 +434,11 @@ export const DESKS = {
   lodge_desk: `${DESK_STYLE} A long rustic pine picnic table seen from the front, with a red and white checked cloth. On top: a casserole dish with a serving spoon on the left, a stack of paper plates, and a mug of cocoa.`,
   manor_desk: `${DESK_STYLE} The edge of a long dark mahogany dining table under a white linen tablecloth, set for a dinner party. On top: a silver candelabra with three lit candles on the left, folded place cards, crystal glasses, and a silver gravy boat on the right. No mugs.`,
   party_desk: `${DESK_STYLE} A long folding table under a white paper tablecloth, set out for an office party. On top: a row of paper cups on the left, a bowl of crisps, a stack of paper plates, and a few stray pieces of confetti. A strip of string lights is taped along the front edge.`,
+  // The Growth War Room (Series C), seat by seat. The defendant sits on the defense desk: a monitor with a name badge.
+  warroom_defense: `${DESK_STYLE} A long, clean white modern desk with a pale grey front. On top at the left: a computer monitor standing in as the defendant, its dark screen showing four dots joined by one line, with a white paper name badge stuck to its base that reads "LAST TOUCH" in red capitals. On top at the right: an open laptop.`,
+  warroom_prosecution: `${DESK_STYLE} A long, clean white modern desk with a pale grey front. On top: a black presentation folder with a red tab on the right and a white mug labeled "BRAND" on the left.`,
+  warroom_witness: `${DESK_STYLE} A pale grey modern lectern with a white top, narrower than the image and centered, with a round teal logo with the letter "S" on its front.`,
+  warroom_judge: `${DESK_STYLE} A wide, raised white modern bench spanning the full width, with a pale grey front and a white nameplate in the middle that reads "CEO".`,
 };
 
 /** Pictures of evidence, shown in the Evidence Drive. The key is the evidence id. */
@@ -346,4 +489,32 @@ export const PROPS = {
   moving_truck: `${PROP_STYLE} A big 26-foot rental moving truck, side view, with a teal and white box body that reads "U-MOVE-IT" in bold letters, its roll-up rear door half open to show it is completely empty inside. A bright yellow "ONE WAY" sticker on the cab door.`,
   sleep_ring: `${PROP_STYLE} A slim matte-black smart ring sitting on its small round charging dock, a green charging light glowing. Leaning behind it, a smartphone whose screen shows a big glowing green circular gauge and the single word "READY", with no numbers anywhere.`,
   call_notebook: `${PROP_STYLE} A well-worn spiral notebook lying open, its pages covered in dense handwritten notes drawn as loose scribbles that are not real words, with small doodles of dog paw prints in the margins and several yellow sticky tabs. A chunky phone headset lies across the top of the page.`,
+  // ---- Series C: one deciding document per case, and the sign. Named after the object (`Evidence.pic`).
+  redirect_config: `${PROP_STYLE} A laptop screen showing a settings panel for a web redirect: an arrow from a box labelled "/go" to a box labelled "/signup", and below it one toggle switch turned OFF, labelled "Keep query string". No other legible text or numbers.`,
+  dashboard_footer: `${PROP_STYLE} A wall-mounted office monitor showing a dashboard of seven plain unlabelled bars in a row, the last bar much shorter than the others. A round magnifying glass is held over the bottom edge of the screen, enlarging one line of tiny grey footer text that reads "Data complete through Saturday 23:59." No other legible text or numbers.`,
+  signup_picker: `${PROP_STYLE} A smartphone showing the last question of a signup form with a scroll-wheel picker open. The highlighted first row of the picker reads "Podcast"; the two rows under it, fading out, read "Search" and "Friend or colleague". A thumb hovers over a big button that reads "Continue", not touching the picker. No other legible text or numbers.`,
+  click_log: `${PROP_STYLE} A long printed log on fan-fold computer paper with rows of tiny unreadable lines. In one column the same word is printed again and again down the page, and it is the only legible text: "LinkGuard/3.1". One row is circled in red marker, and a small grey shield icon is printed at the top of the page. No other legible text or numbers.`,
+  run_log: `${PROP_STYLE} A computer monitor showing a dark terminal window with four lines of log text, unreadable except the third line, highlighted in amber, which reads "retry 1 of 3, from step 1". A circular retry arrow icon sits beside that line. No other legible text or numbers.`,
+  agency_deck: `${PROP_STYLE} A glossy printed presentation slide: one huge bright blue arrow going up and to the right, the headline "Halo Effect Media drove $3,060,000." above it, and at the very bottom one line of footnote text far too small to read. A half-eaten croissant on a paper napkin lies beside the slide. No other legible text or numbers.`,
+  lift_chart: `${PROP_STYLE} A printed line chart on graph paper: one line that shoots up into a tall, thin spike near the left edge, then falls and settles into a low, flat, steady line across the rest of the page. A red circle is drawn around the spike, with "day 9" handwritten beside it in red. No axis numbers and no other legible text.`,
+  hunch_flag: `${PROP_STYLE} A computer monitor showing a settings panel: one toggle switch labelled "show_ask_hunch", and under it a single line of code in a box that reads "plan != 'free'". In the corner of the screen, a small round orange chat button with a sparkle sits half hidden behind a grey padlock. No other legible text or numbers.`,
+  blame_sign: `${PROP_STYLE} A workplace-safety style wall sign: a cream board with a red band across the top, reading "DAYS SINCE SOMEONE BLAMED ATTRIBUTION" above a black mechanical flip counter showing one large white "0". The paint around the counter is scuffed from being reset so often. No other legible text or numbers.`,
 };
+
+/**
+ * Where the sight gags sit in a background behind a seat (the sign, a poster, a screen: anything with words or a
+ * joke on it), as boxes in percent of the picture. A character stands in the middle and the desk covers the
+ * bottom, so every box keeps to the left (5 to 25) or the right (75 to 95) of the width and between 12 and 60 of
+ * the height. `npm test` checks the boxes, and that each seat's prompt above says the same. Backgrounds made from
+ * Series C on are listed here; a wide shot has no character in it and needs none.
+ */
+export const GAG_ZONE = { left: [5, 25], right: [75, 95], y: [12, 60] };
+
+const WAR_GAGS = {
+  judge: [{ name: 'the sign', x: 6, y: 20, w: 18, h: 32 }, { name: 'three dashboards', x: 77, y: 18, w: 17, h: 38 }],
+  prosecution: [{ name: 'the mood board', x: 76, y: 20, w: 18, h: 30 }],
+  witness: [{ name: 'the journey whiteboard', x: 6, y: 20, w: 19, h: 30 }, { name: "Hunter's poster", x: 79, y: 20, w: 14, h: 36 }],
+  defense: [{ name: "the data team's shelves", x: 6, y: 20, w: 19, h: 32 }],
+};
+
+export const GAGS = Object.fromEntries(['warroom', 'warroom28'].flatMap((set) => Object.entries(WAR_GAGS).map(([seat, boxes]) => [`${set}_${seat}`, boxes])));

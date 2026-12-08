@@ -4,15 +4,15 @@ import '@fontsource/nunito/800.css';
 import './style.css';
 
 import { Game } from './engine/game';
-import { definitionsOf, extrasOf, walkSteps } from './engine/walk';
-import { backToTitle, caseOpen, seasonPlates, storyState, studyOpen, titleStage } from './engine/progress';
-import { artIn, backgroundArt, propArt, spriteArt } from './ui/art';
+import { definitionsOf, extrasOf, peopleIn, walkSteps } from './engine/walk';
+import { backToTitle, caseListed, caseOpen, orgShown, seasonPlates, storyState, studyOpen, titleSigns, titleStage } from './engine/progress';
+import { artIn, backgroundArt, exactPose, propArt, spriteArt } from './ui/art';
 import type { Case } from './engine/types';
 import { Store } from './engine/save';
 import { Quit, View, type CaseCard } from './ui/view';
-import { CASES, MAIN_CASES, PLUS_CASES, PLUS_INTRO, PLUS_TITLE, SEASONS, UPCOMING } from './data/cases';
+import { CASES, EXPANSIONS, MAIN_CASES, PLUS_CASES, PLUS_INTRO, PLUS_TITLE, SEASONS, UPCOMING } from './data/cases';
 import { aiCast, cast } from './data/cast';
-import { TITLE_BACKDROP, TITLE_CAST } from './data/titles';
+import { TITLE_BACKDROP, TITLE_BACKDROP_NEXT, TITLE_CAST, TITLE_CAST_NEXT } from './data/titles';
 import { DICTIONARY, SECRET_ENTRY } from './data/dictionary';
 import { MEMORIES, MEMORY_EXTRAS } from './data/memory';
 import { ENDORSEMENTS, type Progress } from './data/endorse';
@@ -25,6 +25,21 @@ const view = new View(store);
 
 /** Every playable case: the main game, then the New Game+ copies. */
 const ALL_CASES = [...CASES, ...PLUS_CASES, PLUS_INTRO];
+
+/**
+ * Test fixtures: short cases under `tests/fixtures/` that exist to exercise a step before (or beyond what) a
+ * released case uses it. The dev server adds one to the case list with `?fixture=<name>`, open from the start,
+ * which is how the browser player reaches it. The production build has none and never asks for one.
+ */
+const FIXTURES: Case[] = [];
+async function loadFixture() {
+  if (!import.meta.env.DEV) return;
+  const name = new URLSearchParams(location.search).get('fixture');
+  if (!name || !/^[\w-]+$/.test(name)) return;
+  const mod = (await import(/* @vite-ignore */ `/tests/fixtures/${name}.ts`)) as { default: Case };
+  FIXTURES.push(mod.default);
+  ALL_CASES.push(mod.default);
+}
 
 /** Plays a case to its verdict. Resolves true at the verdict, false if the player quit to the title. */
 async function playCase(id: string, resume: boolean): Promise<boolean> {
@@ -52,22 +67,6 @@ async function openCase(id: string): Promise<boolean> {
   return playCase(id, choice !== 'alt');
 }
 
-
-/** Every character id that speaks, shouts, posts or plays in a case. */
-const people = new Map<Case, Set<string>>();
-function peopleIn(c: Case): Set<string> {
-  // A script never changes while the game runs, so each case is read once. The title screen and the
-  // Org Chart ask for every case, every time they open.
-  const known = people.get(c);
-  if (known) return known;
-  const out = new Set<string>([c.player, ...(c.sidekick ? [c.sidekick] : [])]);
-  people.set(c, out);
-  JSON.stringify(c.steps, (k, v) => {
-    if ((k === 'who' || k === 'as' || k === 'witness') && typeof v === 'string' && c.cast[v]) out.add(v);
-    return v;
-  });
-  return out;
-}
 
 /** Everyone the player has met: the people in every closed case, main game and New Game+. */
 function metPeople(): Set<string> {
@@ -143,19 +142,26 @@ function gallery() {
 
 /** Where a person not met yet first turns up, as a hint on their silhouette. */
 function firstSeen(ids: string[]): string {
-  const c = CASES.find((x) => ids.some((id) => peopleIn(x).has(id)));
-  return c ? `First seen in Case ${c.label ?? c.number}` : 'Not in any case yet';
+  const c = CASES.filter(listed).find((x) => ids.some((id) => peopleIn(x).has(id)));
+  return c ? `First seen in ${caseName(c)}` : 'Not in any case yet';
+}
+
+/** "Case 3" on the title screen's pages. An expansion numbers its cases from 1 again, so its cases name the season: "Series C Case 3". */
+function caseName(c: Case): string {
+  const season = EXPANSIONS.find((e) => e.cases.includes(c))?.name;
+  return `${season ? `${season} ` : ''}Case ${c.label ?? c.number}`;
 }
 
 /** Every definition a witness has given, for the Overheard page: the ones heard, and how many there are. */
 function overheard() {
   const heard: { label: string; word: string; who: string; text: string }[] = [];
   let total = 0;
-  for (const c of CASES) {
+  // An expansion's definitions join the count when its cases join the case list.
+  for (const c of CASES.filter(listed)) {
     const found = store.foundOf(c.id);
     for (const d of definitionsOf(c)) {
       total++;
-      if (found.includes(d.id)) heard.push({ label: `Case ${c.label ?? c.number}`, word: d.word, who: d.who, text: d.text });
+      if (found.includes(d.id)) heard.push({ label: caseName(c), word: d.word, who: d.who, text: d.text });
     }
   }
   return { heard, total };
@@ -164,17 +170,20 @@ function overheard() {
 /** "met/total" people on the Org Chart. */
 function orgCount(): string {
   const met = metPeople();
-  const people = ORG.flatMap((t) => t.people);
+  const people = org().flatMap((t) => t.people);
   return `${people.filter((p) => p.looks.some(([id]) => met.has(id))).length}/${people.length}`;
 }
 
+/** The Org Chart as the player sees it: an expansion's new people join it when its cases join the case list. */
+const org = () => orgShown(ORG, CASES.filter(listed), CASES, metPeople());
+
 /**
- * The first time the first case of Series AI, Series B or Pre-Seed is opened, a joke pop-up plays
+ * The first time the first case of Series AI, Series B, Pre-Seed or Series C is opened, a joke pop-up plays
  * first (see `View.seasonGag`). Replays, New Game+ and a case already in progress skip it.
  */
 async function seasonGag(id: string) {
   const c = CASES.find((x) => x.id === id);
-  if (!c || (c.season !== 'AI' && c.season !== 'B' && c.season !== 'X')) return;
+  if (!c || c.season === 'A') return;
   if (CASES.find((x) => x.season === c.season) !== c || store.isCompleted(c.id) || store.gagSeen(c.season)) return;
   await view.seasonGag(c.season, aiCast);
   store.markGag(c.season);
@@ -209,8 +218,8 @@ async function caseSelect() {
 
 function caseCards(): CaseCard[] {
   return [
-    // Cases unlock in order: each one needs the previous verdict.
-    ...CASES.map((c) => ({
+    // Cases unlock in order: each one needs the previous verdict. An expansion is listed once the main story is closed.
+    ...CASES.filter(listed).map((c) => ({
       id: c.id,
       number: c.number,
       label: c.label ?? String(c.number),
@@ -224,9 +233,14 @@ function caseCards(): CaseCard[] {
       progress: store.checkpoint?.caseId === c.id,
       status: store.isCompleted(c.id) ? ('done' as const) : store.settings.unlockAll || caseOpen(store, c.id) ? ('new' as const) : ('locked' as const),
     })),
-    ...UPCOMING.map((u) => ({ id: `upcoming-${u.number}`, number: u.number, label: String(u.number), season: 'Coming soon', title: u.title, tagline: u.tagline, status: 'locked' as const, best: 0 })),
+    ...FIXTURES.map((c) => ({ id: c.id, number: c.number, label: c.label ?? String(c.number), season: 'Test fixtures', title: c.title, tagline: c.tagline, status: 'new' as const, best: store.bestOf(c.id), progress: store.checkpoint?.caseId === c.id })),
+    // A teaser sits with its season, after the cases that are out. An expansion's teasers are listed when its cases are.
+    ...UPCOMING.filter((u) => !u.season || MAIN_CASES.some((c) => c.season === u.season) || listed(null)).map((u) => ({ id: `upcoming-${u.season ?? ''}${u.number}`, number: u.number, label: String(u.number), season: u.season ? SEASONS[u.season] : 'Coming soon', title: u.title, tagline: u.tagline, status: 'locked' as const, best: 0 })),
   ];
 }
+
+/** Whether a case (or, with null, an expansion's teaser) is on the case list: see `caseListed`. "Unlock all" lists everything. */
+const listed = (c: Case | null): boolean => store.settings.unlockAll || (c ? caseListed(store, c.id) : storyState(store).finished);
 
 /** New Game+ opens only when the main story is closed, Case 0 included. The "unlock all" setting does not open it. */
 const plusEarned = () => storyState(store).finished;
@@ -283,7 +297,7 @@ function memories() {
   for (const c of CASES) {
     const m = MEMORIES[c.id];
     if (!m || !store.isCompleted(c.id)) continue;
-    out.unshift({ ...m, when: c.season === 'A' ? `Case ${c.label ?? c.number} · imported from before Hunch had memory` : `Saved after Case ${c.label ?? c.number}` });
+    out.unshift({ ...m, when: c.season === 'A' ? `Case ${c.label ?? c.number} · imported from before Hunch had memory` : `Saved after ${caseName(c)}` });
   }
   if (store.gagSeen('rescued')) out.unshift({ text: MEMORY_EXTRAS.rescued, when: 'Saved at 4% battery' });
   if (CASES.some((c) => store.foundOf(c.id).includes('preread'))) out.push({ text: MEMORY_EXTRAS.preread, when: 'Inferred' });
@@ -314,12 +328,15 @@ function progress(): Progress {
 }
 function endorsements() {
   const p = progress();
-  return ENDORSEMENTS.map((e) => ({ skill: e.skill, by: aiCast[e.by]!, note: e.note, hint: e.hint, earned: e.earned(p) }));
+  // An expansion's endorsements join the page when its cases join the case list.
+  const open = storyState(store).finished;
+  return ENDORSEMENTS.filter((e) => !e.expansion || open).map((e) => ({ skill: e.skill, by: aiCast[e.by]!, note: e.note, hint: e.hint, earned: e.earned(p) }));
 }
 
 const allHands = () => view.allHands(ALL_HANDS, APPENDIX, DECK_PAGES, aiCast);
 
 async function main() {
+  await loadFixture();
   // Intro cards: the first time anyone speaks, their card says who they are (see `View.introduce`).
   view.setIntros((id) => PERSON.get(id) ?? null);
   // `?crash` in the address shows the crash screen once, for testing it.
@@ -389,24 +406,34 @@ async function titleLoop() {
     }
     const cp = store.checkpoint;
     // The New Game+ opening scene is never continued: left halfway, it plays again from New Game+.
-    const canContinue = !!cp && [...CASES, ...PLUS_CASES].some((c) => c.id === cp.caseId);
+    const canContinue = !!cp && [...CASES, ...PLUS_CASES, ...FIXTURES].some((c) => c.id === cp.caseId);
     // The title screen follows the player: the season of the first case that isn't closed yet has its own
     // line-up, and so does New Game+. Pre-Seed is listed from the start, and locked until the Series B finale is closed.
     const at = titleStage(store, plusOpen());
-    const stage = { key: at.key, cast: TITLE_CAST[at.key].map((m) => ({ who: aiCast[m.who]!, pose: m.pose })), backdrop: TITLE_BACKDROP[at.key] };
+    // A stage's next line-up and backdrop take over once their own pictures are packed (a season written before its art).
+    const next = TITLE_CAST_NEXT[at.key]?.map((m) => ({ who: aiCast[m.who]!, pose: m.pose }));
+    const drawn = !!next?.every((m) => exactPose(m.who.art ?? m.who.id, m.pose));
+    const room = TITLE_BACKDROP_NEXT[at.key];
+    const stage = {
+      key: at.key,
+      cast: drawn ? next! : TITLE_CAST[at.key].map((m) => ({ who: aiCast[m.who]!, pose: m.pose })),
+      backdrop: room && backgroundArt(room) ? room : TITLE_BACKDROP[at.key],
+    };
     const choice = await view.title(
       stage,
       canContinue,
       at.label,
       story.dictionary,
-      seasonPlates(),
+      seasonPlates(store),
       story.duck,
       plusOpen() ? { ...story.studies, test: !plusEarned(), shipped: story.shipped } : null,
       orgCount(),
       memoryOpen(),
-      store.mainCompleted ? `${endorsements().filter((e) => e.earned).length}/${ENDORSEMENTS.length}` : '',
+      store.mainCompleted ? `${endorsements().filter((e) => e.earned).length}/${endorsements().length}` : '',
       // The Gallery opens with the ending of the main story.
       story.finished ? String(gallery().reduce((n, s) => n + s.items.length, 0)) : '',
+      // A closed expansion leaves its sign on the wall, counting real days.
+      titleSigns(store),
     );
     if (choice === 'continue' && cp) await playCase(cp.caseId, true);
     else if (choice === 'select') await caseSelect();
@@ -414,14 +441,14 @@ async function titleLoop() {
     else if (choice === 'plustest') store.setSettings({ plusTest: !store.settings.plusTest });
     else if (choice === 'allhands') await allHands();
     else if (choice === 'dictionary') {
-      const entry = (c: Case) => ({ label: `Case ${c.label ?? c.number}`, entry: store.isCompleted(c.id) ? (DICTIONARY[c.id] ?? null) : null });
+      const entry = (c: Case) => ({ label: caseName(c), entry: store.isCompleted(c.id) ? (DICTIONARY[c.id] ?? null) : null });
       await view.dictionary([
         ...MAIN_CASES.map(entry),
         // The main story's last entry opens with the Series B finale.
         { label: 'Bonus', entry: story.bonus ? SECRET_ENTRY : null },
         ...story.expansion.map(entry),
       ], overheard());
-    } else if (choice === 'org') await view.orgChart(ORG, aiCast, metPeople(), firstSeen);
+    } else if (choice === 'org') await view.orgChart(org(), aiCast, metPeople(), firstSeen);
     else if (choice === 'memory') await view.memory(memories());
     else if (choice === 'endorse') await view.endorsements(endorsements());
     else if (choice === 'gallery') await view.showGallery(gallery());

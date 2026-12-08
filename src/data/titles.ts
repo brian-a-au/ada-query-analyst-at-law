@@ -15,14 +15,24 @@ export const TITLE_CAST: Record<TitleStage, { who: string; pose: Pose }[]> = {
   B: [{ who: 'ada', pose: 'point' }, { who: 'brad_coat', pose: 'happy' }, { who: 'bea', pose: 'think' }, { who: 'observer', pose: 'smug' }, { who: 'hunch', pose: 'think' }],
   X: [{ who: 'hunter14', pose: 'point' }, { who: 'skyler14', pose: 'sweat' }, { who: 'topher', pose: 'smug' }, { who: 'marge', pose: 'normal' }, { who: 'duck', pose: 'normal' }],
   plus: [{ who: 'ada', pose: 'point' }, { who: 'mika', pose: 'happy' }, { who: 'remi', pose: 'think' }, { who: 'hunch', pose: 'happy' }],
-  // Series C. A stand-in until the season's own people have art: Hunter (clean-shaven, in the blazer) and Wren
-  // take places here when they do. Hunter's old sprites are never used for 2028: they would bring the beard back.
+  // Series C. A stand-in until the season's own people have art (see TITLE_CAST_NEXT). Hunter's old sprites are
+  // never used for 2028: they would bring the beard back.
   C: [{ who: 'ada', pose: 'point' }, { who: 'ingrid', pose: 'smug' }, { who: 'elliot', pose: 'think' }, { who: 'skyler', pose: 'happy' }, { who: 'hunch', pose: 'smug' }],
 };
 
-/** The room behind them, blurred. */
-/** Series C borrows the conference room until the Growth War Room is drawn. */
+/**
+ * The line-up that takes a stage's place once every one in it has a picture of their own for that pose, and not
+ * before: a season written ahead of its art keeps its stand-in until the art is packed. Series C's is the 2028
+ * wardrobe, Hunter clean-shaven in the blazer, and Wren.
+ */
+export const TITLE_CAST_NEXT: Partial<Record<TitleStage, { who: string; pose: Pose }[]>> = {
+  C: [{ who: 'ada_c', pose: 'point' }, { who: 'hunter_consult', pose: 'happy' }, { who: 'wren', pose: 'think' }, { who: 'skyler_c', pose: 'happy' }, { who: 'hunch', pose: 'smug' }],
+};
+
+/** The room behind them, blurred. Series C borrows the conference room until the Growth War Room is painted. */
 export const TITLE_BACKDROP: Record<TitleStage, Spot> = { A: 'judge', AI: 'analyst', B: 'dataroom', X: 'bullpen', plus: 'witness', C: 'judge' };
+/** A background picture (`bg/<name>`) that takes the backdrop's place once it exists. */
+export const TITLE_BACKDROP_NEXT: Partial<Record<TitleStage, string>> = { C: 'warroom_judge' };
 
 /**
  * Poke someone in the title line-up and they react: a pose (one they have art for) and a line.
@@ -34,6 +44,11 @@ export const TITLE_QUIPS: Record<string, [Pose, string][]> = {
   brad_coat: [['happy', 'You noticed the coat. Limited drop of four hundred.'], ['smug', 'French workwear blue. Ask me about it.'], ['sweat', 'Please do not poke the coat.']],
   skyler: [['smug', 'Why is this number down?'], ['think', 'Remind me what the pre-read said.'], ['happy', 'Ship it.']],
   hunch: [['happy', 'Source: me. I am the source.'], ['think', 'Analysing the poke... It was a Tuesday.'], ['smug', 'Why would I deceive you? I am on your side. I am on every side.'], ['sweat', 'I only read the first thousand rows of that poke.']],
+  theo: [['happy', 'I could train a model for that.'], ['normal', 'Technically, it is learning.'], ['think', 'Have we tried more data?']],
+  mei: [['normal', 'That is a 4.'], ['happy', 'Strongly agree!'], ['think', 'What did they do, though?']],
+  rhoda: [['happy', 'Croissant?'], ['smug', 'Big quarter. Huge.'], ['normal', 'Platform-reported, of course.']],
+  astrid: [['normal', 'Every table needs a key.'], ['happy', 'I drew a box around it.'], ['think', 'Is that a primary key, or a hopeful one?']],
+  wren: [['normal', 'Line 212.'], ['smug', 'I am not on call. I am always on call.'], ['think', 'Late or not, in it goes.']],
   elliot: [['smug', 'Show your working.'], ['think', 'One poke is not a sample size.'], ['happy', 'Gold star. In red pen.']],
   observer: [['think', 'One question. Was the poke AI?'], ['smug', 'Noted. Disappointing.'], ['shock', 'You can click things? Is that AI?']],
   bea: [['think', 'Please do not poke the binder.'], ['smug', 'I will need that poke in writing.'], ['happy', 'Reconciled.']],
@@ -45,4 +60,8 @@ export const TITLE_QUIPS: Record<string, [Pose, string][]> = {
   mika: [['happy', 'Case studies! One per poke.'], ['smug', 'That poke is going in the launch deck.'], ['think', 'What is the label for this?']],
   ingrid: [['smug', 'We call that a touchpoint.'], ['think', 'Which channel gets the credit for that poke?'], ['happy', 'Brand love. Measured in pokes.']],
   remi: [['think', 'One poke is not significant.'], ['smug', 'Poke again. I need a bigger sample.'], ['happy', 'Label: Poke.']],
+  // Series C, for the line-up in TITLE_CAST_NEXT.
+  hunter_consult: [['happy', 'I shaved for the job. The alpacas do not recognize me either.'], ['think', 'That poke is billable. One scoop of feed.'], ['smug', 'March 2022. My best work.']],
 };
+// The 2028 wardrobe answers a poke as its wearer does.
+for (const [look, wearer] of [['ada_c', 'ada'], ['skyler_c', 'skyler']] as const) if (TITLE_QUIPS[wearer]) TITLE_QUIPS[look] = TITLE_QUIPS[wearer]!;
