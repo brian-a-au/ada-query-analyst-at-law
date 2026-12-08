@@ -5,13 +5,14 @@ import './style.css';
 
 import { Game } from './engine/game';
 import { definitionsOf, extrasOf, walkSteps } from './engine/walk';
+import { backToTitle, caseOpen, seasonPlates, storyState, studyOpen, titleStage } from './engine/progress';
 import { artIn, backgroundArt, propArt, spriteArt } from './ui/art';
 import type { Case } from './engine/types';
 import { Store } from './engine/save';
 import { Quit, View, type CaseCard } from './ui/view';
-import { CASES, PLUS_CASES, PLUS_INTRO, PLUS_TITLE, SEASONS, UPCOMING } from './data/cases';
+import { CASES, MAIN_CASES, PLUS_CASES, PLUS_INTRO, PLUS_TITLE, SEASONS, UPCOMING } from './data/cases';
 import { aiCast, cast } from './data/cast';
-import { TITLE_BACKDROP, TITLE_CAST, type TitleStage } from './data/titles';
+import { TITLE_BACKDROP, TITLE_CAST } from './data/titles';
 import { DICTIONARY, SECRET_ENTRY } from './data/dictionary';
 import { MEMORIES, MEMORY_EXTRAS } from './data/memory';
 import { ENDORSEMENTS, type Progress } from './data/endorse';
@@ -194,22 +195,22 @@ function fixLabel(c: Case): string | undefined {
 
 /**
  * The case list. After a verdict the player comes back here, with the next open case in focus, instead of
- * starting again from the title. Quitting a case still goes to the title, and so does closing the last case:
- * its ending (the duck on the logo) is on the title screen.
+ * starting again from the title. Quitting a case still goes to the title, and so does closing the last case of
+ * the main story: its ending (the duck on the logo) is on the title screen. An expansion ends the same way.
  */
 async function caseSelect() {
   for (;;) {
     const pick = await view.caseSelect(caseCards());
     if (pick === 'back') return;
     const finished = await openCase(pick);
-    if (!finished || CASES.every((c) => store.isCompleted(c.id))) return;
+    if (!finished || backToTitle(store, pick)) return;
   }
 }
 
 function caseCards(): CaseCard[] {
   return [
     // Cases unlock in order: each one needs the previous verdict.
-    ...CASES.map((c, i) => ({
+    ...CASES.map((c) => ({
       id: c.id,
       number: c.number,
       label: c.label ?? String(c.number),
@@ -221,19 +222,22 @@ function caseCards(): CaseCard[] {
       fix: fixLabel(c),
       culprit: CULPRITS[c.id],
       progress: store.checkpoint?.caseId === c.id,
-      status: store.isCompleted(c.id) ? ('done' as const) : i === 0 || store.settings.unlockAll || store.isCompleted(CASES[i - 1]!.id) ? ('new' as const) : ('locked' as const),
+      status: store.isCompleted(c.id) ? ('done' as const) : store.settings.unlockAll || caseOpen(store, c.id) ? ('new' as const) : ('locked' as const),
     })),
     ...UPCOMING.map((u) => ({ id: `upcoming-${u.number}`, number: u.number, label: String(u.number), season: 'Coming soon', title: u.title, tagline: u.tagline, status: 'locked' as const, best: 0 })),
   ];
 }
 
-/** New Game+ opens only when every case is closed, the bonus case included. The "unlock all" setting does not open it. */
-const plusEarned = () => CASES.every((c) => store.isCompleted(c.id));
+/** New Game+ opens only when the main story is closed, Case 0 included. The "unlock all" setting does not open it. */
+const plusEarned = () => storyState(store).finished;
 /** For testing: ten pokes of the title logo, or "?plus" in the address, open it early. */
 const plusTest = () => !!store.settings.plusTest || new URLSearchParams(location.search).has('plus');
 const plusOpen = () => plusEarned() || plusTest();
 
-/** The New Game+ case list: every case is open, in any order. The first visit starts with a short scene. */
+/**
+ * The New Game+ case list: every case study of the main story is open, in any order. An expansion's waits
+ * until its own case is closed. The first visit starts with a short scene.
+ */
 async function plusSelect() {
   if (!store.isCompleted(PLUS_INTRO.id)) {
     // New Game+ is switched on by refusing a fake "prove you are not a robot" pop-up. Nothing is pasted anywhere: it is only a screen.
@@ -263,7 +267,7 @@ async function plusSelect() {
     best: Math.round((store.bestOf(c.id) / (c.maxCredibility ?? 5)) * 5),
     culprit: CULPRITS[c.plusOf ?? c.id],
     progress: store.checkpoint?.caseId === c.id,
-    status: store.isCompleted(c.id) ? ('done' as const) : ('new' as const),
+    status: store.isCompleted(c.id) ? ('done' as const) : studyOpen(store, c) ? ('new' as const) : ('locked' as const),
   }));
   const pick = await view.caseSelect(cards, {
     title: PLUS_TITLE,
@@ -376,35 +380,46 @@ function plainCrash(detail: string) {
 /** The title screen, and everything opened from it. Returns only by throwing. */
 async function titleLoop() {
   for (;;) {
-    // The last case study shipped, however the player got there: the All-Hands, once. The "+" on the logo plays it again.
-    if (PLUS_CASES.every((c) => store.isCompleted(c.id)) && !store.gagSeen('allhands')) {
+    const story = storyState(store);
+    // The last case study of the main story shipped, however the player got there: the All-Hands, once.
+    // The "+" on the logo plays it again. An expansion's case studies never bring it back.
+    if (story.allHandsDue) {
       store.markGag('allhands');
       await allHands();
     }
     const cp = store.checkpoint;
     // The New Game+ opening scene is never continued: left halfway, it plays again from New Game+.
     const canContinue = !!cp && [...CASES, ...PLUS_CASES].some((c) => c.id === cp.caseId);
-    // The title shows the season of the first case that isn't closed yet.
-    // Pre-Seed is listed from the start, and locked until the Series B finale is closed.
-    const visible = CASES;
-    const next = visible.find((c) => !store.isCompleted(c.id)) ?? visible[visible.length - 1]!;
-    const allClosed = CASES.filter((c) => c.season !== 'X').every((c) => store.isCompleted(c.id));
-    const unlocked = visible.filter((c) => store.isCompleted(c.id)).length + (allClosed ? 1 : 0);
-    // The title screen follows the player: each season has its own line-up, and so does New Game+.
-    const stageKey: TitleStage = plusOpen() ? 'plus' : next.season;
-    const stage = { key: stageKey, cast: TITLE_CAST[stageKey].map((m) => ({ who: aiCast[m.who]!, pose: m.pose })), backdrop: TITLE_BACKDROP[stageKey] };
-    const plates = Object.values(SEASONS);
-    const choice = await view.title(stage, canContinue, stageKey === 'plus' ? PLUS_TITLE : SEASONS[next.season], `${unlocked}/${visible.length + 1}`, plates, store.isCompleted(CASES[CASES.length - 1]!.id), plusOpen() ? { done: PLUS_CASES.filter((c) => store.isCompleted(c.id)).length, total: PLUS_CASES.length, test: !plusEarned() } : null, orgCount(), memoryOpen(), store.mainCompleted ? `${endorsements().filter((e) => e.earned).length}/${ENDORSEMENTS.length}` : '', CASES.every((c) => store.isCompleted(c.id)) ? String(gallery().reduce((n, s) => n + s.items.length, 0)) : '');
+    // The title screen follows the player: the season of the first case that isn't closed yet has its own
+    // line-up, and so does New Game+. Pre-Seed is listed from the start, and locked until the Series B finale is closed.
+    const at = titleStage(store, plusOpen());
+    const stage = { key: at.key, cast: TITLE_CAST[at.key].map((m) => ({ who: aiCast[m.who]!, pose: m.pose })), backdrop: TITLE_BACKDROP[at.key] };
+    const choice = await view.title(
+      stage,
+      canContinue,
+      at.label,
+      story.dictionary,
+      seasonPlates(),
+      story.duck,
+      plusOpen() ? { ...story.studies, test: !plusEarned(), shipped: story.shipped } : null,
+      orgCount(),
+      memoryOpen(),
+      store.mainCompleted ? `${endorsements().filter((e) => e.earned).length}/${ENDORSEMENTS.length}` : '',
+      // The Gallery opens with the ending of the main story.
+      story.finished ? String(gallery().reduce((n, s) => n + s.items.length, 0)) : '',
+    );
     if (choice === 'continue' && cp) await playCase(cp.caseId, true);
     else if (choice === 'select') await caseSelect();
     else if (choice === 'plus') await plusSelect();
     else if (choice === 'plustest') store.setSettings({ plusTest: !store.settings.plusTest });
     else if (choice === 'allhands') await allHands();
     else if (choice === 'dictionary') {
+      const entry = (c: Case) => ({ label: `Case ${c.label ?? c.number}`, entry: store.isCompleted(c.id) ? (DICTIONARY[c.id] ?? null) : null });
       await view.dictionary([
-        ...visible.map((c) => ({ label: `Case ${c.label ?? c.number}`, entry: store.isCompleted(c.id) ? (DICTIONARY[c.id] ?? null) : null })),
-        // The last entry needs every case closed.
-        { label: 'Bonus', entry: allClosed ? SECRET_ENTRY : null },
+        ...MAIN_CASES.map(entry),
+        // The main story's last entry opens with the Series B finale.
+        { label: 'Bonus', entry: story.bonus ? SECRET_ENTRY : null },
+        ...story.expansion.map(entry),
       ], overheard());
     } else if (choice === 'org') await view.orgChart(ORG, aiCast, metPeople(), firstSeen);
     else if (choice === 'memory') await view.memory(memories());

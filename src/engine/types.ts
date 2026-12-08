@@ -414,7 +414,7 @@ export interface Case {
   /** Character id of the hint giver. */
   sidekick: string;
   /** Which season the case belongs to, and its label on the case select screen (defaults to the number). */
-  season: 'A' | 'AI' | 'B' | 'X';
+  season: 'A' | 'AI' | 'B' | 'X' | 'C';
   label?: string;
   /** The light in the room for this case: a late-night blue, or dusk. Room sets have their own (see `ROOM_MOOD`). */
   mood?: 'night' | 'dusk';

@@ -27,11 +27,27 @@ import { plusCase } from '../plus';
 
 export { PLUS_INTRO } from '../plus';
 
-/** Series A, then Series AI, then Series B, then Pre-Seed (told at the closing party), in order. Each case unlocks when the previous one is closed. */
-export const CASES: Case[] = [case1, case2, case3, case4, case5, case6, case7, case8, ai1, ai2, ai3, ai4, b1, b2, b3, b4, b5, b6, b7, b8, pre0, pre1, pre2, case0];
+/**
+ * The main story: Series A, then Series AI, then Series B, then Pre-Seed (told at the closing party), in order.
+ * Closing all of these is what "the game is finished" means: New Game+, the Gallery, the ending on the title screen
+ * and Case 0's retro count these and nothing else, so an expansion never takes back what a player has earned.
+ */
+export const MAIN_CASES: Case[] = [case1, case2, case3, case4, case5, case6, case7, case8, ai1, ai2, ai3, ai4, b1, b2, b3, b4, b5, b6, b7, b8, pre0, pre1, pre2, case0];
 
-/** New Game+: a harder copy of every case, opened once all of them are closed. Built in `../plus.ts`. */
-export const PLUS_CASES: Case[] = CASES.map((c, i) => plusCase(c, i, CASES.length)).filter((c): c is Case => !!c);
+/** Case 0, the main story's ending. Closing it puts the duck on the title logo, whatever is registered after it. */
+export const ENDING_ID = 'number-only-up';
+
+/** Series C, an expansion set in 2028: registered after Pre-Seed, so its first case opens when Case 0 is closed. Empty until its cases land. */
+export const SERIES_C: Case[] = [];
+
+/** Every case, in the order they unlock: each one opens when the one before it is closed. */
+export const CASES: Case[] = [...MAIN_CASES, ...SERIES_C];
+
+/**
+ * New Game+: a harder copy of every case, opened once the main story is finished. Built in `../plus.ts`.
+ * The copies of the main story count themselves ("case study 3 of 24"); an expansion's copies count their own season.
+ */
+export const PLUS_CASES: Case[] = [...MAIN_CASES.map((c, i) => plusCase(c, i, MAIN_CASES.length)), ...SERIES_C.map((c, i) => plusCase(c, i, SERIES_C.length))].filter((c): c is Case => !!c);
 export const PLUS_TITLE = 'New Game+ · The Case Studies';
 
 /** Shown on the case select screen as "Coming soon". */
@@ -43,4 +59,6 @@ export const SEASONS = {
   B: 'Series B · Generally Accepted Accusations',
   // The round before Series A: Potluckr, 2013 to 2014, four cases. The pun is on the wall counter, which counted everyone.
   X: 'Pre-Seed · Beyond a Reasonable Count',
+  // The expansion: Synergyly, 2028. Everyone blames attribution; it is never the model.
+  C: 'Series C · The Model Did Nothing Wrong',
 } as const;

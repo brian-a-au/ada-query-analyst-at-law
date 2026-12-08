@@ -1,9 +1,12 @@
+import type { Case } from '../engine/types';
+
 /**
  * The small grey print under the dialogue box whenever Hunch is talking, like the line under every AI chat box.
- * It changes with the season: in Series AI Hunch has been promoted, and in Series B the investors are reading.
+ * It changes with the season: in Series AI Hunch has been promoted, in Series B the investors are reading, and
+ * in Series C everything is about who gets the credit.
  * One line per box, taken in turn. Keep them short and kind.
  */
-export const DISCLAIMERS: Record<'A' | 'AI' | 'B' | 'X', string[]> = {
+export const DISCLAIMERS: Record<Case['season'], string[]> = {
   A: [
     'Hunch is AI and can make mistakes. Check important info.',
     'Hunch is AI and can make mistakes. So can Brad, and he is not AI.',
@@ -29,5 +32,12 @@ export const DISCLAIMERS: Record<'A' | 'AI' | 'B' | 'X', string[]> = {
     'Hunch is AI and can make mistakes. Tonight they are mostly toasts.',
     'Hunch did not exist in 2014. It would like that noted.',
     'Hunch is AI and can make mistakes. The gong is not AI. The gong is just loud.',
+  ],
+  C: [
+    'Hunch may credit itself.',
+    'Results not incremental.',
+    'Last touch: this message.',
+    'Hunch is AI and can make mistakes. It attributes them to the last touch.',
+    'This answer was 100% driven by Hunch. Source: Hunch Attribution\u2122.',
   ],
 };

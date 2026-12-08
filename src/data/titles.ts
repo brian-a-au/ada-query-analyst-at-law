@@ -1,7 +1,7 @@
-import type { Pose, Spot } from '../engine/types';
+import type { Case, Pose, Spot } from '../engine/types';
 
-/** How far the player has got: the season of the next open case, or New Game+ once everything is closed. */
-export type TitleStage = 'A' | 'AI' | 'B' | 'X' | 'plus';
+/** How far the player has got: the season of the next open case, or New Game+ once the main story is closed. */
+export type TitleStage = Case['season'] | 'plus';
 
 /**
  * Who stands on the title screen at each stage, drawn from the sprites the cases already use,
@@ -15,10 +15,14 @@ export const TITLE_CAST: Record<TitleStage, { who: string; pose: Pose }[]> = {
   B: [{ who: 'ada', pose: 'point' }, { who: 'brad_coat', pose: 'happy' }, { who: 'bea', pose: 'think' }, { who: 'observer', pose: 'smug' }, { who: 'hunch', pose: 'think' }],
   X: [{ who: 'hunter14', pose: 'point' }, { who: 'skyler14', pose: 'sweat' }, { who: 'topher', pose: 'smug' }, { who: 'marge', pose: 'normal' }, { who: 'duck', pose: 'normal' }],
   plus: [{ who: 'ada', pose: 'point' }, { who: 'mika', pose: 'happy' }, { who: 'remi', pose: 'think' }, { who: 'hunch', pose: 'happy' }],
+  // Series C. A stand-in until the season's own people have art: Hunter (clean-shaven, in the blazer) and Wren
+  // take places here when they do. Hunter's old sprites are never used for 2028: they would bring the beard back.
+  C: [{ who: 'ada', pose: 'point' }, { who: 'ingrid', pose: 'smug' }, { who: 'elliot', pose: 'think' }, { who: 'skyler', pose: 'happy' }, { who: 'hunch', pose: 'smug' }],
 };
 
 /** The room behind them, blurred. */
-export const TITLE_BACKDROP: Record<TitleStage, Spot> = { A: 'judge', AI: 'analyst', B: 'dataroom', X: 'bullpen', plus: 'witness' };
+/** Series C borrows the conference room until the Growth War Room is drawn. */
+export const TITLE_BACKDROP: Record<TitleStage, Spot> = { A: 'judge', AI: 'analyst', B: 'dataroom', X: 'bullpen', plus: 'witness', C: 'judge' };
 
 /**
  * Poke someone in the title line-up and they react: a pose (one they have art for) and a line.
@@ -39,5 +43,6 @@ export const TITLE_QUIPS: Record<string, [Pose, string][]> = {
   marge: [['smug', 'There is always a receipt, dear.'], ['think', 'Poking is not in the budget.'], ['happy', 'Sit down. Have some casserole.']],
   duck: [['normal', '...'], ['normal', '(The duck has heard worse.)'], ['normal', '(Squeak.)']],
   mika: [['happy', 'Case studies! One per poke.'], ['smug', 'That poke is going in the launch deck.'], ['think', 'What is the label for this?']],
+  ingrid: [['smug', 'We call that a touchpoint.'], ['think', 'Which channel gets the credit for that poke?'], ['happy', 'Brand love. Measured in pokes.']],
   remi: [['think', 'One poke is not significant.'], ['smug', 'Poke again. I need a bigger sample.'], ['happy', 'Label: Poke.']],
 };

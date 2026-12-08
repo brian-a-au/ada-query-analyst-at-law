@@ -4,7 +4,7 @@ import type { Checkpoint, Store } from './save';
 import { answerKey, extrasOf, joinRows, pollCounts, scriptKey, SHOUTS } from './walk';
 import { idleLine } from '../data/idle';
 import { TIPS } from '../data/tips';
-import { CASES, SEASONS } from '../data/cases';
+import { CASES, MAIN_CASES, SEASONS } from '../data/cases';
 import { Quit, type View } from '../ui/view';
 
 /** Thrown when credibility hits zero. Play resumes from the last checkpoint. */
@@ -18,6 +18,7 @@ const SEASON_LINES: Record<Case['season'], string> = {
   AI: 'Hunch is promoted to AI Analyst. Then it takes the stand.',
   B: 'The investors audit every number. One dollar, from a promise to cash in the bank.',
   X: 'Potluckr, 2013 to 2014. Four stories, told at the closing party.',
+  C: 'Everyone blames attribution. The model is innocent.',
 };
 
 /** True when the presented evidence (and chart cut, if any) matches the answer. */
@@ -306,12 +307,14 @@ export class Game {
         return this.run(this.store.fixOf(caseId ?? '') === choice ? s.then : (s.else ?? []));
       }
       case 'credits': {
-        // The retro counts the main game only, also when it is read again in New Game+.
-        const closed = this.store.mainCompleted + (this.store.isCompleted(this.baseId) ? 0 : 1);
-        const fill = (l: string) => l.replace('{closed}', String(closed)).replace('{perfect}', String(this.store.perfectCount(MAX_CREDIBILITY, false))).replace('{total}', String(CASES.length));
+        // The retro counts the main story only: also when it is read again in New Game+, and whatever an
+        // expansion (Series C) adds after it. It is the main story's ending, and it keeps saying 24.
+        const closed = MAIN_CASES.filter((c) => this.store.isCompleted(c.id)).length + (this.store.isCompleted(this.baseId) ? 0 : 1);
+        const perfect = MAIN_CASES.filter((c) => this.store.bestOf(c.id) >= MAX_CREDIBILITY).length;
+        const fill = (l: string) => l.replace('{closed}', String(closed)).replace('{perfect}', String(perfect)).replace('{total}', String(MAIN_CASES.length));
         const sections = s.sections.map((x) => ({ heading: x.heading, lines: x.lines.map(fill) }));
         // The action items the player really shipped at earlier verdicts get their own list, after the jokes.
-        const shipped = CASES.flatMap((c) => {
+        const shipped = MAIN_CASES.flatMap((c) => {
           const end = c.steps.find((x) => x.t === 'end');
           const pick = end?.t === 'end' ? end.choices?.find((ch) => ch.id === this.store.fixOf(c.id)) : undefined;
           return pick ? [pick.label] : [];

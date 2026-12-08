@@ -2,8 +2,9 @@ import type { Case, CrossExam, Evidence, Statement, Step } from '../engine/types
 import { aiCast } from './cast';
 
 /**
- * New Game+, "The Case Studies". It opens once every case is closed, Case 0
- * included. Mika (product marketing) is turning each case into a customer
+ * New Game+, "The Case Studies". It opens once the main story is closed, Case 0
+ * included; an expansion's cases are not needed for it, and their copies join
+ * the list. Mika (product marketing) is turning each case into a customer
  * case study and Remi (data science) wants one label per case for a training
  * set, so every case is replayed with them attached:
  *

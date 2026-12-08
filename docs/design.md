@@ -382,3 +382,10 @@ Fixed in the continuity pass: Case 1 was dated November, after Case 2's October;
 - **The breakdown face.** Seventeen witnesses get a pose of their own for the moment the lie breaks. Topher's mallet snaps.
 - **Deciding evidence has pictures.** Each case's key document gets a picture, and the picture never shows a word or number the evidence does not.
 - **Hunch's evidence.** In Series AI Case IV Hunch helpfully hands over a Customer 360 Profile that proves the whole case. Its only source is itself. Presenting it costs a bar, Elliot calls it a rumour with a citation, and from then on the drive labels it. A right answer with no source is still a rumour.
+
+## Series C: The Model Did Nothing Wrong (planned)
+
+An expansion after Pre-Seed: eight cases at Synergyly in 2028, where everyone blames attribution and the culprit is always upstream of the model. The season outline and the draft case scripts are planning files and are not kept in the repository.
+
+- **It is an expansion, not a new ending.** Case 0 stays the ending of the main story. "Finished" means the 24 main cases (`MAIN_CASES`), so New Game+, the Gallery, the duck on the logo and the All-Hands stay exactly where a finished player left them when Series C is registered after Pre-Seed.
+- **Built so far:** the room for it. The season exists in the code (its name, its title-card line, Hunch's small print, a music loop, a stand-in title line-up), and no case is registered yet, so nothing has changed for players.

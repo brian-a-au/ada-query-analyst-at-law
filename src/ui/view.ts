@@ -2216,7 +2216,7 @@ export class View {
   }
 
   /** Title screen. Resolves with 'continue', 'select' or 'settings'. */
-  /** `seasons` lists every season on the logo; `season` is the one the player is in. */
+  /** `seasons` lists the seasons on the logo (the ones that have a case); `season` is the one the player is in. */
   title(
     stage: { key: string; cast: { who: Character; pose: Pose }[]; backdrop: Spot },
     canContinue: boolean,
@@ -2224,7 +2224,8 @@ export class View {
     dictCount: string,
     seasons: string[] = [season],
     duck = false,
-    plus: { done: number; total: number; test?: boolean } | null = null,
+    /** New Game+, once it is open: case studies closed of all there are, and `shipped` once the main story's are all closed (the "+" on the logo). */
+    plus: { done: number; total: number; test?: boolean; shipped?: boolean } | null = null,
     orgCount = '',
     memory = false,
     endorsed = '',
@@ -2325,7 +2326,7 @@ export class View {
             <div class="name">Ada Query</div>
             <h1><span class="big">Analyst</span><span class="law">at Law</span></h1>
             ${duck ? '<span class="duck" title="It was always the duck.">🦆</span>' : ''}
-            ${plus && plus.done >= plus.total ? '<button type="button" class="plusmark" data-go="allhands" title="Every case study shipped. Watch the All-Hands again." aria-label="Watch the All-Hands again">+</button>' : ''}
+            ${plus?.shipped ? '<button type="button" class="plusmark" data-go="allhands" title="Every case study shipped. Watch the All-Hands again." aria-label="Watch the All-Hands again">+</button>' : ''}
             <div class="seasons">${seasons.map((s) => `<div class="season${s === season ? ' now' : ''}">${esc(s)}</div>`).join('')}</div>
           </div>
           <p class="tagline">${esc(tagline)}</p>
