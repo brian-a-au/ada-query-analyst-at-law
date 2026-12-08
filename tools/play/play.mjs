@@ -10,12 +10,14 @@
 //   npm run play:browser -- --phone               the same at 360×640 with touch (the smallest phone the layout is built for)
 //   npm run play:browser -- four-pats butler-did-it+   just these cases (a "+" id is the New Game+ copy)
 //   npm run play:browser -- --all                 every main-game case
+//   npm run play:browser -- --webkit              in WebKit (Safari's engine) instead of Chromium; --firefox for Firefox
 //   npm run play:browser -- pipeline-almost+ --trace   also print every question, answer and line as it plays
 //
 // Writes play-report/<desktop|phone>/report.json and the screenshots next to it. Exits with 1 if any case
 // does not close, or has a page error, a layout problem or an axe violation.
-// Needs Chromium for Playwright once: npx playwright install chromium
-import { chromium } from 'playwright';
+// With --phone it first holds the phone sideways and checks the notice that asks for it upright.
+// Needs Chromium for Playwright once: npx playwright install chromium (and webkit or firefox for those flags)
+import { chromium, firefox, webkit } from 'playwright';
 import AxeBuilder from '@axe-core/playwright';
 import { createServer } from 'vite';
 import { writeFileSync, mkdirSync, rmSync } from 'node:fs';
@@ -27,8 +29,11 @@ const args = process.argv.slice(2);
 const phone = args.includes('--phone');
 const all = args.includes('--all');
 const trace = args.includes('--trace');
-const mode = phone ? 'phone' : 'desktop';
+const engine = args.includes('--webkit') ? webkit : args.includes('--firefox') ? firefox : chromium;
+const mode = (phone ? 'phone' : 'desktop') + (engine === chromium ? '' : `-${engine.name()}`);
 const out = resolve(ROOT, 'play-report', mode);
+// Firefox has no phone mode of its own: it gets the size and touch only.
+const PHONE = { hasTouch: true, deviceScaleFactor: 2, ...(engine === firefox ? {} : { isMobile: true }) };
 // A backstop only: a case that stops moving is caught sooner, after four 45-second stalls.
 const MAX_MINUTES = 20;
 
@@ -52,7 +57,7 @@ rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 // The game's sound still plays through Web Audio, but to a fake output: a stuck sound device on the machine
 // stops Web Audio's clock, and every line of dialogue (which blips per character) then crawls.
-const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required', '--disable-audio-output'] });
+const browser = await engine.launch(engine === chromium ? { args: ['--autoplay-policy=no-user-gesture-required', '--disable-audio-output'] } : {});
 
 // ---------------------------------------------------------------- in-page hooks and answers
 async function hook(page) {
@@ -174,7 +179,7 @@ async function playCase(id) {
   const file = id.replace('+', 'plus');
   const errors = [], layout = [], axe = {}, timeline = [], recent = [];
   const ctx = await browser.newContext(phone
-    ? { viewport: { width: 360, height: 640 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }
+    ? { viewport: { width: 360, height: 640 }, ...PHONE }
     : { viewport: { width: 1280, height: 800 } });
   const page = await ctx.newPage();
   page.setDefaultTimeout(15_000); // no single step may hang a run
@@ -388,10 +393,49 @@ async function playCase(id) {
   };
 }
 
+// ---------------------------------------------------------------- the phone held sideways
+// The notice shows on a short, wide touch screen, goes when the phone is upright, comes back sideways, and
+// "Play sideways anyway" puts it away and hands the game back.
+async function sideways() {
+  const bad = [];
+  const ctx = await browser.newContext({ viewport: { width: 640, height: 360 }, ...PHONE });
+  const page = await ctx.newPage();
+  await page.goto(url);
+  await page.waitForSelector('#screen [data-go]');
+  const state = () => page.evaluate(() => ({ shown: !document.querySelector('#sideways').hidden, inert: document.querySelector('#app').inert }));
+  const turn = async (width, height) => { await page.setViewportSize({ width, height }); await page.waitForTimeout(200); return state(); };
+  let s = await state();
+  if (!s.shown || !s.inert) bad.push(`held sideways, the notice does not show over the game (shown ${s.shown}, game inert ${s.inert})`);
+  else {
+    await page.screenshot({ path: `${out}/sideways.png` });
+    const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze().catch((e) => ({ violations: [{ id: 'axe-error', help: String(e).slice(0, 100) }] }));
+    for (const v of r.violations) bad.push(`axe ${v.id}: ${v.help}`);
+    const fit = await page.locator('#sideways button').evaluate((b) => { const q = b.getBoundingClientRect(); return q.top >= 0 && q.bottom <= innerHeight && q.left >= 0 && q.right <= innerWidth && q.height >= 24; });
+    if (!fit) bad.push('the "Play sideways anyway" button does not fit the screen');
+    s = await turn(360, 640);
+    if (s.shown || s.inert) bad.push('upright again, the notice stays');
+    s = await turn(640, 360);
+    if (!s.shown) bad.push('sideways a second time, the notice does not come back');
+    await page.locator('#sideways button').click();
+    s = await state();
+    if (s.shown || s.inert) bad.push('"Play sideways anyway" does not hand the game back');
+  }
+  await ctx.close();
+  return bad;
+}
+
 // ---------------------------------------------------------------- run
 const report = {};
 let failed = 0;
 console.log(`${mode}, ${cases.length} case${cases.length === 1 ? '' : 's'}: ${cases.join(' ')}`);
+// Firefox cannot be told its pointer is a finger, which is what the notice goes by.
+if (phone && engine !== firefox) {
+  const bad = await sideways().catch((e) => [`crash: ${String(e).split('\n')[0].slice(0, 200)}`]);
+  report.sideways = { result: bad.length ? 'failed' : 'ok', layout: bad };
+  if (bad.length) failed++;
+  console.log(`${bad.length ? 'FAIL' : 'ok  '} the phone held sideways`);
+  for (const x of bad) console.log(`       ${x}`);
+}
 for (const c of cases) {
   const r = await playCase(c).catch((e) => ({ result: `crash: ${String(e).split('\n')[0].slice(0, 200)}`, errors: [], layout: [], axe: {} }));
   report[c] = r;
@@ -404,5 +448,5 @@ for (const c of cases) {
 }
 await browser.close();
 await server.close();
-console.log(`${failed ? `${failed} of ${cases.length} failed` : 'All passed'}. Report and screenshots: ${out}`);
+console.log(`${failed ? `${failed} failed` : 'All passed'}. Report and screenshots: ${out}`);
 process.exit(failed ? 1 : 0);

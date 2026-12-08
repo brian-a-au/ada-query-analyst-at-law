@@ -1234,9 +1234,12 @@ body.no-shake #portrait.breakdown { animation: none; }
 .case .culprit small { display: block; font-style: normal; font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: #6e6128; }
 
 /* A tip at the start of a case. */
-#stage > .case-tip { position: absolute; z-index: 9; left: 50%; bottom: 200px; transform: translateX(-50%); max-width: min(92%, 640px); padding: 7px 14px; border-radius: 999px; background: rgba(8, 12, 40, .88); border: 2px solid var(--box-edge); color: #dfe4ff; font-weight: 700; font-size: 14px; line-height: 1.35; text-align: center; pointer-events: none; animation: tipIn .4s ease-out backwards, tipOut .6s 6.2s forwards; }
+#stage > .case-tip { position: absolute; z-index: 9; left: 50%; bottom: 200px; transform: translateX(-50%); width: max-content; max-width: min(92%, 640px); padding: 7px 14px; border-radius: 999px; background: rgba(8, 12, 40, .88); border: 2px solid var(--box-edge); color: #dfe4ff; font-weight: 700; font-size: 14px; line-height: 1.35; text-align: center; pointer-events: none; animation: tipIn .4s ease-out backwards, tipOut .6s 6.2s forwards; }
 #stage > .case-tip b { color: var(--gold); margin-right: 6px; text-transform: uppercase; font-size: 12px; letter-spacing: .08em; }
 @keyframes tipIn { from { opacity: 0; transform: translate(-50%, -8px); } }
+/* On a phone the tip sits just over the text box. Higher up it was under the intro card of whoever spoke first,
+   and without a width of its own it was squeezed into half the screen. */
+@media (max-width: 640px) { #stage > .case-tip { bottom: 30px; border-radius: 14px; } }
 @keyframes tipOut { to { opacity: 0; } }
 
 /* Endorsements. */
@@ -1353,3 +1356,14 @@ body.no-shake #portrait.breakdown { animation: none; }
 .more-right { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); }
 .more-left { -webkit-mask-image: linear-gradient(to right, transparent, #000 40px); mask-image: linear-gradient(to right, transparent, #000 40px); }
 .more-left.more-right { -webkit-mask-image: linear-gradient(to right, transparent, #000 40px, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(to right, transparent, #000 40px, #000 calc(100% - 40px), transparent); }
+
+/* A phone held sideways: a notice over everything that asks for it upright (View.watchSideways). */
+#sideways { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 12px; overflow: auto; background: radial-gradient(ellipse at 30% 60%, #213a9e 0%, #0b1240 55%, #05060f 100%); color: #fff; text-align: center; }
+#sideways .card { display: grid; justify-items: center; gap: 8px; max-width: 460px; }
+#sideways .kicker { font-weight: 800; color: var(--gold); font-size: 14px; letter-spacing: .08em; }
+#sideways h1 { margin: 0; font-family: var(--shout); font-weight: 400; font-size: clamp(30px, 7vw, 44px); line-height: 1; letter-spacing: .03em; color: #ff6b6b; -webkit-text-stroke: 3px var(--ink); paint-order: stroke fill; text-shadow: 4px 5px 0 var(--ink); transform: rotate(-3deg); }
+#sideways p { margin: 6px 0 8px; font-size: 16px; font-weight: 600; line-height: 1.4; color: #e3e8f5; }
+#sideways button { min-height: 48px; padding: 8px 22px; border-radius: 10px; background: #162154; color: #fff; border: 3px solid var(--box-edge); box-shadow: 0 4px 0 var(--ink); font-family: var(--shout); font-size: 22px; letter-spacing: .04em; cursor: pointer; }
+#sideways button:hover { border-color: var(--gold); }
+#sideways button:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+#sideways button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }

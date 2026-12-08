@@ -8,6 +8,18 @@ The version numbers follow [Semantic Versioning](https://semver.org/). In this g
 - The second number changes when a release adds cases or features.
 - The third number changes when a release only fixes bugs or wording.
 
+## 1.0.4 (2026-12-07)
+
+This release is for phones and for the accessibility page. Saved games are not affected.
+
+- When you hold a phone sideways, the game now shows a notice that asks you to turn the phone upright. The layout is built for an upright phone. Sideways, the dialogue box covers the witness, and in an investigation some pins cannot be tapped. You can choose "Play sideways anyway".
+- On a phone, the tip at the start of a case was squeezed into half the width of the screen, and its top was under the card that introduces a new character. It now sits just above the dialogue box at full width.
+- The "Text size" setting is now called "Dialogue size". It has always changed the dialogue box only.
+- [The accessibility page](docs/ACCESSIBILITY.md) now says what Dialogue size covers. It also lists a phone held sideways, a high browser zoom, and the fixed size of text outside the dialogue box as known not to work.
+- The browser test (`npm run play:browser`) can now play in WebKit, the engine of Safari, with `--webkit`, and in Firefox with `--firefox`. Every case was played in both, and every case closed. With `--phone` the test also checks the new notice.
+- CI now runs the browser test at the phone size too.
+- The release badge in the README is now a file in the repository. The old badge was drawn by a badge service, and it sometimes did not load.
+
 ## 1.0.3 (2026-12-07)
 
 This release fixes bugs, most of them on phones. Saved games are not affected.

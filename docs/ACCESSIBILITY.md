@@ -31,10 +31,10 @@ This page has three parts. The first part lists what the game does for players w
 
 ### Seeing
 
-- Settings has three text sizes, named Normal, Large and Larger.
+- Settings has three sizes for the dialogue text, named Normal, Large and Larger. The setting is called **Dialogue size**. It changes the text in the dialogue box only. Evidence, puzzles, the Log and the menus keep their size.
 - Charts do not rely on colour alone. From the second line on, each line has its own dash pattern and its own marker shape.
 - Evidence you already tried on a statement is marked with the words "TRIED HERE", not only with a colour.
-- The layout is built for a 1280 by 720 laptop and for a 360 by 640 phone.
+- The layout is built for a 1280 by 720 laptop and for a 360 by 640 phone that is held upright. When a phone is held sideways, the game shows a notice that asks you to turn it upright. You can choose to play sideways anyway.
 
 ### Motion, sound and timing
 
@@ -86,7 +86,7 @@ NVDA setup:
 9. Press E on a statement, choose an item that does not disprove it with Up and Down, and press Enter. Expect the line about the wrong answer. In the practice round it costs nothing.
 10. Go on to the first testimony after the practice round, and present wrong evidence once. Press Tab until you reach the top bar, and read Credibility with VO+Right Arrow, or with Down Arrow in NVDA's browse mode. Expect "Credibility" and the bars left, e.g., "4 of 5".
 11. Press L. Expect the dialogue log to open, with the lines so far. Press Esc.
-12. Press Esc again to open the menu. Press Tab until you reach **Text size**, and choose **Larger**. Expect the text to grow, and no text to be cut off.
+12. Press Esc again to open the menu. Press Tab until you reach **Dialogue size**, and choose **Larger**. Expect the dialogue text to grow, and no text to be cut off.
 13. Reach the first chart of the case. Read it with VO+Right Arrow or Down Arrow. Expect "Line chart", and then every value.
 
 ## Accessibility statement
@@ -99,16 +99,17 @@ The aim is for Ada Query: Analyst at Law to meet the Web Content Accessibility G
 - The browser test runs axe-core 4.14, through @axe-core/playwright, on the first screen of each kind. It uses the WCAG 2.1 A and AA rules, and no rule is turned off. The test fails on any violation. On December 7, 2026 it played every case on the desktop size (1280 by 800) and on the phone size, and it found none.
 - Before each click, the browser test checks that the button is on screen, that nothing covers it, and that it is at least 24 pixels wide and tall.
 - On the first screen of each kind, the browser test also checks that the main boxes fit the window from side to side. On a Chart Crimes slide it checks that every part you can tap is at least 24 pixels wide and tall.
-- With `--phone`, the browser test makes the same checks, axe included, at 360 by 640 with touch. This is the smallest phone that the layout is built for.
+- With `--phone`, the browser test makes the same checks, axe included, at 360 by 640 with touch. This is the smallest phone that the layout is built for. It also turns the phone sideways and checks the notice.
+- With `--webkit` or `--firefox`, the browser test plays in WebKit or in Firefox. On December 7, 2026 it played every case in WebKit on the phone size and in Firefox on the desktop size. Every case closed, and no check failed.
 - An earlier audit checked keyboard focus and colour contrast on the title screen, the menus and the play screens. Its fixes are in the game. Examples are the "Next line" button, the focus that moves to **Next** or **Present**, and the scrolling boxes that take focus.
 
 ### What was not tested
 
 - The game has not been checked with a screen reader. The markup gives a screen reader the text listed under [Screen readers](#screen-readers), but what a screen reader does with it is not known. The walk-through above is the way to check. If you run it, report what you find.
-- The browser test runs in Chromium only. Firefox and Safari were not checked by a test.
+- The Safari and Firefox apps were not checked. The browser test plays in WebKit, which is the engine of Safari, but WebKit in a test is not Safari on a phone. In CI the browser test runs in Chromium only.
 - No test checks colour contrast for every text colour on every background. axe checks the contrast of the screens it scans.
 - Windows High Contrast and other forced colours were not checked.
-- Browser zoom, and a text size set in the browser, were not checked. Only the game's own text size setting was.
+- Browser zoom, and a text size set in the browser, were not checked. Only the game's own **Dialogue size** setting was.
 - The game was checked on an emulated phone, not on a phone itself, and not with a phone's screen reader.
 
 ### What is known not to work
@@ -118,6 +119,9 @@ The aim is for Ada Query: Analyst at Law to meet the Web Content Accessibility G
 - Pictures of evidence have no text description. The name and the detail of each item hold everything needed to solve a case, and a picture never shows a number that the text does not.
 - In an investigation, the pins on the room picture are buttons in a list, so the keyboard reaches each one. A screen reader user does not learn where a pin is in the room. No case needs that to be solved.
 - A character's pose, e.g., a nervous look, is not described. A tell found with **Watch** is described in the line that follows it.
+- A phone held sideways does not work well. The dialogue box covers the witness. In an investigation some pins sit under the panel, and you cannot tap them. The notice that asks you to turn the phone is the only help.
+- A small window with a high browser zoom has the same problems as a phone held sideways, e.g., 200% zoom on a 1280 by 720 laptop. It gets no notice.
+- Text outside the dialogue box has one size. No setting changes it.
 - The game needs JavaScript. Without it, the page shows a short notice and nothing else.
 - Sound effects and voiced shouts have no captions of their own. Every shout is also shown as text, and no puzzle depends on a sound.
 

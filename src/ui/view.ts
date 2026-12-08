@@ -273,6 +273,7 @@ export class View {
       if (b && !b.disabled && !b.closest('#puzzle, #invest, #cross-controls, #advance')) play(b.classList.contains('close') ? 'cancel' : 'select');
     });
 
+    this.watchSideways();
     this.box.addEventListener('click', (e) => {
       if ((e.target as HTMLElement).closest('#cross-controls')) return;
       this.advanceHandler?.();
@@ -2111,7 +2112,7 @@ export class View {
     wrap.innerHTML = `
       ${this.inGame ? '<button type="button" class="resume">Resume</button><button type="button" class="quit">Return to Title Screen</button><p class="small">Your progress is saved as you go. Continue picks up at this scene, or at the start of this testimony.</p>' : ''}
       <div class="ctl"><span class="lab">Text speed</span><span class="seg">${speeds.map((v) => `<button type="button" data-speed="${v}" class="${s.textSpeed === v ? 'on' : ''}">${v[0]!.toUpperCase() + v.slice(1)}</button>`).join('')}</span></div>
-      <div class="ctl"><span class="lab">Text size</span><span class="seg">${(['normal', 'large', 'larger'] as const).map((v) => `<button type="button" data-size="${v}" class="${(s.textSize ?? 'normal') === v ? 'on' : ''}">${v[0]!.toUpperCase() + v.slice(1)}</button>`).join('')}</span></div>
+      <div class="ctl"><span class="lab">Dialogue size</span><span class="seg">${(['normal', 'large', 'larger'] as const).map((v) => `<button type="button" data-size="${v}" class="${(s.textSize ?? 'normal') === v ? 'on' : ''}">${v[0]!.toUpperCase() + v.slice(1)}</button>`).join('')}</span></div>
       <div class="ctl"><span class="lab">Music &amp; room tone</span><span class="seg"><button type="button" data-music="1" class="${s.music ?? true ? 'on' : ''}">On</button><button type="button" data-music="0" class="${!(s.music ?? true) ? 'on' : ''}">Off</button></span></div>
       <div class="ctl"><span class="lab">Shake &amp; vibration</span><span class="seg"><button type="button" data-shake="1" class="${s.shake ? 'on' : ''}">On</button><button type="button" data-shake="0" class="${!s.shake ? 'on' : ''}">Off</button></span></div>
       <div class="ctl"><span class="lab">Sound</span><span class="seg">${[['0', 'Off'], ['0.5', 'Quiet'], ['1', 'On']].map(([v, l]) => `<button type="button" data-sound="${v}" class="${String(s.sound ?? 1) === v ? 'on' : ''}">${l}</button>`).join('')}</span></div>
@@ -2149,6 +2150,31 @@ export class View {
       if (key) this.sheet.querySelector<HTMLElement>(`[data-${key}="${b.dataset[key]}"]`)?.focus();
     });
     this.openSheet(this.inGame ? 'Menu' : 'Settings', wrap);
+  }
+
+  /**
+   * A phone held sideways gets a notice that asks for it upright: the layout is built for a 360×640 phone and a
+   * laptop, and on a short, wide touch screen the text box covers the witness and pins end up under the panel.
+   * "Play sideways anyway" puts it away until the page is loaded again. A laptop is never asked, however small
+   * its window (it has a fine pointer, and it cannot be turned).
+   */
+  private watchSideways() {
+    const notice = el('#sideways');
+    const sideways = window.matchMedia('(orientation: landscape) and (max-height: 480px) and (pointer: coarse)');
+    let anyway = false;
+    const sync = () => {
+      const show = sideways.matches && !anyway;
+      if (show === !notice.hidden) return;
+      notice.hidden = !show;
+      el('#app').inert = show;
+      if (show) notice.querySelector('button')!.focus();
+    };
+    sideways.addEventListener('change', sync);
+    notice.querySelector('button')!.addEventListener('click', () => {
+      anyway = true;
+      sync();
+    });
+    sync();
   }
 
   // ================================================================ full screens

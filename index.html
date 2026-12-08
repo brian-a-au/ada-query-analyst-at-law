@@ -122,6 +122,16 @@
 
       <div id="screen" hidden></div>
     </div>
+
+    <!-- A phone held sideways: the layout is built for an upright one (View.watchSideways). -->
+    <div id="sideways" hidden role="dialog" aria-modal="true" aria-labelledby="sideways-title" aria-describedby="sideways-body">
+      <div class="card">
+        <div class="kicker">HOLD IT!</div>
+        <h1 id="sideways-title">Turn your phone upright</h1>
+        <p id="sideways-body">This tribunal is built tall. Sideways, some buttons end up underneath others.</p>
+        <button type="button">Play sideways anyway</button>
+      </div>
+    </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

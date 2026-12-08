@@ -2,7 +2,8 @@
 #
 # check:   types, the unit tests and case validator, and a production build. This is the job that
 #          branch protection on main should require.
-# browser: plays whole cases in headless Chromium by clicking the real buttons (npm run play:browser).
+# browser: plays whole cases in headless Chromium by clicking the real buttons (npm run play:browser),
+#          at the laptop size and then at the phone size.
 #          It is a separate job so that a slow or stuck browser never hides the result of `check`.
 name: CI
 
@@ -53,6 +54,7 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run play:browser
+      - run: npm run play:browser -- --phone
       - name: Keep the report and screenshots when a case fails
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

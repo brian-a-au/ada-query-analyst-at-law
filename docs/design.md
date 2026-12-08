@@ -345,7 +345,8 @@ Fixed in the continuity pass: Case 1 was dated November, after Case 2's October;
 ## Comfort
 
 - **Previously.** Continue opens with one line: which case, what was happening, how much Credibility is left. A player back from a week away should not have to guess who they were cross-examining.
-- **Text size.** Normal, Large and Larger, for the dialogue box only; the rest of the layout stays put.
+- **Dialogue size.** Normal, Large and Larger, for the dialogue box only; the rest of the layout stays put. The setting is named for what it changes.
+- **Sideways.** A phone held sideways gets a notice asking for it upright, with "Play sideways anyway". The layout is built tall, and a proper sideways layout is not built yet.
 - **Vibration.** Short buzzes on phones for an objection, lost Credibility and a game over. It follows the screen-shake switch and reduced motion.
 - **Callbacks.** The Sprint Retro and the All-Hands remember Ada prosecuting her own report, the 404, and Brad wanting to be "legacy".
 
