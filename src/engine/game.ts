@@ -1,16 +1,17 @@
-import type { Accuse, Answer, Case, Character, ChartCrime, CrossExam, Investigate, Join, Locks, Present, Presented, Reconcile, Spot, Statement, Step, Testify, Vote } from './types';
+import type { Accuse, Answer, Case, Character, ChartCrime, CrossExam, Investigate, Join, Journey, Locks, Present, Presented, Reconcile, Spot, Statement, Step, Testify, Vote } from './types';
 import { DICTIONARY } from '../data/dictionary';
 import type { Checkpoint, Store } from './save';
-import { answerKey, extrasOf, joinRows, pollCounts, scriptKey, SHOUTS } from './walk';
+import { answerKey, extrasOf, joinRows, journeyTabs, MAX_CREDIBILITY, pollCounts, scriptKey, SHOUTS } from './walk';
+import { seasonRecap } from './progress';
 import { idleLine } from '../data/idle';
-import { TIPS } from '../data/tips';
-import { CASES, SEASONS } from '../data/cases';
+import { tipsFor } from '../data/tips';
+import { CASES, MAIN_CASES, SEASONS } from '../data/cases';
 import { Quit, type View } from '../ui/view';
 
 /** Thrown when credibility hits zero. Play resumes from the last checkpoint. */
 class GameOver extends Error {}
 
-export const MAX_CREDIBILITY = 5;
+export { MAX_CREDIBILITY };
 
 /** One line under each season's name on its title card. */
 const SEASON_LINES: Record<Case['season'], string> = {
@@ -18,6 +19,7 @@ const SEASON_LINES: Record<Case['season'], string> = {
   AI: 'Hunch is promoted to AI Analyst. Then it takes the stand.',
   B: 'The investors audit every number. One dollar, from a promise to cash in the bank.',
   X: 'Potluckr, 2013 to 2014. Four stories, told at the closing party.',
+  C: 'Everyone blames attribution. The model is innocent.',
 };
 
 /** True when the presented evidence (and chart cut, if any) matches the answer. */
@@ -102,7 +104,9 @@ export class Game {
       : s?.t === 'testify' ? `you were on the witness stand, and ${this.who(s.who).name} was asking the questions.`
       : s?.t === 'vote' ? `the room was voting: "${s.title}".`
       : s?.t === 'accuse' ? 'you were about to make your accusation.'
+      : s?.t === 'journey' ? `you were reading a customer's journey, card by card (${s.title}).`
       : s?.t === 'credits' ? 'the verdict was in, and the retro was up next.'
+      : s?.t === 'wrap' ? 'the verdict was in, and the season was closing.'
       : 'you were partway through.';
     await this.view.say(null, `(Previously, in ${this.c.title}: ${where} Credibility: ${cp.credibility} of ${this.max}.)`);
   }
@@ -123,7 +127,7 @@ export class Game {
       if (ev && (await this.view.preread(ev, this.c.preread.minutes)) === 'read') this.store.addFound(this.baseId, 'preread');
     }
     // A fresh start of a main-game case gets a tip under the HUD while it opens.
-    if (!from && !this.c.plusOf) this.view.tip(TIPS[Math.floor(Math.random() * TIPS.length)]!);
+    if (!from && !this.c.plusOf) this.view.tip(tipsFor(this.c.season)[Math.floor(Math.random() * tipsFor(this.c.season).length)]!);
     for (;;) {
       this.begin(start);
       try {
@@ -195,7 +199,7 @@ export class Game {
   private async runTop(from: number) {
     for (let i = from; i < this.c.steps.length; i++) {
       const s = this.c.steps[i]!;
-      if (s.t === 'cross' || s.t === 'present' || s.t === 'locks' || s.t === 'investigate' || s.t === 'reconcile' || s.t === 'chartcrime' || s.t === 'join' || s.t === 'testify' || s.t === 'vote' || s.t === 'accuse') this.retry = { step: i, owned: [...this.owned], spot: this.view.currentSpot };
+      if (s.t === 'cross' || s.t === 'present' || s.t === 'locks' || s.t === 'investigate' || s.t === 'reconcile' || s.t === 'chartcrime' || s.t === 'join' || s.t === 'testify' || s.t === 'vote' || s.t === 'accuse' || s.t === 'journey') this.retry = { step: i, owned: [...this.owned], spot: this.view.currentSpot };
       this.store.setCheckpoint({
         caseId: this.c.id,
         step: i,
@@ -296,22 +300,34 @@ export class Game {
         return this.vote(s);
       case 'accuse':
         return this.accuse(s);
+      case 'journey':
+        return this.journey(s);
       case 'versus':
         return this.view.versus(s.word, { who: this.who(s.a.who), text: s.a.text }, { who: this.who(s.b.who), text: s.b.text }, s.stamp ?? 'Same word. Two meanings.');
       case 'tutorial':
         // Coaching is for the first time through. A replay of a closed case goes straight to the hearing.
         return this.store.isCompleted(this.baseId) || this.c.plusOf ? undefined : this.run(s.steps);
+      case 'wrap':
+        // A season's ending is told once per playthrough of its last case, and never in a case study.
+        if (this.c.plusOf) return;
+        await this.view.seasonCard(this.c.season, SEASONS[this.c.season], s.line);
+        await this.run(s.steps ?? []);
+        // The season in the player's own numbers, as its presenter sees them: last of all, on a first run and on a replay.
+        if (s.recap) await this.view.unwrapped(seasonRecap(this.store, this.baseId, s.recap), this.who(s.recap.by));
+        return;
       case 'if': {
         const [caseId, choice] = s.fix.split(':');
         return this.run(this.store.fixOf(caseId ?? '') === choice ? s.then : (s.else ?? []));
       }
       case 'credits': {
-        // The retro counts the main game only, also when it is read again in New Game+.
-        const closed = this.store.mainCompleted + (this.store.isCompleted(this.baseId) ? 0 : 1);
-        const fill = (l: string) => l.replace('{closed}', String(closed)).replace('{perfect}', String(this.store.perfectCount(MAX_CREDIBILITY, false))).replace('{total}', String(CASES.length));
+        // The retro counts the main story only: also when it is read again in New Game+, and whatever an
+        // expansion (Series C) adds after it. It is the main story's ending, and it keeps saying 24.
+        const closed = MAIN_CASES.filter((c) => this.store.isCompleted(c.id)).length + (this.store.isCompleted(this.baseId) ? 0 : 1);
+        const perfect = MAIN_CASES.filter((c) => this.store.bestOf(c.id) >= MAX_CREDIBILITY).length;
+        const fill = (l: string) => l.replace('{closed}', String(closed)).replace('{perfect}', String(perfect)).replace('{total}', String(MAIN_CASES.length));
         const sections = s.sections.map((x) => ({ heading: x.heading, lines: x.lines.map(fill) }));
         // The action items the player really shipped at earlier verdicts get their own list, after the jokes.
-        const shipped = CASES.flatMap((c) => {
+        const shipped = MAIN_CASES.flatMap((c) => {
           const end = c.steps.find((x) => x.t === 'end');
           const pick = end?.t === 'end' ? end.choices?.find((ch) => ch.id === this.store.fixOf(c.id)) : undefined;
           return pick ? [pick.label] : [];
@@ -493,6 +509,11 @@ export class Game {
               await this.run(st.onCorrect ?? []);
               return;
             }
+            // The right chart, cut the wrong way: a nudge, not a mistake.
+            if (st.wrongCut && st.contradiction?.view && a.evidence === st.contradiction.evidence) {
+              await this.run(st.wrongCut);
+              break;
+            }
             await this.slam(a.evidence, false);
             await this.wrongAnswer(point, answerKey(a), x.wrong, 1, x.practice);
             break;
@@ -521,7 +542,7 @@ export class Game {
         await this.presentGenerated(a.evidence, point);
         continue;
       }
-      if (matches(a, p.answer)) {
+      if (matches(a, p.answer) || p.also?.some((x) => matches(a, x))) {
         this.view.setGoal(null);
         await this.slam(a.evidence, true);
         await this.view.shout(this.who(p.as ?? this.c.player), p.objection ?? SHOUTS.present, this.spotOf(p.as ?? this.c.player));
@@ -742,6 +763,34 @@ export class Game {
     }
   }
 
+  /**
+   * A customer's journey: tap the card that should not count. Switching the model is free and never leaves the
+   * screen; only the tap is an answer. After the catch the row is shown again, put right.
+   */
+  private async journey(j: Journey) {
+    const asker = this.who(j.who);
+    const teller = j.teller ? this.who(j.teller) : null;
+    const right = [j.answer].flat();
+    let hintsAsked = 0;
+    // A teller's row is its own question: five people can be asked the same thing (the Rashomon round).
+    const point = `y:${j.teller ?? ''}#${j.prompt}`;
+    for (;;) {
+      const a = await this.view.journey({ asker, teller, prompt: j.prompt, title: j.title, touches: j.touches, models: journeyTabs(j), expect: j.expect, style: j.style, spot: this.spotOf(j.who), tried: this.triedAt(point) });
+      if (a.kind === 'hint') {
+        if (await this.hint(j.hints, hintsAsked)) hintsAsked++;
+        continue;
+      }
+      if (right.includes(a.index)) {
+        await this.view.shout(this.who(this.c.player), j.objection ?? SHOUTS.journey, this.spotOf(this.c.player));
+        // A `fixed` row is the record put right, so it is nobody's version: it is shown without the teller's name and colours.
+        await this.view.journeyReveal({ teller: j.fixed ? null : teller, title: j.title, touches: j.fixed ?? j.touches, struck: j.fixed ? null : a.index, models: journeyTabs(j, { struck: a.index }), caught: j.caught, note: j.fixedNote ?? null, style: j.fixed ? undefined : j.style });
+        await this.run(j.onCorrect);
+        return;
+      }
+      await this.wrongAnswer(point, String(a.index), j.wrong, j.stakes ?? 1);
+    }
+  }
+
   /** Walk around, examine, talk. Ends when every lead is settled and the player chooses to leave. */
   private async investigate(inv: Investigate) {
     // Continue lands back where the player was, with everything they had found.
@@ -764,7 +813,7 @@ export class Game {
         this.here = place.spot;
         this.view.setSpot(place.spot);
         keep();
-        const open = (a: { needs?: string }) => !a.needs || leads.has(a.needs);
+        const open = (a: { needs?: string; holds?: string[] }) => (!a.needs || leads.has(a.needs)) && (a.holds ?? []).every((id) => this.owned.has(id));
         const choice = await this.view.investigate({
           place: place.name,
           pins: place.hotspots.filter(open).map((h) => ({ id: h.id, label: h.label, x: h.x, y: h.y, done: done.has(h.id) })),

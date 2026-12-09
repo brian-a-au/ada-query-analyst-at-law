@@ -1,4 +1,4 @@
-import type { Case, Character, Investigate, Statement, Step } from './types';
+import type { Case, Character, Investigate, Journey, JourneyModel, Pose, Recap, RecapCard, RecapModel, Statement, Step, Touch } from './types';
 
 /** The callout used when a script does not name its own. */
 export const SHOUTS = {
@@ -14,6 +14,7 @@ export const SHOUTS = {
   contradiction: 'CONTRADICTION!',
   recount: 'RECOUNT!',
   accuse: 'I ACCUSE!',
+  journey: 'DOES NOT COUNT!',
 } as const;
 
 /**
@@ -51,6 +52,118 @@ export function joinRows(left: { head: string[]; rows: string[][] }, right: { he
     /** Left rows with no match at all. */
     unmatched: left.rows.length - times.size,
   };
+}
+
+const STANDARD = { first: 'First touch', last: 'Last touch', linear: 'Linear' } as const;
+
+/**
+ * Each card's share of the credit under one model, 0 to 1. The standard models credit touches before the sale:
+ * first touch the earliest, last touch the latest, linear all of them equally. Steps, the sale itself and anything
+ * after it get nothing. `without` leaves cards out, as if they had never been recorded.
+ */
+export function journeyCredit(touches: Touch[], model: 'first' | 'last' | 'linear' | JourneyModel, without: number[] = []): number[] {
+  if (typeof model !== 'string') return touches.map((_, i) => (without.includes(i) ? 0 : (model.credit[i] ?? 0)));
+  const sale = touches.findIndex((t) => t.kind === 'sale');
+  const able = touches.map((_, i) => i).filter((i) => (sale < 0 || i < sale) && (touches[i]!.kind ?? 'touch') === 'touch' && !without.includes(i));
+  const credited = model === 'first' ? able.slice(0, 1) : model === 'last' ? able.slice(-1) : able;
+  return touches.map((_, i) => (credited.includes(i) ? 1 / credited.length : 0));
+}
+
+/** A model's tab on the switcher: its name, each card's share, and a sentence saying where the credit goes. */
+export interface ModelTab {
+  id: string;
+  label: string;
+  credit: number[];
+  note: string;
+}
+
+/** A share of the credit as it is printed: "100%", "33%". */
+export const creditText = (share: number): string => `${Math.round(share * 100)}%`;
+
+/**
+ * "Last touch: 100% to card 3 (Email)." One short sentence per model, so where the credit goes is never told
+ * by a colour on a card alone. Cards are named by their number in the row, which each card shows.
+ */
+function creditNote(label: string, touches: Touch[], credit: number[], more?: string): string {
+  const got = touches.map((t, i) => ({ t, n: i + 1, share: credit[i] ?? 0 })).filter((x) => x.share > 0);
+  const list = (l: string[]) => (l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} and ${l[l.length - 1]}`);
+  const even = got.every((x) => Math.abs(x.share - got[0]!.share) < 0.001);
+  const where =
+    !got.length ? 'nothing here can be given credit'
+    : got.length === 1 ? `${creditText(got[0]!.share)} to card ${got[0]!.n} (${got[0]!.t.channel})`
+    : even ? `${creditText(got[0]!.share)} each to cards ${list(got.map((x) => String(x.n)))}`
+    : list(got.map((x) => `${creditText(x.share)} to card ${x.n}`));
+  return `${label}: ${where}.${more ? ` ${more}` : ''}`;
+}
+
+/**
+ * The tabs of a journey's model switcher, worked out. Before the catch: the row as given. After it (`after`):
+ * the `fixed` row if the step has one, else the same row with the caught card struck; a written-out model is
+ * kept only if it says what it credits then.
+ */
+export function journeyTabs(j: Pick<Journey, 'touches' | 'models' | 'fixed'>, after?: { struck: number }): ModelTab[] {
+  const row = after && j.fixed ? j.fixed : j.touches;
+  const without = after && !j.fixed ? [after.struck] : [];
+  const out: ModelTab[] = [];
+  for (const m of j.models ?? (['first', 'last', 'linear'] as const)) {
+    if (typeof m === 'string') {
+      const credit = journeyCredit(row, m, without);
+      out.push({ id: m, label: STANDARD[m], credit, note: creditNote(STANDARD[m], row, credit) });
+    } else if (!after) out.push({ id: m.id, label: m.label, credit: journeyCredit(row, m), note: creditNote(m.label, row, m.credit, m.note) });
+    else if (m.fixed) out.push({ id: m.id, label: m.label, credit: row.map((_, i) => (without.includes(i) ? 0 : (m.fixed![i] ?? 0))), note: creditNote(m.label, row, m.fixed, m.note) });
+  }
+  return out;
+}
+
+/**
+ * The rules a journey must keep, as a list of what is wrong with it (the validator runs this). `held` is the
+ * text of every evidence item the player can hold by then: each card's time and field values must be found in it,
+ * so the row can be checked against the drive. In a teller's version the answer is the exception: it is the card
+ * the evidence does not support (a value that is nowhere in it, the same card listed twice, or a touch after the sale).
+ */
+export function journeyProblems(j: Journey, held: string[], known: (id: string) => boolean = () => true): string[] {
+  const bad: string[] = [];
+  const norm = (s: string) => s.toLowerCase().replace(/\s+/g, ' ').trim();
+  const text = held.map(norm);
+  const inEvidence = (v: string) => text.some((d) => d.includes(norm(v)));
+  const answers = [j.answer].flat();
+  if (!answers.length) bad.push('no answer');
+  for (const a of answers) if (!Number.isInteger(a) || a < 0 || a >= j.touches.length) bad.push(`answer ${a} is not a card (there are ${j.touches.length})`);
+  if (j.touches.length < 2) bad.push('a journey needs two cards or more');
+  if (j.teller && !known(j.teller)) bad.push(`teller "${j.teller}" is not in the cast`);
+  const values = (t: Touch) => [t.when, ...t.fields.map((f) => f[1])];
+  const same = (a: Touch, b: Touch) => norm(values(a).join('|')) === norm(values(b).join('|'));
+  const sale = j.touches.findIndex((t) => t.kind === 'sale');
+  const check = (row: Touch[], name: string, skip: number[]) =>
+    row.forEach((t, i) => {
+      if (skip.includes(i)) return;
+      for (const v of values(t)) if (!inEvidence(v)) bad.push(`${name}[${i}] (${t.channel}, ${t.what}): "${v}" is in no evidence held by then`);
+    });
+  check(j.touches, 'touches', j.teller ? answers : []);
+  if (j.fixed) check(j.fixed, 'fixed', []);
+  if (j.teller)
+    for (const a of answers) {
+      const t = j.touches[a];
+      if (!t) continue;
+      const unsupported = values(t).some((v) => !inEvidence(v));
+      const twice = j.touches.some((o, i) => i !== a && same(o, t));
+      const late = sale >= 0 && a > sale;
+      if (!unsupported && !twice && !late) bad.push(`touches[${a}] is the teller's own card, but the evidence supports all of it: give it a value the evidence does not have, list it twice, or put it after the sale`);
+    }
+  // The switcher has to teach something: two models that disagree about this journey.
+  const tabs = journeyTabs(j);
+  if (tabs.length < 2) bad.push('fewer than two models on the switcher');
+  if (new Set(tabs.map((t) => t.credit.map((x) => x.toFixed(3)).join(','))).size < 2) bad.push('every model gives the same credit: change the journey or the models so at least two differ');
+  const written = (j.models ?? []).filter((m): m is JourneyModel => typeof m !== 'string');
+  for (const m of written) {
+    const sums = [['credit', m.credit, j.touches.length], ...(m.fixed ? [['fixed', m.fixed, (j.fixed ?? j.touches).length]] : [])] as [string, number[], number][];
+    for (const [k, list, n] of sums) {
+      if (list.length !== n) bad.push(`model "${m.id}".${k} has ${list.length} shares for ${n} cards`);
+      if (list.some((x) => x < 0) || Math.abs(list.reduce((s, x) => s + x, 0) - 1) > 0.011) bad.push(`model "${m.id}".${k} does not add up to 100%`);
+    }
+  }
+  if (new Set(tabs.map((t) => t.id)).size !== tabs.length) bad.push('two models share an id');
+  return bad;
 }
 
 /** One answer as a string: the evidence, and the chart cut when there is one ("dashboard?metric=all"). */
@@ -93,7 +206,7 @@ export function scriptKey(c: Case): string {
 export function walkSteps(steps: Step[], onStep: (s: Step) => void, onStatement?: (st: Statement) => void) {
   const statement = (st: Statement) => {
     onStatement?.(st);
-    walkSteps([...(st.press ?? []), ...(st.onCorrect ?? []), ...(st.notYet ?? []), ...(st.tell?.steps ?? []), ...(st.bonus?.steps ?? []), ...(st.define?.steps ?? []), ...(st.define?.onCorrect ?? [])], onStep, onStatement);
+    walkSteps([...(st.press ?? []), ...(st.onCorrect ?? []), ...(st.notYet ?? []), ...(st.wrongCut ?? []), ...(st.tell?.steps ?? []), ...(st.bonus?.steps ?? []), ...(st.define?.steps ?? []), ...(st.define?.onCorrect ?? [])], onStep, onStatement);
     if (st.adds) statement(st.adds);
   };
   for (const s of steps) {
@@ -110,6 +223,7 @@ export function walkSteps(steps: Step[], onStep: (s: Step) => void, onStatement?
       case 'chartcrime':
       case 'join':
       case 'vote':
+      case 'journey':
         walkSteps([...s.onCorrect, ...s.wrong], onStep, onStatement);
         break;
       case 'accuse':
@@ -129,6 +243,9 @@ export function walkSteps(steps: Step[], onStep: (s: Step) => void, onStatement?
         break;
       case 'tutorial':
         walkSteps(s.steps, onStep, onStatement);
+        break;
+      case 'wrap':
+        walkSteps(s.steps ?? [], onStep, onStatement);
         break;
     }
   }
@@ -167,6 +284,141 @@ export function extrasOf(c: Case): { list: Extra[]; idOf: Map<Statement | Invest
   return { list, idOf };
 }
 
+/** Bars of Credibility a case starts with, unless it says otherwise (`Case.maxCredibility`). */
+export const MAX_CREDIBILITY = 5;
+
+/** The part of the save a recap is counted from. A `Store` fits. */
+export interface Tally {
+  isCompleted(id: string): boolean;
+  bestOf(id: string): number;
+  foundOf(id: string): string[];
+  fixOf(id: string): string | null;
+  closedAt(id: string): number | undefined;
+}
+
+/** A season in numbers, as the save keeps them. Only closed cases are counted, except `total` and `extras`. */
+export interface RecapNumbers {
+  closed: number;
+  total: number;
+  /** Bars of Credibility kept, best run of each closed case, of all the bars those cases have. */
+  kept: number;
+  bars: number;
+  /** Closed cases that kept every bar. */
+  perfect: number;
+  found: number;
+  extras: number;
+  /** From the first closing to the last, counting both days. Null when a closed case has no date, or none is closed. */
+  days: number | null;
+  /** The action items shipped at verdicts, in case order. */
+  shipped: string[];
+}
+
+/** Counts a season (the `cases` of the main story or of one expansion) from the save. Nothing new is tracked for it. */
+export function recapNumbers(save: Tally, cases: Case[]): RecapNumbers {
+  const closed = cases.filter((c) => save.isCompleted(c.id));
+  const max = (c: Case) => c.maxCredibility ?? MAX_CREDIBILITY;
+  const dates = closed.map((c) => save.closedAt(c.id));
+  const known = dates.filter((d): d is number => d !== undefined);
+  return {
+    closed: closed.length,
+    total: cases.length,
+    kept: closed.reduce((n, c) => n + Math.min(save.bestOf(c.id), max(c)), 0),
+    bars: closed.reduce((n, c) => n + max(c), 0),
+    perfect: closed.filter((c) => save.bestOf(c.id) >= max(c)).length,
+    found: cases.reduce((n, c) => n + extrasOf(c).list.filter((e) => save.foundOf(c.id).includes(e.id)).length, 0),
+    extras: cases.reduce((n, c) => n + extrasOf(c).list.length, 0),
+    days: known.length && known.length === dates.length ? 1 + Math.floor((Math.max(...known) - Math.min(...known)) / 86_400_000) : null,
+    shipped: closed.flatMap((c) => {
+      const end = c.steps.find((s) => s.t === 'end');
+      const pick = end?.t === 'end' ? end.choices?.find((ch) => ch.id === save.fixOf(c.id)) : undefined;
+      return pick ? [pick.label] : [];
+    }),
+  };
+}
+
+/** The numbers a recap card may name in braces. */
+const RECAP_KEYS = ['closed', 'total', 'kept', 'bars', 'perfect', 'found', 'extras', 'days'] as const;
+const RECAP_BRACES = /\{(\w+)(?:\|([^|{}]*)\|([^|{}]*))?\}/g;
+
+/** A recap ready to show: every card with its numbers written in. */
+export interface RecapShow {
+  title: string;
+  fine: string;
+  cards: { big: string; sub?: string; line: string; pose: Pose; list?: string[] }[];
+  credit: Recap['credit'];
+}
+
+/** Writes the numbers into a recap's cards. A card that needs the days, for a save that cannot tell them, shows its other wording. */
+export function recapShow(recap: Recap, n: RecapNumbers): RecapShow {
+  const fill = (text: string) =>
+    text.replace(RECAP_BRACES, (all, key: string, one?: string, many?: string) => {
+      const v = (n as unknown as Record<string, number | null | string[]>)[key];
+      if (typeof v !== 'number') return all;
+      return one === undefined ? String(v) : `${v} ${v === 1 ? one : many}`;
+    });
+  const needsDays = (c: RecapCard) => [c.big, c.sub ?? '', c.line].some((t) => t.includes('{days'));
+  return {
+    title: recap.title,
+    fine: recap.fine,
+    cards: recap.cards.map((c) => {
+      const lost = n.days === null && needsDays(c) && c.unknown;
+      // Nothing to list: the list's one line is said plainly, not numbered.
+      const none = c.list && !n.shipped.length ? c.list.none : undefined;
+      return {
+        big: fill(lost ? lost.big : c.big),
+        ...(none ? { sub: none } : c.sub && !lost ? { sub: fill(c.sub) } : {}),
+        line: fill(lost ? lost.line : c.line),
+        pose: c.pose ?? 'normal',
+        ...(c.list && !none ? { list: n.shipped } : {}),
+      };
+    }),
+    credit: recap.credit,
+  };
+}
+
+/** The rules a recap must keep, as a list of what is wrong with it (the validator runs this). */
+export function recapProblems(recap: Recap, cast: Record<string, Character>): string[] {
+  const bad: string[] = [];
+  const who = cast[recap.by];
+  if (!who) bad.push(`the presenter "${recap.by}" is not in the cast`);
+  const pose = (p: Pose | undefined, where: string) => {
+    if (p && p !== 'normal' && who?.poses && !who.poses.includes(p)) bad.push(`${where}: ${who.id} has no "${p}" pose (it has ${who.poses.join(', ')})`);
+  };
+  const words = (text: string, where: string) => {
+    for (const m of text.matchAll(RECAP_BRACES)) if (!(RECAP_KEYS as readonly string[]).includes(m[1]!)) bad.push(`${where}: the save keeps no {${m[1]}}`);
+    if (text.length > 150) bad.push(`${where}: over 150 characters`);
+  };
+  if (!recap.cards.length) bad.push('no cards');
+  recap.cards.forEach((c, i) => {
+    const at = `cards[${i}]`;
+    for (const [k, t] of [['big', c.big], ['sub', c.sub], ['line', c.line], ['unknown.big', c.unknown?.big], ['unknown.line', c.unknown?.line]] as const) if (t !== undefined) words(t, `${at}.${k}`);
+    pose(c.pose, at);
+    if ([c.big, c.sub ?? '', c.line].some((t) => t.includes('{days')) && !c.unknown) bad.push(`${at}: needs the days, and has no "unknown" wording for a save without dates`);
+    if (c.unknown && [c.unknown.big, c.unknown.line].some((t) => t.includes('{days'))) bad.push(`${at}.unknown: names the days it is there to do without`);
+  });
+  const sums = (shares: [string, number][], where: string) => {
+    const total = shares.reduce((x, [, p]) => x + p, 0);
+    if (total !== 100) bad.push(`${where}: the shares add up to ${total}%, not 100%`);
+    if (shares.some(([, p]) => p <= 0 || !Number.isInteger(p))) bad.push(`${where}: every share is a whole number above 0`);
+    if (new Set(shares.map(([w]) => w)).size !== shares.length) bad.push(`${where}: a name is listed twice`);
+  };
+  const key = (shares: [string, number][]) => shares.map(([w, p]) => `${w}:${p}`).sort().join();
+  const models: RecapModel[] = recap.credit.models;
+  if (models.length < 2) bad.push('credit: needs at least two models to switch between');
+  if (new Set(models.map((m) => m.id)).size !== models.length) bad.push('credit: two models share an id');
+  models.forEach((m, i) => {
+    sums(m.shares, `credit.models[${i}]`);
+    words(m.line, `credit.models[${i}].line`);
+    pose(m.pose, `credit.models[${i}]`);
+  });
+  if (new Set(models.map((m) => key(m.shares))).size !== models.length) bad.push('credit: two models give the same credit');
+  sums(recap.credit.rerun.shares, 'credit.rerun');
+  words(recap.credit.rerun.line, 'credit.rerun.line');
+  pose(recap.credit.rerun.pose, 'credit.rerun');
+  if (models.some((m) => key(m.shares) === key(recap.credit.rerun.shares))) bad.push('credit.rerun: the rerun changes nothing a model did not already say');
+  return bad;
+}
+
 /**
  * The definitions a witness can be made to give in a case, each with its extra id: the first line of the
  * definition said by someone other than the player, and who said it. The Data Dictionary's Overheard page.
@@ -203,6 +455,7 @@ export function shoutsOf(c: Case): { who: string; text: string; key: string }[] 
       else if (s.t === 'testify') add(s.who, s.objection ?? SHOUTS.contradiction);
       else if (s.t === 'vote') add(c.player, s.objection ?? SHOUTS.recount);
       else if (s.t === 'accuse') add(c.player, s.objection ?? SHOUTS.accuse);
+      else if (s.t === 'journey') add(c.player, s.objection ?? SHOUTS.journey);
       else if (s.t === 'locks') add(c.player, s.objection ?? (s.style === 'whys' ? SHOUTS.whys : SHOUTS.locks));
     },
     (st) => {
@@ -212,4 +465,21 @@ export function shoutsOf(c: Case): { who: string; text: string; key: string }[] 
     },
   );
   return [...out.values()];
+}
+
+/** Every character id that speaks, shouts, posts or plays in a case. */
+const people = new Map<Case, Set<string>>();
+export function peopleIn(c: Case): Set<string> {
+  // A script never changes while the game runs, so each case is read once. The title screen and the
+  // Org Chart ask for every case, every time they open.
+  const known = people.get(c);
+  if (known) return known;
+  const out = new Set<string>([c.player, ...(c.sidekick ? [c.sidekick] : [])].flatMap((id) => [id, c.cast[id]?.id ?? id]));
+  people.set(c, out);
+  JSON.stringify(c.steps, (k, v) => {
+    // A season's wardrobe sits under the wearer's name (`cCast`): the look that was really seen is the character's own id.
+    if ((k === 'who' || k === 'as' || k === 'witness' || k === 'teller') && typeof v === 'string' && c.cast[v]) out.add(v).add(c.cast[v]!.id);
+    return v;
+  });
+  return out;
 }

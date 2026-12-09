@@ -52,6 +52,8 @@ interface SaveData {
   found?: Record<string, string[]>;
   /** The joke pop-ups at the start of a season that have been seen (`View.seasonGag`). */
   gags?: string[];
+  /** When each case was first closed, in milliseconds. Kept from the Series C update on, so older closings have none. */
+  closedAt?: Record<string, number>;
   checkpoint: Checkpoint | null;
   settings: Settings;
 }
@@ -221,11 +223,19 @@ export class Store {
   close(caseId: string) {
     if (this.isCompleted(caseId)) return;
     this.data.completed.push(caseId);
+    this.data.closedAt = { ...this.data.closedAt, [caseId]: Date.now() };
     this.write();
+  }
+  /** When a case was first closed, if the save knows. */
+  closedAt(caseId: string): number | undefined {
+    return this.data.closedAt?.[caseId];
   }
   /** The script has ended: the case is closed and there is no game in progress. */
   complete(caseId: string) {
-    if (!this.isCompleted(caseId)) this.data.completed.push(caseId);
+    if (!this.isCompleted(caseId)) {
+      this.data.completed.push(caseId);
+      this.data.closedAt = { ...this.data.closedAt, [caseId]: Date.now() };
+    }
     this.data.checkpoint = null;
     this.write();
   }

@@ -1,0 +1,149 @@
+/**
+ * Art that is still to be made. A case can be written before its pictures exist: people are drawn from their
+ * `look`, costumes fall back to the wearer, rooms are drawn in SVG and evidence has no picture. These tests make
+ * sure each of those has a prompt waiting in `tools/art/config.mjs`, under the name the game will look for, and
+ * that a background's sight gags are where a character never covers them.
+ */
+import { existsSync } from 'node:fs';
+import { join as joinPath } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { CASES } from '../src/data/cases';
+import { cast as CAST } from '../src/data/cast';
+import { TITLE_CAST_NEXT } from '../src/data/titles';
+import type { Character, Spot } from '../src/engine/types';
+import { peopleIn, walkSteps } from '../src/engine/walk';
+import { ROOM_BASE, ROOM_SEATS, ROOM_SVG, ROOM_WHOLE } from '../src/ui/scenes';
+
+interface Box { name: string; x: number; y: number; w: number; h: number }
+interface ArtConfig {
+  CHARACTERS: Record<string, string>;
+  PERSONAS: Record<string, { from?: string }>;
+  POSE_SETS: Record<string, string[]>;
+  SCENES: Record<string, string>;
+  DESKS: Record<string, string>;
+  PROPS: Record<string, string>;
+  GAGS: Record<string, Box[]>;
+  GAG_ZONE: { left: [number, number]; right: [number, number]; y: [number, number] };
+}
+// The art tool is plain JavaScript with no types of its own.
+const art = (await import('../tools/art/config.mjs' as string)) as ArtConfig;
+
+const ART = joinPath(__dirname, '..', 'src/assets/art');
+const packed = (...parts: string[]) => existsSync(joinPath(ART, ...parts));
+const hasPrompt = (id: string) => id in art.CHARACTERS || id in art.PERSONAS;
+
+describe('art prompts', () => {
+  it('has art or a prompt for everyone who appears in a case', () => {
+    const bad = new Set<string>();
+    for (const c of CASES)
+      for (const ch of Object.values(c.cast)) {
+        if (!peopleIn(c).has(ch.id)) continue;
+        const id = ch.art ?? ch.id;
+        if (!packed(id) && !hasPrompt(id)) bad.add(`${id} (${c.id})`);
+      }
+    expect([...bad]).toEqual([]);
+  });
+
+  it('edits each costume from someone who has a prompt or a reference', () => {
+    const bad = Object.entries(art.PERSONAS).filter(([, p]) => p.from && !hasPrompt(p.from)).map(([id, p]) => `${id}: from "${p.from}"`);
+    expect(bad).toEqual([]);
+  });
+
+  it('draws the poses cast.ts says a character has, no more and no fewer', () => {
+    const bad: string[] = [];
+    for (const ch of Object.values(CAST) as Character[]) {
+      const id = ch.art ?? ch.id;
+      const set = art.POSE_SETS[id];
+      // A character whose art is still to be made is held to the poses it will get, so no line asks for another.
+      if (set && !packed(id) && !ch.poses) bad.push(`${ch.id}: POSE_SETS limits its poses, so cast.ts must list them in \`poses\``);
+      if (ch.poses && hasPrompt(id) && !packed(id)) {
+        if (!set) bad.push(`${ch.id}: cast.ts limits its poses, so POSE_SETS must list them`);
+        else if ([...set].sort().join() !== [...ch.poses].sort().join()) bad.push(`${ch.id}: cast.ts has ${ch.poses.join(', ')}; POSE_SETS has ${set.join(', ')}`);
+      }
+    }
+    expect(bad, bad.join('\n')).toEqual([]);
+  });
+
+  it('asks for no pose that no line uses', () => {
+    // Every pose is a picture and a talking frame to pay for, so a pose still to be made must be one a script shows.
+    const used = new Set<string>();
+    const visit = (c: (typeof CASES)[number], node: unknown): void => {
+      if (Array.isArray(node)) return node.forEach((n) => visit(c, n));
+      if (!node || typeof node !== 'object') return;
+      const { who, pose } = node as { who?: unknown; pose?: unknown };
+      if (typeof who === 'string' && typeof pose === 'string' && c.cast[who]) used.add(`${c.cast[who]!.id}/${pose}`);
+      for (const v of Object.values(node)) if (v && typeof v === 'object') visit(c, v);
+    };
+    for (const c of CASES) visit(c, c.steps);
+    for (const line of Object.values(TITLE_CAST_NEXT)) for (const m of line ?? []) used.add(`${m.who}/${m.pose}`);
+    const bad: string[] = [];
+    for (const ch of Object.values(CAST) as Character[]) if (ch.poses && !packed(ch.art ?? ch.id)) for (const pose of ch.poses) if (!used.has(`${ch.id}/${pose}`)) bad.push(`${ch.id}: no line uses "${pose}"`);
+    expect(bad, bad.join('\n')).toEqual([]);
+  });
+
+  it('has a picture or a prompt for every room a case is held in or visits', () => {
+    // Slack is drawn by the page, and the co-counsel sits in front of the defence's wall.
+    const never: Spot[] = ['slack', 'cocounsel'];
+    const bad = new Set<string>();
+    const need = (name: string, where: string) => {
+      if (!packed('bg', `${name}.webp`) && !(name in art.SCENES)) bad.add(`${name} (${where})`);
+    };
+    for (const c of CASES) {
+      const sets = new Set<string>(c.set ? [c.set] : []);
+      const spots = new Set<Spot>();
+      walkSteps(c.steps, (s) => {
+        if (s.t === 'scene') {
+          if (s.set) sets.add(s.set);
+          spots.add(s.spot);
+        }
+        if (s.t === 'investigate') for (const pl of s.places) spots.add(pl.spot);
+      });
+      for (const id of peopleIn(c)) if (c.cast[id]) spots.add(c.spots?.[id] ?? c.cast[id]!.spot);
+      // A set with one picture of the whole room needs nothing more. A set that is drawn until it has pictures needs one per seat.
+      for (const set of sets) if (!(set in ROOM_WHOLE) && (set in ROOM_SVG || ROOM_BASE[set])) for (const seat of ROOM_SEATS) need(`${set}_${seat}`, c.id);
+      for (const spot of spots) if (!ROOM_SEATS.includes(spot) && !never.includes(spot)) need(spot, c.id);
+    }
+    expect([...bad]).toEqual([]);
+  });
+
+  it('has a picture or a prompt for every evidence picture a case names', () => {
+    const bad = new Set<string>();
+    for (const c of CASES) for (const ev of Object.values(c.evidence)) if (ev.pic && !packed('prop', `${ev.pic}.webp`) && !(ev.pic in art.PROPS)) bad.add(`${ev.pic} (${c.id})`);
+    expect([...bad]).toEqual([]);
+  });
+});
+
+describe('sight gags in a background', () => {
+  const { left, right, y } = art.GAG_ZONE;
+  const side = (b: Box) => (b.x >= left[0] && b.x + b.w <= left[1] ? 'left' : b.x >= right[0] && b.x + b.w <= right[1] ? 'right' : null);
+
+  it('lists the gags of every seat in a room that is still to be painted', () => {
+    const sets = [...new Set([...Object.keys(ROOM_SVG), ...Object.keys(ROOM_BASE)])];
+    const missing = sets.flatMap((set) => ROOM_SEATS.filter((seat) => seat !== 'overview').map((seat) => `${set}_${seat}`)).filter((k) => !art.GAGS[k]);
+    expect(missing).toEqual([]);
+  });
+
+  it('keeps every gag to the left or the right of the wall, above the desk', () => {
+    const bad: string[] = [];
+    for (const [key, boxes] of Object.entries(art.GAGS))
+      for (const b of boxes) {
+        if (!side(b)) bad.push(`${key}: "${b.name}" (${b.x} to ${b.x + b.w}) is not inside ${left.join('–')} or ${right.join('–')} of the width`);
+        if (b.y < y[0] || b.y + b.h > y[1]) bad.push(`${key}: "${b.name}" (${b.y} to ${b.y + b.h}) is not inside ${y.join('–')} of the height`);
+      }
+    expect(bad, bad.join('\n')).toEqual([]);
+  });
+
+  it('says so in the prompt', () => {
+    const bad: string[] = [];
+    for (const [key, boxes] of Object.entries(art.GAGS)) {
+      const prompt = art.SCENES[key];
+      if (!prompt) {
+        bad.push(`${key}: no prompt in SCENES`);
+        continue;
+      }
+      for (const b of boxes) if (side(b) && !prompt.includes(`${side(b)} quarter of the wall`)) bad.push(`${key}: the prompt does not put "${b.name}" on the ${side(b)} quarter of the wall`);
+      if (!prompt.includes('is plain empty wall')) bad.push(`${key}: the prompt does not keep the middle of the wall plain`);
+    }
+    expect(bad, bad.join('\n')).toEqual([]);
+  });
+});

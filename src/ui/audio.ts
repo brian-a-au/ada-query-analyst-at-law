@@ -9,12 +9,14 @@
  * Repeated sounds get a small random pitch offset so they do not machine-gun.
  */
 
+import type { Case } from '../engine/types';
+
 export type Cue =
   | 'select' | 'confirm' | 'cancel' | 'nav' | 'open' | 'tick'
   | 'press' | 'shout' | 'hurt' | 'gameover'
   | 'gain' | 'update' | 'testimony' | 'cross'
   | 'verdict' | 'gavel' | 'lead' | 'pin' | 'move' | 'stamp'
-  | 'watch' | 'tell' | 'pop' | 'gong' | 'squeak' | 'static' | 'slack'
+  | 'watch' | 'tell' | 'pop' | 'gong' | 'squeak' | 'static' | 'slack' | 'clack'
   | 'breakdown' | 'slam' | 'bounce';
 
 /** How a character's text sounds. */
@@ -336,6 +338,13 @@ const SYNTH: Record<Cue, () => void> = {
     noise({ dur: 0.22, filter: 'bandpass', freq: 2200, q: 0.5, gain: 0.2 });
     for (let i = 0; i < 4; i++) noise({ at: Math.random() * 0.2, dur: 0.02, filter: 'highpass', freq: 4000, gain: 0.3 });
   },
+  // A flip counter: the flap lets go, falls and lands. The War Room's sign, going back to 0.
+  clack: () => {
+    noise({ dur: 0.018, filter: 'highpass', freq: 3200, gain: 0.28 });
+    noise({ at: 0.07, dur: 0.03, filter: 'bandpass', freq: 1400, q: 1.5, gain: 0.5 });
+    tone(150, { at: 0.07, dur: 0.07, to: 90, gain: 0.3, type: 'square' });
+    noise({ at: 0.13, dur: 0.015, filter: 'highpass', freq: 2600, gain: 0.14 });
+  },
 };
 
 /** Play a named cue. Safe to call before the first click: it just does nothing. */
@@ -431,6 +440,7 @@ export function cuesInText(text: string): Cue[] {
   if (/\*GONG\*|\*rings gong\*/i.test(text)) out.push('gong');
   if (/\(Squeak\.\)/.test(text)) out.push('squeak');
   if (/\*(speakerphone )?crackle\*|\(static\.?\)/i.test(text)) out.push('static');
+  if (/\*clack\*/i.test(text)) out.push('clack');
   return out;
 }
 
@@ -456,7 +466,8 @@ const hat = (at: number, g = 0.03) => noise({ at, dur: 0.04, filter: 'highpass',
 const snare = (at: number, g = 0.06) => noise({ at, dur: 0.12, filter: 'bandpass', freq: 1800, q: 0.7, gain: g, bus: music });
 const kick = (at: number, g = 0.25) => M(110, { at, dur: 0.16, to: 42, gain: g, type: 'sine', attack: 0.002 });
 
-const LOOPS: Record<string, Loop> = {
+/** One per season (`Case.season`): a season without a loop does not compile. */
+const LOOPS: Record<Case['season'], Loop> = {
   // Series A: office lo-fi. Soft seventh chords, a lazy bassline, brushed hats.
   A: {
     bpm: 82,
@@ -524,6 +535,30 @@ const LOOPS: Record<string, Loop> = {
       if (s % 4 === 2) hat(at, 0.015);
     },
   },
+  // Series C: the marketing floor. Bright synth pop over a metronome that never stops counting touches.
+  C: {
+    bpm: 118,
+    bars: 4,
+    step(bar, s, at, beat) {
+      const ch = [[60, 64, 67], [55, 59, 62], [57, 60, 64], [53, 57, 60]][bar]!;
+      // The metronome: a tick on every beat, a higher one on the bar.
+      if (s % 4 === 0) M(s === 0 ? 2100 : 1500, { at, dur: 0.03, gain: s === 0 ? 0.03 : 0.018, type: 'sine', attack: 0.001 });
+      // Off-beat chord stabs, the way a launch video sounds.
+      if (s % 4 === 2) ch.forEach((m) => M(hz(m + 12), { at, dur: beat * 0.22, gain: 0.014, type: 'sawtooth', attack: 0.005 }));
+      // An octave-bounce bass on the eighths.
+      if (s % 2 === 0) M(hz(ch[0]! - 24 + (s % 4 === 2 ? 12 : 0)), { at, dur: beat * 0.4, gain: 0.06, type: 'triangle' });
+      const lead = [
+        [79, 0, 76, 0, 72, 0, 76, 79],
+        [74, 0, 0, 71, 0, 74, 0, 0],
+        [76, 0, 72, 0, 69, 0, 72, 76],
+        [77, 0, 76, 0, 72, 0, 0, 0],
+      ][bar]!;
+      if (s % 2 === 0 && lead[s / 2]) M(hz(lead[s / 2]!), { at, dur: beat * 0.35, gain: 0.026, type: 'square', attack: 0.005 });
+      if (s === 0 || s === 8) kick(at, 0.15);
+      if (s === 4 || s === 12) snare(at, 0.04);
+      if (s % 2 === 1) hat(at, 0.01);
+    },
+  },
 };
 
 let loop: Loop | null = null;
@@ -542,7 +577,7 @@ function musicLevel() {
 
 /** The season's loop, or null for silence. Plays only while the game asks for it (cross-examinations). */
 export function setMusic(season: string | null) {
-  const next = season ? (LOOPS[season] ?? null) : null;
+  const next = season ? ((LOOPS as Record<string, Loop>)[season] ?? null) : null;
   if (next === loop) return;
   loop = next;
   const c = ensure();
@@ -613,7 +648,8 @@ function bed(filter: BiquadFilterType, freq: number, gain: number, q = 0.7) {
 
 /**
  * Very quiet sound for the room: 'hum' (an office), 'clock' (the Data Room, the library), 'fire' (the lodge,
- * the manor), 'wind' (outdoors) or 'party' (glasses now and then). Null for calls, Slack and screens.
+ * the manor), 'wind' (outdoors), 'party' (glasses now and then) or 'murmur' (an open-plan floor behind
+ * glass: the War Room). Null for calls, Slack and screens.
  */
 export function setAmbience(kind: string | null) {
   if (kind === ambKind) return;
@@ -635,7 +671,7 @@ export function setAmbience(kind: string | null) {
   if (!kind) return;
   const live = () => ctx && ctx.state === 'running' && musicOn && volume > 0 && !document.hidden;
   const A = (f: number, o: Omit<ToneOpts, 'bus'>) => tone(f, { ...o, bus: amb });
-  if (kind === 'hum' || kind === 'clock' || kind === 'party') bed('lowpass', 220, 0.035);
+  if (kind === 'hum' || kind === 'clock' || kind === 'party' || kind === 'murmur') bed('lowpass', 220, 0.035);
   if (kind === 'clock') {
     let tick = 0;
     ambTimer = window.setInterval(() => {
@@ -649,6 +685,16 @@ export function setAmbience(kind: string | null) {
       A(f, { dur: 0.35, gain: 0.012, type: 'sine', attack: 0.002 });
       A(f * 1.5, { dur: 0.25, gain: 0.006, type: 'sine', attack: 0.002 });
     }, 1500);
+  } else if (kind === 'murmur') {
+    // Voices through glass, with no words in them, and a keyboard somewhere.
+    const { f, g } = bed('bandpass', 520, 0.02, 1.4);
+    ambTimer = window.setInterval(() => {
+      if (!live()) return;
+      const t = ctx!.currentTime;
+      f.frequency.setTargetAtTime(380 + Math.random() * 420, t, 0.5);
+      g.gain.setTargetAtTime(0.012 + Math.random() * 0.022, t, 0.6);
+      if (Math.random() < 0.3) for (let i = 0; i < 3; i++) noise({ at: i * (0.07 + Math.random() * 0.05), dur: 0.012, filter: 'highpass', freq: 3000, gain: 0.012, bus: amb });
+    }, 900);
   } else if (kind === 'fire') {
     bed('lowpass', 420, 0.05);
     ambTimer = window.setInterval(() => {

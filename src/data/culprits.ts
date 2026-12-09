@@ -28,4 +28,12 @@ export const CULPRITS: Record<string, string> = {
   'october-miracle': 'October. Every October.',
   'lake-effect': 'the staff Wi-Fi',
   'number-only-up': 'a counter that only adds',
+  'direct-traffic': 'a redirect that dropped the tags',
+  'monday-dip': 'a Sunday still arriving',
+  'how-heard': 'an answer already chosen',
+  'email-closed': 'a scanner that clicks everything',
+  'backfill-twice': 'a retry that appended',
+  'agency-180': 'four platforms, one sale',
+  'holdout-early': 'a dashboard checked every morning',
+  'hunch-attribution': 'a button only buyers could see',
 };

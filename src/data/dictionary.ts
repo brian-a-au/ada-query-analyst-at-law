@@ -31,6 +31,14 @@ export const DICTIONARY: Record<string, DictEntry> = {
   'october-miracle': { term: 'Seasonality', def: 'Some weeks are big every year. Before you call it growth, draw last year on the same chart.' },
   'lake-effect': { term: 'Internal traffic', def: 'Your own staff using your own product. Count them separately, or your biggest fans will turn out to be you.' },
   'number-only-up': { term: 'Vanity metric', def: 'A number that can only go up. It feels wonderful and cannot warn you about anything. Count the people who came back.' },
+  'direct-traffic': { term: 'Direct traffic', def: 'Every visit that arrives with no tags. Some of those people typed your name. The rest lost their tags on the way, and the report cannot tell you which.' },
+  'monday-dip': { term: 'Complete through', def: 'The last moment a dataset is known to be whole. Anything after it is still arriving, however final the chart looks.' },
+  'how-heard': { term: 'Default bias', def: 'People tend to keep whatever is already selected. A pre-filled answer gets counted as a choice.' },
+  'email-closed': { term: 'Bot click', def: 'A click made by software, not a person, such as an email security scanner checking every link. Filter them out before any model sees them.' },
+  'hunch-attribution': { term: 'Selection bias', def: 'A result that only describes who was allowed into the data. "100% of users became customers" may only mean that only customers could be users. Ask who is missing, and what happened first.' },
+  'holdout-early': { term: 'Peeking', def: 'Checking a test before its planned end and stopping on a good day. Check often enough and noise will look like a win. Write the end date down before the start.' },
+  'agency-180': { term: 'De-duplication', def: 'Counting each order once, however many sources claim it. Four platforms can each report the same sale; the bank only saw it once.' },
+  'backfill-twice': { term: 'Idempotent', def: 'A job that gives the same result however many times it runs. Replace a date range or merge on a key; never just append.' },
   'pipeline-almost': { term: 'Verbal commit', def: 'A deal is closed when it is signed. Before that it is a feeling with a forecast category.' },
 };
 

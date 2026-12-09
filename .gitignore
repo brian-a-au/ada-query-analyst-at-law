@@ -11,3 +11,6 @@ art-src/
 
 # browser smoke test output (npm run play:browser)
 play-report/
+
+# season outlines and draft case scripts (planning files, kept on this machine only)
+/season-scripts/

@@ -130,6 +130,57 @@ const BG: Record<Spot, () => string> = {
     <rect x="0" y="250" width="1000" height="150" fill="#e9f2f8"/><path d="M300,400 l80,-170 h240 l80,170 z" fill="#8a6a55" stroke="${INK}" stroke-width="6"/>
     <rect x="430" y="200" width="140" height="34" fill="#6b4a2b" stroke="${INK}" stroke-width="5"/><rect x="470" y="170" width="60" height="32" fill="#495057" stroke="${INK}" stroke-width="4"/>
     <rect x="760" y="120" width="150" height="80" fill="#fff3bf" stroke="${INK}" stroke-width="5"/><path d="M835,200 v70" stroke="${INK}" stroke-width="8"/>`),
+  // The data platform floor at 11 p.m. (Series C Case 5). Stand-ins until the art exists.
+  // Wren's desk: the pager, the job's code on the left monitor, #data-alerts on the right, a headlamp and a cold coffee.
+  wrendesk: () => room('#4a5a86', '#5f70a0', `
+    <rect x="140" y="330" width="720" height="22" fill="#a9b6d6" stroke="${INK}" stroke-width="5"/><path d="M170,352 v48 M830,352 v48" stroke="${INK}" stroke-width="10"/>
+    <rect x="330" y="170" width="170" height="124" rx="6" fill="#06140c" stroke="${INK}" stroke-width="6"/><path d="M346,196 h120 M346,214 h90 M346,232 h130 M346,250 h70 M346,268 h110" stroke="#8ce99a" stroke-width="5" opacity=".85"/><rect x="405" y="294" width="20" height="36" fill="${INK}"/>
+    <rect x="530" y="170" width="170" height="124" rx="6" fill="#1a1d21" stroke="${INK}" stroke-width="6"/>${[0, 1, 2, 3].map((i) => `<rect x="546" y="${188 + i * 24}" width="${i === 2 ? 138 : 110}" height="14" rx="4" fill="${i === 2 ? '#ffd43b' : '#495057'}"/>`).join('')}<rect x="605" y="294" width="20" height="36" fill="${INK}"/>
+    <rect x="222" y="296" width="56" height="34" rx="6" fill="#343a40" stroke="${INK}" stroke-width="4"/><rect x="232" y="304" width="36" height="12" fill="#2f9e44"/>
+    <rect x="752" y="286" width="44" height="44" rx="6" fill="#f8f9fa" stroke="${INK}" stroke-width="4"/><path d="M796,298 q22,10 0,22" fill="none" stroke="${INK}" stroke-width="4"/>
+    <ellipse cx="150" cy="316" rx="30" ry="12" fill="#ffd43b" stroke="${INK}" stroke-width="4"/><circle cx="150" cy="312" r="9" fill="#fff9db" stroke="${INK}" stroke-width="3"/>`),
+  // The scheduler, drawn as a control room: a board of jobs with a light each, and a console under it.
+  scheduler: () => room('#43507c', '#566494', `
+    <rect x="170" y="70" width="660" height="210" rx="10" fill="#0b1020" stroke="${INK}" stroke-width="6"/>${shout(500, 112, 30, '#74c0fc', 'SCHEDULER')}
+    ${[0, 1, 2, 3].map((r) => [0, 1].map((c) => `<rect x="${200 + c * 320}" y="${130 + r * 34}" width="230" height="20" rx="4" fill="#232b47"/><circle cx="${452 + c * 320}" cy="${140 + r * 34}" r="8" fill="${r === 1 && c === 1 ? '#ffd43b' : '#51cf66'}" stroke="${INK}" stroke-width="2"/>`).join('')).join('')}
+    <path d="M150,400 l60,-80 h580 l60,80 z" fill="#3a4567" stroke="${INK}" stroke-width="6"/>${[0, 1, 2, 3, 4, 5, 6].map((i) => `<rect x="${250 + i * 74}" y="340" width="48" height="26" rx="5" fill="${i % 3 ? '#495a85' : '#e03131'}" stroke="${INK}" stroke-width="3"/>`).join('')}
+    <ellipse cx="770" cy="312" rx="26" ry="17" fill="#ffd43b" stroke="${INK}" stroke-width="4"/><circle cx="752" cy="292" r="14" fill="#ffd43b" stroke="${INK}" stroke-width="4"/><path d="M740,292 l-14,4 l14,5 Z" fill="#f76707" stroke="${INK}" stroke-width="3"/><circle cx="749" cy="289" r="3" fill="${INK}"/>`),
+  // The architecture whiteboard: every table a box with a key, and one box nobody colored in.
+  whiteboard: () => room('#4b5984', '#60709c', `
+    <rect x="170" y="60" width="660" height="290" rx="8" fill="#f8f9fa" stroke="${INK}" stroke-width="7"/><rect x="170" y="350" width="660" height="14" fill="#adb5bd" stroke="${INK}" stroke-width="4"/>
+    ${[[230, 100, '#a5d8ff'], [430, 100, '#b2f2bb'], [630, 100, '#ffec99'], [230, 230, '#fcc2d7']].map(([x, y, f]) => `<rect x="${x}" y="${y}" width="140" height="70" rx="6" fill="${f}" stroke="${INK}" stroke-width="4"/><path d="M${Number(x) + 14},${Number(y) + 24} h70 M${Number(x) + 14},${Number(y) + 44} h100" stroke="${INK}" stroke-width="4" opacity=".6"/><circle cx="${Number(x) + 120}" cy="${Number(y) + 22}" r="9" fill="#ffd43b" stroke="${INK}" stroke-width="3"/>`).join('')}
+    <rect x="480" y="222" width="190" height="86" rx="6" fill="none" stroke="#e03131" stroke-width="5" stroke-dasharray="12 8"/><path d="M496,250 h90 M496,272 h130" stroke="${INK}" stroke-width="4" opacity=".6"/>
+    <path d="M370,135 h60 M570,135 h60 M300,170 v60 M370,265 h110" stroke="${INK}" stroke-width="4" fill="none"/>
+    <rect x="250" y="336" width="60" height="12" rx="4" fill="#e03131" stroke="${INK}" stroke-width="3"/><rect x="330" y="336" width="60" height="12" rx="4" fill="#1971c2" stroke="${INK}" stroke-width="3"/>`),
+  // Hunter's old desk, now a plant stand: a fern that used to be a cactus, and a 2022 sticky note under the pot.
+  olddesk: () => room('#485680', '#5c6a98', `
+    <rect x="240" y="330" width="520" height="22" fill="#6b4a2b" stroke="${INK}" stroke-width="5"/><path d="M270,352 v48 M730,352 v48" stroke="${INK}" stroke-width="10"/>
+    <path d="M450,330 l14,-70 h72 l14,70 z" fill="#c2410c" stroke="${INK}" stroke-width="5"/>
+    ${[-70, -44, -18, 10, 38, 64].map((d, i) => `<path d="M500,262 q${d},-${90 + (i % 2) * 30} ${d * 2},-${40 + (i % 3) * 16}" fill="none" stroke="#2f9e44" stroke-width="12" stroke-linecap="round"/>`).join('')}
+    <rect x="420" y="318" width="46" height="14" fill="#ffec99" stroke="${INK}" stroke-width="3" transform="rotate(-6 443 325)"/>
+    <rect x="610" y="290" width="90" height="40" rx="4" fill="#343a40" stroke="${INK}" stroke-width="4"/><text x="655" y="316" text-anchor="middle" font-family="Nunito, sans-serif" font-weight="800" font-size="14" fill="#adb5bd">H. (2022)</text>`),
+  // The night before the Series C board meeting (Series C Case 8). Stand-ins until the art exists.
+  // Theo's ML desk: the training notebook on the monitor, a loss curve in a frame, a GPU tower with its lights on.
+  mldesk: () => room('#465a7e', '#5b7098', `
+    <rect x="160" y="330" width="700" height="22" fill="#a9b6d6" stroke="${INK}" stroke-width="5"/><path d="M190,352 v48 M830,352 v48" stroke="${INK}" stroke-width="10"/>
+    <rect x="410" y="170" width="200" height="130" rx="6" fill="#10141f" stroke="${INK}" stroke-width="6"/><rect x="426" y="186" width="168" height="26" rx="4" fill="#1c7ed6" opacity=".55"/><path d="M430,228 h150 M430,246 h110 M430,264 h130 M430,282 h80" stroke="#b2f2bb" stroke-width="5" opacity=".85"/><rect x="500" y="300" width="20" height="30" fill="${INK}"/>
+    <rect x="120" y="100" width="150" height="116" fill="#f8f3e6" stroke="#c9a26b" stroke-width="10"/><path d="M136,120 q24,70 60,76 t58,6" fill="none" stroke="#e03131" stroke-width="5"/><path d="M136,200 h118 M136,118 v82" stroke="${INK}" stroke-width="3"/>
+    <rect x="720" y="210" width="90" height="120" rx="6" fill="#343a40" stroke="${INK}" stroke-width="5"/>${[0, 1, 2, 3].map((i) => `<circle cx="${742 + (i % 2) * 44}" cy="${240 + Math.floor(i / 2) * 44}" r="9" fill="${i === 1 ? '#ffd43b' : '#51cf66'}" stroke="${INK}" stroke-width="3"/>`).join('')}
+    <circle cx="330" cy="316" r="16" fill="#fcc419" stroke="${INK}" stroke-width="4"/>`),
+  // The staging app, on a laptop screen: the same page in two windows (a trial account, and a paid one with a glowing button), and the flag panel under them.
+  stagingapp: () => room('#3f4d78', '#55659a', `
+    <rect x="70" y="50" width="860" height="380" rx="14" fill="#0e1322" stroke="${INK}" stroke-width="8"/><path d="M30,470 h940 l-40,-40 h-860 z" fill="#8b95ad" stroke="${INK}" stroke-width="6"/>
+    ${[110, 530].map((x, i) => `<rect x="${x}" y="90" width="360" height="240" rx="8" fill="#f8f9fa" stroke="${INK}" stroke-width="5"/><rect x="${x}" y="90" width="360" height="30" rx="8" fill="${i ? '#b2f2bb' : '#dee2e6'}" stroke="${INK}" stroke-width="5"/><text x="${x + 16}" y="112" font-family="Nunito, sans-serif" font-weight="800" font-size="16" fill="${INK}">${i ? 'paid demo' : 'trial'}</text><path d="M${x + 24},156 h200 M${x + 24},186 h260 M${x + 24},216 h150 M${x + 24},246 h220" stroke="${INK}" stroke-width="6" opacity=".3"/>`).join('')}
+    <circle cx="850" cy="292" r="22" fill="#3bc9db" stroke="${INK}" stroke-width="5"/><circle cx="850" cy="292" r="34" fill="none" stroke="#3bc9db" stroke-width="4" opacity=".5"/><circle cx="430" cy="292" r="22" fill="none" stroke="#adb5bd" stroke-width="4" stroke-dasharray="6 6"/>
+    <rect x="330" y="350" width="340" height="52" rx="8" fill="#232b47" stroke="${INK}" stroke-width="5"/><rect x="346" y="366" width="44" height="20" rx="10" fill="#51cf66" stroke="${INK}" stroke-width="3"/><path d="M406,376 h240" stroke="#a5d8ff" stroke-width="6" opacity=".8"/>`),
+  // The boardroom, after hours: one pre-read per chair, Hunter's box on the table, and his fern in a chair of its own, by the window.
+  boardroom: () => room('#46557f', '#5a6996', `
+    <rect x="330" y="60" width="340" height="170" fill="#141a33" stroke="${INK}" stroke-width="7"/><path d="M500,60 v170 M330,145 h340" stroke="${INK}" stroke-width="5"/>${[[380, 100], [600, 90], [560, 190], [410, 180]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3" fill="#fff9db"/>`).join('')}
+    <path d="M140,400 l60,-74 h600 l60,74 z" fill="#8a5a3c" stroke="${INK}" stroke-width="6"/>
+    ${[0, 1, 2, 3, 4].map((i) => `<rect x="${372 + i * 58}" y="${334 + (i % 2) * 22}" width="40" height="14" fill="#f8f9fa" stroke="${INK}" stroke-width="3" transform="skewX(-18)"/>`).join('')}
+    <rect x="200" y="262" width="110" height="70" fill="#c9a26b" stroke="${INK}" stroke-width="5"/><path d="M200,284 h110 M240,262 v22 M270,262 v22" stroke="${INK}" stroke-width="4"/><ellipse cx="256" cy="254" rx="16" ry="10" fill="#ffd43b" stroke="${INK}" stroke-width="3"/>
+    <rect x="750" y="250" width="100" height="150" rx="10" fill="#343a40" stroke="${INK}" stroke-width="5"/><path d="M780,250 l8,-36 h28 l8,36 z" fill="#c2410c" stroke="${INK}" stroke-width="4"/>
+    ${[-44, -26, -8, 10, 28, 44].map((d, i) => `<path d="M802,216 q${d},-${60 + (i % 2) * 22} ${d * 1.8},-${26 + (i % 3) * 12}" fill="none" stroke="#2f9e44" stroke-width="10" stroke-linecap="round"/>`).join('')}`),
   // Ashgrove House, summer 2013 (Pre-Seed Case -3): a hired house for a murder mystery party. Stand-ins until the art exists.
   // The drawing room: the trial's room. Portrait over the fireplace, the rented TV with the poll on it, the chaise, the clock.
   manor: () => room('#4a2a2a', '#6b3b3b', `
@@ -219,12 +270,180 @@ const FG: Partial<Record<Spot, () => string>> = {
     <text x="500" y="132" text-anchor="middle" font-family="Bangers, Impact, sans-serif" font-size="32" fill="${INK}">CEO</text>`,
 };
 
-export function backgroundSVG(spot: Spot): string {
-  return `<svg viewBox="0 0 1000 600" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${BG[spot]()}</svg>`;
+// ---------------------------------------------------------------- the Growth War Room (Series C)
+//
+// Drawn here until the room has pictures. Sight gags keep to the sides (5–25% and 75–95% of the width)
+// and between y = 200 and the floor: a 16:9 window crops the top quarter of these drawings, and the desk covers
+// the rest. A centred character never covers them there: the sign in the judge's view, Hunter's
+// poster in the witness's. The middle of every wall is plain.
+
+const WALL = '#e6edf3';
+/** One wall of the room. Each seat has its own, so a cut across the room reads as a move: `texture` is drawn over the paint. */
+const warWall = (wall = WALL, floor = '#56646f', texture = '') =>
+  `<rect width="1000" height="600" fill="${wall}"/>${texture}<rect y="0" width="1000" height="26" fill="#cfd9e2"/>
+   <rect y="400" width="1000" height="200" fill="${floor}"/><rect y="392" width="1000" height="12" fill="#f8f9fa" stroke="${INK}" stroke-width="3"/>`;
+
+/** The witness's wall: pale birch slats. */
+const slats = () => {
+  let out = '';
+  for (let x = 40; x < 1000; x += 40) out += `<rect x="${x}" y="26" width="3" height="366" fill="#d8c29c"/>`;
+  return out;
+};
+
+/** The defence's wall: white-painted brick. */
+const bricks = () => {
+  let out = '';
+  for (let y = 62; y < 392; y += 36) {
+    out += `<rect x="0" y="${y}" width="1000" height="2" fill="#d9d5cc"/>`;
+    for (let x = (y / 36) % 2 < 1 ? 60 : 120; x < 1000; x += 120) out += `<rect x="${x}" y="${y - 36}" width="2" height="36" fill="#d9d5cc"/>`;
+  }
+  return out;
+};
+
+/** Growth's mood board: swatches, a funnel in marker and one rocket sticker. No words. */
+const moodBoard = (x: number, y: number) => `
+  <rect x="${x}" y="${y}" width="190" height="160" rx="4" fill="#c99a5b" stroke="${INK}" stroke-width="5"/>
+  ${['#ff6b6b', '#ffd43b', '#3bc9db', '#b197fc'].map((c, i) => `<rect x="${x + 14 + i * 28}" y="${y + 16}" width="22" height="30" fill="${c}" stroke="${INK}" stroke-width="2"/>`).join('')}
+  <rect x="${x + 16}" y="${y + 62}" width="74" height="82" fill="#fff" stroke="${INK}" stroke-width="3"/>
+  <path d="M${x + 26},${y + 74} L${x + 80},${y + 74} L${x + 62},${y + 104} L${x + 62},${y + 132} L${x + 44},${y + 132} L${x + 44},${y + 104} Z" fill="none" stroke="#d6262f" stroke-width="4" stroke-linejoin="round"/>
+  <rect x="${x + 104}" y="${y + 70}" width="70" height="52" fill="#fff3bf" stroke="${INK}" stroke-width="3" transform="rotate(4 ${x + 139} ${y + 96})"/>
+  <path d="M${x + 150},${y + 22} q16,10 12,34 l-24,0 q-4,-24 12,-34 Z" fill="#f8f9fa" stroke="${INK}" stroke-width="3"/><path d="M${x + 142},${y + 56} l8,12 l8,-12 Z" fill="#ff922b" stroke="${INK}" stroke-width="2"/>
+  ${[[20, 10], [176, 12], [100, 150]].map(([dx, dy]) => `<circle cx="${x + dx!}" cy="${y + dy!}" r="4" fill="#d6262f" stroke="${INK}" stroke-width="2"/>`).join('')}`;
+
+/** The whiteboard by the witness stand: one customer's journey, five dots and a line, the last one circled. */
+const journeyBoard = (x: number, y: number) => `
+  <rect x="${x}" y="${y}" width="200" height="160" rx="6" fill="#fff" stroke="${INK}" stroke-width="5"/>
+  <rect x="${x + 60}" y="${y + 160}" width="80" height="8" fill="#adb5bd" stroke="${INK}" stroke-width="3"/>
+  <path d="M${x + 26},${y + 110} L${x + 62},${y + 70} L${x + 100},${y + 96} L${x + 138},${y + 52} L${x + 172},${y + 78}" fill="none" stroke="#1c7ed6" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  ${[[26, 110], [62, 70], [100, 96], [138, 52], [172, 78]].map(([dx, dy]) => `<circle cx="${x + dx!}" cy="${y + dy!}" r="8" fill="#1c7ed6" stroke="${INK}" stroke-width="3"/>`).join('')}
+  <circle cx="${x + 172}" cy="${y + 78}" r="17" fill="none" stroke="#d6262f" stroke-width="4"/>
+  <rect x="${x + 18}" y="${y + 18}" width="30" height="26" fill="#ffd43b" stroke="${INK}" stroke-width="2"/><rect x="${x + 56}" y="${y + 126}" width="30" height="24" fill="#ffa8a8" stroke="${INK}" stroke-width="2"/>`;
+
+/** The data team's shelves: binders, a small server with its lights on, and a plant that someone waters. */
+const dataShelf = (x: number, y: number) => `
+  ${[0, 86].map((dy) => `<rect x="${x}" y="${y + 66 + dy}" width="200" height="10" fill="#f8f9fa" stroke="${INK}" stroke-width="4"/>`).join('')}
+  ${['#1c7ed6', '#0c8599', '#f08c00', '#495057'].map((c, i) => `<rect x="${x + 12 + i * 24}" y="${y + 8}" width="20" height="58" fill="${c}" stroke="${INK}" stroke-width="3"/>`).join('')}
+  <path d="M${x + 150},${y + 66} l-14,-38 q14,10 16,26 q2,-30 16,-44 q-4,26 -6,44 q10,-16 24,-20 q-14,16 -18,32 Z" fill="#2f9e44" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>
+  <rect x="${x + 14}" y="${y + 104}" width="92" height="48" rx="4" fill="#343a40" stroke="${INK}" stroke-width="4"/>
+  ${[0, 1, 2, 3].map((i) => `<circle cx="${x + 30 + i * 18}" cy="${y + 128}" r="5" fill="${i === 2 ? '#ffd43b' : '#69db7c'}"/>`).join('')}
+  <rect x="${x + 124}" y="${y + 98}" width="60" height="54" fill="#fff" stroke="${INK}" stroke-width="3"/>
+  <path d="M${x + 134},${y + 140} L${x + 148},${y + 122} L${x + 160},${y + 130} L${x + 174},${y + 108}" fill="none" stroke="#0c8599" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`;
+
+/** A pane of the glass wall, with the open-plan floor behind it. */
+const glassWall = (from: number, to: number) => {
+  let out = `<rect x="${from}" y="26" width="${to - from}" height="368" fill="#a9d6e2"/>`;
+  for (let x = from + 30; x < to - 60; x += 150) out += `<rect x="${x}" y="286" width="96" height="108" fill="#7fb3c2"/><rect x="${x + 26}" y="244" width="44" height="36" rx="4" fill="#6a9fae"/>`;
+  out += `<path d="M${from + 40},26 L${from + 120},26 L${from + 20},394 L${from - 60},394 Z" fill="#fff" opacity=".28"/>`;
+  for (let x = from; x <= to; x += 200) out += `<rect x="${x - 5}" y="26" width="10" height="368" fill="#f8f9fa" stroke="${INK}" stroke-width="3"/>`;
+  return out;
+};
+
+/** One wall screen: a dashboard nobody has looked at since Monday. */
+const dash = (x: number, y: number, w: number, h: number, kind: 'bars' | 'line' | 'pie' = 'bars') => {
+  const bars = [0.5, 0.72, 0.4, 0.86, 0.62].map((k, i) => `<rect x="${x + 18 + i * ((w - 36) / 5)}" y="${y + h - 16 - k * (h - 56)}" width="${(w - 36) / 5 - 8}" height="${k * (h - 56)}" fill="${['#ffd43b', '#3bc9db', '#ff8787', '#69db7c', '#b197fc'][i]}"/>`).join('');
+  const line = `<path d="M${x + 18},${y + h - 30} L${x + w * 0.3},${y + h - 54} L${x + w * 0.5},${y + h - 40} L${x + w * 0.72},${y + 52} L${x + w - 18},${y + 40}" fill="none" stroke="#69db7c" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const pie = `<circle cx="${x + w / 2}" cy="${y + h / 2 + 12}" r="${Math.min(w, h) / 2 - 30}" fill="#3bc9db"/><path d="M${x + w / 2},${y + h / 2 + 12} l0,-${Math.min(w, h) / 2 - 30} a${Math.min(w, h) / 2 - 30},${Math.min(w, h) / 2 - 30} 0 0 1 ${Math.min(w, h) / 2 - 30},${Math.min(w, h) / 2 - 30} Z" fill="#ffd43b"/>`;
+  return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" fill="#101828" stroke="${INK}" stroke-width="5"/>
+    <rect x="${x + 14}" y="${y + 14}" width="${w * 0.45}" height="10" rx="5" fill="#74c0fc"/>${kind === 'bars' ? bars : kind === 'line' ? line : pie}`;
+};
+
+/** The sign. It reads 0 for the whole season: every case opens with someone resetting it. */
+const blameSign = (x: number, y: number, k = 1) => `
+  <g transform="translate(${x},${y}) scale(${k})">
+    <rect x="0" y="0" width="190" height="170" rx="8" fill="#fff9db" stroke="${INK}" stroke-width="5"/>
+    <rect x="0" y="0" width="190" height="16" fill="#d6262f" stroke="${INK}" stroke-width="5"/>
+    <text x="95" y="44" text-anchor="middle" font-family="Bangers, Impact, sans-serif" font-size="19" fill="${INK}">DAYS SINCE SOMEONE</text>
+    <text x="95" y="66" text-anchor="middle" font-family="Bangers, Impact, sans-serif" font-size="19" fill="#d6262f">BLAMED ATTRIBUTION</text>
+    <rect x="58" y="78" width="74" height="78" rx="6" fill="${INK}"/>
+    <rect x="58" y="115" width="74" height="4" fill="#4a3d57"/>
+    <text x="95" y="145" text-anchor="middle" font-family="Bangers, Impact, sans-serif" font-size="70" fill="#fff">0</text>
+  </g>`;
+
+/** Hunter's 2022 poster, taped up in Case 1: five lines in marker. The stars are kept in the evidence item, not here. */
+const principles = (x: number, y: number, k = 1) => `
+  <g transform="translate(${x},${y}) scale(${k}) rotate(2)">
+    <rect x="0" y="0" width="170" height="230" fill="#f8f3e6" stroke="${INK}" stroke-width="4"/>
+    <rect x="-12" y="-8" width="44" height="18" fill="#ffd43b" opacity=".85" transform="rotate(-24)"/><rect x="140" y="-22" width="44" height="18" fill="#ffd43b" opacity=".85" transform="rotate(24 162 -13)"/>
+    <text x="85" y="34" text-anchor="middle" font-family="Bangers, Impact, sans-serif" font-size="20" fill="${INK}">FIRST PRINCIPLES</text>
+    <rect x="18" y="42" width="134" height="4" fill="#d6262f"/>
+    ${[0, 1, 2, 3, 4].map((i) => `<text x="16" y="${78 + i * 34}" font-family="Bangers, Impact, sans-serif" font-size="20" fill="#d6262f">${i + 1}</text><rect x="38" y="${64 + i * 34}" width="${[112, 96, 108, 84, 100][i]}" height="5" rx="2" fill="${INK}"/><rect x="38" y="${75 + i * 34}" width="${[70, 104, 58, 0, 88][i]}" height="5" rx="2" fill="${INK}"/>`).join('')}
+  </g>`;
+
+const WAR_BG: Partial<Record<Spot, () => string>> = {
+  // The head of the room: a navy wall, the sign, and the screens nobody has looked at since Monday.
+  judge: () => `${warWall('#2f4a78')}${blameSign(55, 204)}${dash(770, 204, 180, 88, 'line')}${dash(770, 300, 180, 88)}${spotlight(500)}`,
+  // Growth's side: a warm wall, the glass onto the floor, and the mood board.
+  prosecution: () => `${warWall('#f7e3d4')}${glassWall(0, 300)}${moodBoard(760, 206)}${spotlight(500)}`,
+  // Behind the stand: birch slats, a journey on the whiteboard, and Hunter's poster.
+  witness: () => `${warWall('#eadcc2', '#56646f', slats())}${journeyBoard(50, 208)}${principles(790, 202, 0.8)}${spotlight(500)}`,
+  // The data team's side: white brick and shelves.
+  defense: () => `${warWall('#f3f1ec', '#56646f', bricks())}${glassWall(700, 1000)}${dataShelf(50, 212)}${spotlight(500)}`,
+  overview: () => `
+    ${warWall('#2f4a78', '#3f4a54')}${glassWall(0, 200)}${glassWall(800, 1000)}
+    ${blameSign(225, 205, 0.7)}${principles(672, 205, 0.55)}
+    <path d="M140,600 L330,372 L670,372 L860,600 Z" fill="#f1f3f5" stroke="${INK}" stroke-width="5"/>
+    <path d="M330,372 L670,372 L680,384 L320,384 Z" fill="#fff"/>
+    <rect x="380" y="250" width="240" height="90" fill="#dee2e6" stroke="${INK}" stroke-width="4"/>
+    <circle cx="500" cy="232" r="24" fill="#e9bf9b" stroke="${INK}" stroke-width="4"/><path d="M476,226 Q500,200 524,226" fill="#dee2e6" stroke="${INK}" stroke-width="4"/>
+    ${[[250, 420, '#2b2346', '#f3c9a8'], [215, 480, '#4a4a52', '#e9c4a0'], [750, 420, '#d0d4da', '#f3d5c0'], [785, 480, '#8d5524', '#e8b48a']].map(([x, y, h, sk]) =>
+      `<circle cx="${x}" cy="${y}" r="26" fill="${sk}" stroke="${INK}" stroke-width="4"/><path d="M${Number(x) - 26},${Number(y) - 4} Q${x},${Number(y) - 42} ${Number(x) + 26},${Number(y) - 4}" fill="${h}" stroke="${INK}" stroke-width="4"/>`).join('')}`,
+};
+
+/** The defendant: the attribution model, a monitor with a name badge. */
+const defendant = (x: number) => `
+  <rect x="${x}" y="-36" width="170" height="104" rx="6" fill="#343a40" stroke="${INK}" stroke-width="4"/>
+  <rect x="${x + 10}" y="-26" width="150" height="74" fill="#0b1d33"/>
+  ${[0, 1, 2, 3].map((i) => `<circle cx="${x + 28 + i * 38}" cy="12" r="9" fill="${i === 3 ? '#ffd43b' : '#3bc9db'}"/>`).join('')}
+  <path d="M${x + 28},12 L${x + 142},12" stroke="#74c0fc" stroke-width="4"/>
+  <rect x="${x + 70}" y="68" width="30" height="12" fill="#495057" stroke="${INK}" stroke-width="4"/>
+  <rect x="${x + 30}" y="52" width="110" height="24" rx="4" fill="#fff" stroke="${INK}" stroke-width="3"/>
+  <text x="${x + 85}" y="70" text-anchor="middle" font-family="Bangers, Impact, sans-serif" font-size="17" fill="#d6262f">LAST TOUCH</text>`;
+
+const WAR_FG: Partial<Record<Spot, () => string>> = {
+  defense: () => deskTop('#f8f9fa', '#ced4da') + defendant(120) + laptop(700),
+  cocounsel: () => deskTop('#f8f9fa', '#ced4da') + laptop(90) + defendant(700),
+  prosecution: () => deskTop('#f8f9fa', '#c5ccd3') +
+    `<rect x="650" y="46" width="140" height="34" fill="#17171c" stroke="${INK}" stroke-width="4"/><rect x="660" y="30" width="140" height="18" fill="#d6262f" stroke="${INK}" stroke-width="4"/>` +
+    mug(230, 'BRAND', '#fff'),
+  witness: () => `
+    <path d="M330,80 L670,80 L700,240 L300,240 Z" fill="#ced4da" stroke="${INK}" stroke-width="5"/>
+    <rect x="310" y="66" width="380" height="20" fill="#f8f9fa" stroke="${INK}" stroke-width="5"/>
+    <circle cx="500" cy="150" r="34" fill="#1f8a8a" stroke="${INK}" stroke-width="5"/>
+    <text x="500" y="164" text-anchor="middle" font-family="Bangers, Impact, sans-serif" font-size="40" fill="#fff">S</text>`,
+  judge: () => `
+    <rect x="-20" y="50" width="1040" height="26" fill="#f8f9fa" stroke="${INK}" stroke-width="5"/>
+    <rect x="-20" y="76" width="1040" height="170" fill="#ced4da" stroke="${INK}" stroke-width="5"/>
+    <rect x="410" y="96" width="180" height="50" fill="#fff" stroke="${INK}" stroke-width="4"/>
+    <text x="500" y="132" text-anchor="middle" font-family="Bangers, Impact, sans-serif" font-size="32" fill="${INK}">CEO</text>`,
+};
+
+/**
+ * Room sets drawn here, seat by seat, until they have pictures. A set in this table never borrows the
+ * conference room's art: a seat with no picture of its own gets its drawing.
+ */
+export const ROOM_SVG: Record<string, { bg: Partial<Record<Spot, () => string>>; desk: Partial<Record<Spot, () => string>> }> = {
+  warroom: { bg: WAR_BG, desk: WAR_FG },
+};
+
+/**
+ * A room set that is another set redressed (`warroom28`: the War Room on Halloween 2028). A seat without its own
+ * picture shows the other set's picture, desk or drawing, and the room keeps the other set's tone, so a redressed
+ * room can be used before it has any art.
+ */
+export const ROOM_BASE: Record<string, string> = { warroom28: 'warroom' };
+
+const drawing = (set: string | null) => (set ? ROOM_SVG[set] ?? ROOM_SVG[ROOM_BASE[set] ?? ''] : undefined);
+
+/** Whether a room set has a drawing for this seat (the co-counsel shares the defence's wall). */
+export const roomDrawn = (set: string | null, spot: Spot): boolean => !!drawing(set)?.bg[spot === 'cocounsel' ? 'defense' : spot];
+
+export function backgroundSVG(spot: Spot, set: string | null = null): string {
+  const drawn = drawing(set)?.bg[spot === 'cocounsel' ? 'defense' : spot];
+  return `<svg viewBox="0 0 1000 600" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${(drawn ?? BG[spot])()}</svg>`;
 }
 
-export function deskSVG(spot: Spot): string {
-  const f = FG[spot];
+export function deskSVG(spot: Spot, set: string | null = null): string {
+  const f = roomDrawn(set, spot) ? drawing(set)!.desk[spot] : FG[spot];
   return f ? `<svg viewBox="0 0 1000 220" preserveAspectRatio="xMidYMin slice" aria-hidden="true">${f()}</svg>` : '';
 }
 
