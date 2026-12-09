@@ -120,7 +120,8 @@ async function generate(prompt, { refs = [], aspect = '3:4' } = {}) {
     }
     const msg = r.json?.error?.message ?? r.text.slice(0, 300);
     if (r.status === 429 || r.status >= 500) {
-      console.log(`  …busy (${r.status}), retrying in ${attempt * 10}s`);
+      // Say which limit was hit: a per-minute limit clears by itself, a per-day one does not.
+      console.log(`  …busy (${r.status}), retrying in ${attempt * 10}s${attempt === 1 ? `: ${String(msg).replace(/\s+/g, ' ').slice(0, 240)}` : ''}`);
       await sleep(attempt * 10_000);
       continue;
     }

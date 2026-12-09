@@ -229,8 +229,9 @@ export const c5: Case = {
     { t: 'say', who: 'wren_night', spot: 'wrendesk', pose: 'happy', text: 'I have been reading your comments for four years. Is it true you talk to the duck?' },
     { t: 'say', who: 'hunter_consult', spot: 'wrendesk', text: 'The duck talks to me. I just listen.' },
     { t: 'say', who: 'duck', spot: 'wrendesk', text: '(The duck says nothing.)' },
-    { t: 'say', who: 'elliot', spot: 'wrendesk', pose: 'think', text: 'Three questions. Who ran it, how many times, and is it safe to run again?' },
-    { t: 'say', who: 'elliot', spot: 'wrendesk', text: 'Nobody goes home until we know.' },
+    { t: 'say', who: 'elliot_night', spot: 'wrendesk', pose: 'smug', text: 'It is cold where the servers live. I dressed for the data.' },
+    { t: 'say', who: 'elliot_night', spot: 'wrendesk', pose: 'think', text: 'Three questions. Who ran it, how many times, and is it safe to run again?' },
+    { t: 'say', who: 'elliot_night', spot: 'wrendesk', text: 'Nobody goes home until we know.' },
 
     {
       t: 'investigate',
@@ -251,7 +252,7 @@ export const c5: Case = {
           spot: 'wrendesk',
           hotspots: [
             {
-              id: 'pager', label: 'The pager', x: 25, y: 52,
+              id: 'pager', label: 'The pager', x: 27, y: 61,
               steps: [
                 { t: 'say', who: 'ada', text: '(Pager log, Monday, July 3: no alerts.)' },
                 { t: 'say', who: 'wren_night', text: 'It was quiet all day. I took that as good news.' },
@@ -259,7 +260,7 @@ export const c5: Case = {
               ],
             },
             {
-              id: 'monitor', label: 'The left monitor', x: 41, y: 39,
+              id: 'monitor', label: 'The left monitor', x: 42, y: 47,
               steps: [
                 { t: 'say', who: 'ada', text: "(backfill_touches.py. Hunter's file, open at line 1.)" },
                 { t: 'say', who: 'ada', pose: 'think', text: '("Safe to rerun? Probably." Line 18 inserts. I cannot find a line that deletes.)' },
@@ -267,11 +268,11 @@ export const c5: Case = {
               ],
             },
             {
-              id: 'alerts', label: 'The right monitor', x: 61, y: 39, needs: 'times',
+              id: 'alerts', label: 'The right monitor', x: 58, y: 47, needs: 'times',
               steps: [
                 { t: 'say', who: 'ada', text: '(#data-alerts. The scroll bar is the size of a crumb.)' },
-                { t: 'say', who: 'elliot', pose: 'shock', text: 'Monday, 11:31. That is my test. It caught the duplicates six minutes after the retry finished.' },
-                { t: 'say', who: 'elliot', pose: 'sweat', text: 'As a warning, in a channel with 4,012 unread messages. That one is on me too.' },
+                { t: 'say', who: 'elliot_night', pose: 'shock', text: 'Monday, 11:31. That is my test. It caught the duplicates six minutes after the retry finished.' },
+                { t: 'say', who: 'elliot_night', pose: 'sweat', text: 'As a warning, in a channel with 4,012 unread messages. That one is on me too.' },
                 { t: 'gain', evidence: 'alert', text: '🔔 #data-alerts, July 3 added to your Evidence Drive.' },
               ],
             },
@@ -325,7 +326,7 @@ export const c5: Case = {
           spot: 'scheduler',
           hotspots: [
             {
-              id: 'settings', label: 'Job settings', x: 50, y: 59,
+              id: 'settings', label: 'Job settings', x: 56, y: 56,
               steps: [
                 { t: 'say', who: 'ada', text: '(backfill_touches. Timeout: 40 minutes. Retries: 3. On timeout: retry from step 1.)' },
                 { t: 'say', who: 'ada', pose: 'think', text: '(Moved to the scheduler in 2025, with the default settings. Nobody chose three. Three chose itself.)' },
@@ -333,7 +334,7 @@ export const c5: Case = {
               ],
             },
             {
-              id: 'runlog', label: 'The Run Log', x: 64, y: 29, lead: 'times',
+              id: 'runlog', label: 'The Run Log', x: 66, y: 41, lead: 'times',
               steps: [
                 { t: 'say', who: 'ada', text: '(Monday. 10:02, started by W. Backfill. 10:42, timed out in step 2. The rows were already in.)' },
                 { t: 'say', who: 'ada', pose: 'shock', text: '(10:47, retry 1 of 3, from step 1. Started by: scheduler.)' },
@@ -358,7 +359,7 @@ export const c5: Case = {
           spot: 'whiteboard',
           hotspots: [
             {
-              id: 'diagram', label: 'The warehouse diagram', x: 57, y: 44,
+              id: 'diagram', label: 'The warehouse diagram', x: 70, y: 46,
               steps: [
                 { t: 'say', who: 'astrid', text: 'Astrid Schema, data architect. I draw boxes.' },
                 { t: 'say', who: 'astrid', pose: 'happy', text: 'Every table here has a key: a column that is never allowed to repeat. Except one.' },
@@ -383,7 +384,7 @@ export const c5: Case = {
           spot: 'olddesk',
           hotspots: [
             {
-              id: 'sticky', label: 'Under the plant pot', x: 44, y: 54,
+              id: 'sticky', label: 'Under the plant pot', x: 37, y: 59,
               steps: [
                 { t: 'say', who: 'ada', text: '(A sticky note, pressed flat under the pot. The handwriting leans the way the comments do.)' },
                 { t: 'say', who: 'ada', pose: 'think', text: '("make backfill delete first??" Two question marks. 2022.)' },
@@ -405,7 +406,7 @@ export const c5: Case = {
       ],
     },
 
-    { t: 'say', who: 'elliot', spot: 'wrendesk', text: 'Morning, then. Bring the Run Log.' },
+    { t: 'say', who: 'elliot_night', spot: 'wrendesk', text: 'Morning, then. Bring the Run Log.' },
     { t: 'say', who: 'hunter_consult', spot: 'wrendesk', pose: 'happy', text: 'I am taking the fern.' },
 
     { t: 'scene', spot: 'judge' },

@@ -488,7 +488,9 @@ export class View {
   /** The light on a background: a room set's own (Halloween, snow, candles), else the case's, never on screens or calls. */
   private moodFor(spot: Spot): string | null {
     if (spot === 'slack' || spot === 'zoom' || spot === 'farmcall' || spot === 'analyst') return null;
-    if (spot === 'finance' || NIGHT_ROOMS.includes(spot)) return 'night';
+    if (spot === 'finance') return 'night';
+    // A night room that has its picture is painted dark already: the tint is for the drawing that stands in for it.
+    if (NIGHT_ROOMS.includes(spot)) return backgroundArt(spot) ? null : 'night';
     if (spot === 'dock') return 'snow';
     return (this.room && ROOM_MOOD[this.room]) || this.caseMood;
   }

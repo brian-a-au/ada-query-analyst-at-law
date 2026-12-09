@@ -166,7 +166,7 @@ Brad has two chore coats, both edited from his reference: `brad_navy` (the navy 
 
 ## Series C
 
-Series C plays today with stand-ins: the Growth War Room and the investigation rooms are drawn in SVG, the five new people and Hunter's 2028 look are drawn from their `look`, and each costume shows its wearer. Everything below has its prompt in `config.mjs`. `npm test` (`tests/art.test.ts`) fails if a person, costume, room or evidence picture that a case uses has neither packed art nor a prompt. About 300 images in all, half of them talking frames. Run the steps in this order: a costume is edited from its wearer's reference, so the wearer comes first.
+Series C's art is made and packed: the Growth War Room, the seven investigation rooms, the five new people, Hunter's 2028 look and every costume. The steps below are how it was made, and how to redo any of it. Without a picture, a room is drawn in SVG, a new person is drawn from their `look` and a costume shows its wearer. Everything below has its prompt in `config.mjs`. `npm test` (`tests/art.test.ts`) fails if a person, costume, room or evidence picture that a case uses has neither packed art nor a prompt. About 320 images in all, a little under half of them talking frames. Run at most two `poses` or `talk` commands at once: more than that hits the API's per-minute limit, and the tool gives up on a picture after four tries (run the command again and it carries on, since finished files are skipped). Run the steps in this order: a costume is edited from its wearer's reference, so the wearer comes first.
 
 1. The five new people (15 candidates). Pick one of each before going on:
 
@@ -186,23 +186,23 @@ npm run art -- pick rhoda 1
 npm run art -- personas hunter_consult ada_c skyler_c elliot_c brad_c ingrid_c
 ```
 
-3. Case costumes, Halloween 2028 and the holiday sweaters (19 images):
+3. Case costumes, Halloween 2028 and the holiday sweaters (20 images):
 
 ```bash
-npm run art -- personas brad_pod mika_cake wren_night hunch_attr
+npm run art -- personas brad_pod mika_cake wren_night elliot_night hunch_attr
 npm run art -- personas ingrid28 remi28 brad28 skyler28 mateo28 elliot28 hunter28
 npm run art -- personas ada_holiday skyler_holiday elliot_holiday brad_holiday hunter_holiday wren_holiday theo_holiday mei_holiday
 ```
 
-4. Poses (105 images) and talking frames (129 images; a breakdown face gets none). `POSE_SETS` holds each list: the new people get three to five poses, `hunter_consult` and the wardrobe get all of them (`brad_c` also his `tell` and `broken`, `ingrid_c` her `broken`), a case costume three or four, a Halloween costume three (Mateo's one-line cameo has one) and a sweater one. Wren, Mei, Rhoda and Hunch Attribution also get a breakdown face (`broken` in `EXTRA_POSES`), made by the last `poses` line because their short lists in `POSE_SETS` leave it out.
+4. Poses (110 images) and talking frames (135 images; a breakdown face gets none). `POSE_SETS` holds each list: the new people get three to five poses, `hunter_consult` and the wardrobe get all of them (`brad_c` also his `tell` and `broken`, `ingrid_c` her `broken`), a case costume three or four, a Halloween costume three (Mateo's one-line cameo has one) and a sweater one. Wren, Mei, Rhoda and Hunch Attribution also get a breakdown face (`broken` in `EXTRA_POSES`), made by the last `poses` line because their short lists in `POSE_SETS` leave it out.
 
 ```bash
 npm run art -- poses wren mei theo astrid rhoda hunter_consult ada_c skyler_c elliot_c brad_c ingrid_c
-npm run art -- poses brad_pod mika_cake wren_night hunch_attr ingrid28 remi28 brad28 skyler28 mateo28 elliot28 hunter28
+npm run art -- poses brad_pod mika_cake wren_night elliot_night hunch_attr ingrid28 remi28 brad28 skyler28 mateo28 elliot28 hunter28
 npm run art -- poses ada_holiday skyler_holiday elliot_holiday brad_holiday hunter_holiday wren_holiday theo_holiday mei_holiday
 npm run art -- poses wren mei rhoda hunch_attr --pose broken
 npm run art -- talk wren mei theo astrid rhoda hunter_consult ada_c skyler_c elliot_c brad_c ingrid_c
-npm run art -- talk brad_pod mika_cake wren_night hunch_attr ingrid28 remi28 brad28 skyler28 mateo28 elliot28 hunter28
+npm run art -- talk brad_pod mika_cake wren_night elliot_night hunch_attr ingrid28 remi28 brad28 skyler28 mateo28 elliot28 hunter28
 npm run art -- talk ada_holiday skyler_holiday elliot_holiday brad_holiday hunter_holiday wren_holiday theo_holiday mei_holiday
 ```
 

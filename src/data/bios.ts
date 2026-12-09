@@ -74,6 +74,7 @@ export const BIOS: Record<string, string> = {
   hunter_consult: 'Hunter in 2028, back in person as a consultant. Shaved for the job. Bills in alpaca-feed units. Calls the 2022 rules his best work.',
   ada_c: 'Ada in 2028, in the fleece vest from the Series C offsite. New lanyard. Same questions.',
   skyler_c: 'Skyler in 2028. Greyer than ever, in reading glasses he calls blue-light glasses. Still has not read the pre-read.',
+  elliot_night: 'Elliot after hours on the data platform floor, in an insulated hoodie. The cardigan stays at his desk. The red pen comes along.',
   elliot_c: 'Elliot in 2028, in a cardigan with elbow patches. The red pen lives behind his ear now.',
   brad_c: 'Brad in 2028, in a cream cable-knit he calls the board meeting sweater. It has attended more board meetings than he has.',
   ingrid_c: 'Ingrid in 2028, in a black blazer. The lapel pin is set in a font she designed. It has no numerals.',

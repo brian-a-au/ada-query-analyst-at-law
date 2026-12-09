@@ -264,6 +264,11 @@ export const cast = {
     id: 'wren_night', name: 'Wren Backfill', title: 'Data Engineer (on call)', color: '#ff922b', spot: 'witness', art: 'wren_night', fallbackArt: 'wren', poses: ['think', 'shock', 'sweat', 'happy'],
     look: { skin: '#c68e63', hair: '#1f1b24', eyes: '#4a3728', outfit: '#1f2f3a', accent: '#ffd43b', hairStyle: 'bun', outfitStyle: 'hoodie', prop: 'headphones' },
   },
+  // Series C Cases 5 and 8: Elliot after hours on the data platform floor, in a light insulated hoodie instead of the cardigan.
+  elliot_night: {
+    id: 'elliot_night', name: 'Elliot Tanaka-Hughes', title: 'Analytics Engineer (after hours)', color: '#0c8599', spot: 'cocounsel', art: 'elliot_night', fallbackArt: 'elliot', poses: ['think', 'shock', 'sweat', 'smug', 'happy'],
+    look: { skin: '#e9c4a0', hair: '#4a4a52', eyes: '#3b2314', outfit: '#0b5563', accent: '#e03131', hairStyle: 'messy', outfitStyle: 'hoodie', glasses: true },
+  },
   // Series C Case 3: studio headphones and a podcast microphone on a boom arm.
   brad_pod: {
     id: 'brad_pod', name: 'Brad Upward', title: 'VP of Growth & AI (podcasting)', color: '#f94144', spot: 'prosecution', art: 'brad_pod', fallbackArt: 'brad', poses: ['happy', 'smug', 'sweat'],

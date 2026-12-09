@@ -209,7 +209,7 @@ export const c8: Case = {
           spot: 'mldesk',
           hotspots: [
             {
-              id: 'notebook', label: 'The training notebook', x: 51, y: 40, lead: 'learned',
+              id: 'notebook', label: 'The training notebook', x: 50, y: 50, lead: 'learned',
               steps: [
                 { t: 'say', who: 'ada', text: '(hunch_attribution_v1. The first cell picks the training set.)' },
                 { t: 'say', who: 'ada', pose: 'think', text: '(WHERE used_hunch = true. 9,400 accounts. Paid: 9,400. Trial: 0. Free: 0.)' },
@@ -218,14 +218,14 @@ export const c8: Case = {
               ],
             },
             {
-              id: 'curve', label: 'The framed chart', x: 19, y: 26,
+              id: 'curve', label: 'The framed chart', x: 23, y: 22,
               steps: [
                 { t: 'say', who: 'ada', text: '(A printed loss curve, in a gold frame.)' },
                 { t: 'say', who: 'theo', pose: 'happy', text: 'It went down. I framed it.' },
               ],
             },
             {
-              id: 'tower', label: 'The GPU tower', x: 76, y: 45,
+              id: 'tower', label: 'The GPU tower', x: 86, y: 46,
               steps: [
                 { t: 'say', who: 'ada', text: '(Four lights. Three green, one yellow.)' },
                 { t: 'say', who: 'theo', pose: 'think', text: 'The yellow one is Hunch thinking about itself. It has been yellow since October.' },
@@ -244,9 +244,9 @@ export const c8: Case = {
             {
               id: 'elliot-ends', label: 'Ask Elliot what he sees', needs: 'learned',
               steps: [
-                { t: 'say', who: 'elliot', pose: 'think', text: 'Look where each journey ends. "Revenue reported." That is month-end.' },
-                { t: 'say', who: 'elliot', text: 'Conversion has had one definition in the semantic layer since 2027: the purchase. Hunch did not read it.' },
-                { t: 'say', who: 'elliot', pose: 'smug', text: 'So whatever a customer does between paying and month-end is on the way to the sale. According to Hunch.' },
+                { t: 'say', who: 'elliot_night', pose: 'think', text: 'Look where each journey ends. "Revenue reported." That is month-end.' },
+                { t: 'say', who: 'elliot_night', text: 'Conversion has had one definition in the semantic layer since 2027: the purchase. Hunch did not read it.' },
+                { t: 'say', who: 'elliot_night', pose: 'smug', text: 'So whatever a customer does between paying and month-end is on the way to the sale. According to Hunch.' },
               ],
             },
           ],
@@ -272,7 +272,7 @@ export const c8: Case = {
               ],
             },
             {
-              id: 'flags', label: 'The flag panel', x: 50, y: 63, lead: 'see', holds: ['staging'],
+              id: 'flags', label: 'The flag panel', x: 50, y: 70, lead: 'see', holds: ['staging'],
               steps: [
                 { t: 'say', who: 'ada', text: "(Feature flags. show_ask_hunch. Condition: plan != 'free'.)" },
                 { t: 'say', who: 'ada', pose: 'think', text: '(A trial is a free plan until it pays. So only an account that has already bought can see Hunch.)' },
@@ -322,14 +322,14 @@ export const c8: Case = {
               ],
             },
             {
-              id: 'fern', label: 'The fern', x: 80, y: 38,
+              id: 'fern', label: 'The fern', x: 91, y: 46,
               steps: [
                 { t: 'say', who: 'ada', text: "(Hunter's fern, from his old desk. It has a chair of its own.)" },
                 { t: 'say', who: 'hunter_consult', text: 'It needed the light. The board can meet in the War Room.' },
               ],
             },
             {
-              id: 'box', label: "Hunter's box", x: 25, y: 49,
+              id: 'box', label: "Hunter's box", x: 28, y: 57,
               steps: [
                 { t: 'say', who: 'ada', text: '(A box. Mostly fern food. And a TODO list from 2022.)' },
                 { t: 'say', who: 'ada', pose: 'think', text: "(Every line is crossed off in Wren's handwriting. Except the last one: check the inputs.)" },
@@ -365,7 +365,7 @@ export const c8: Case = {
         },
       ],
     },
-    { t: 'say', who: 'elliot', pose: 'happy', text: 'Board meeting at nine. Bring the flag, and bring a sweater. There is a party after.' },
+    { t: 'say', who: 'elliot_night', pose: 'happy', text: 'Board meeting at nine. Bring the flag, and bring a sweater. There is a party after.' },
 
     { t: 'scene', spot: 'judge' },
     { t: 'narrate', text: 'Thursday, 9:00. The board meets in the War Room, because the boardroom has a fern in it now.' },
