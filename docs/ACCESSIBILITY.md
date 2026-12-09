@@ -18,6 +18,7 @@ This page has three parts. The first part lists what the game does for players w
 - The arrow at the end of a waiting line is a button named "Next line", so Tab reaches it from the top bar.
 - A box that scrolls takes focus while it has more to show, so the arrow keys can scroll it. Examples are the tables of a join and the log of a poll.
 - The shortcuts ignore a key that is held down, and they ignore a key pressed with Ctrl, Cmd or Alt.
+- In the recap that ends Series C, focus starts on **Next** on each card. On the last card, focus starts on the rerun button and not on the button that closes the recap. Enter pressed once too often then shows the correction and closes nothing.
 
 ### Screen readers
 
@@ -27,6 +28,7 @@ This page has three parts. The first part lists what the game does for players w
 - A chart has a label that reads out every value of every line.
 - A rival's slide has a list of its values as text.
 - A customer journey (Series C) is a numbered list of cards. Each card gives its channel, what happened, the time, its fields and the credit that the chosen model gives it. The credit is also written as one sentence under the cards, e.g., "Last touch: 100% to card 4 (Direct)." The models are a group of buttons, and the group marks the one that is chosen.
+- The recap that ends Series C ("Your Series C, Unwrapped") is a set of cards. Each card has a heading, at most one more line or one numbered list, and one line that Hunch says. The last card lists who gets the credit as names with percentages. The same split is written as one sentence, e.g., "Last touch: 100% to Brad." The sentence is announced when you choose another model or press the rerun button, and so is the line that Hunch says about it. The models are a group of buttons that marks the one that is chosen, and the rerun button says whether it is pressed.
 - Buttons that show only a symbol have a name, e.g., "Next statement".
 - Pictures of people, rooms and evidence are decoration. The words next to them carry the information, so the pictures are hidden from a screen reader.
 
@@ -36,13 +38,14 @@ This page has three parts. The first part lists what the game does for players w
 - Charts do not rely on colour alone. From the second line on, each line has its own dash pattern and its own marker shape.
 - Evidence you already tried on a statement is marked with the words "TRIED HERE", not only with a colour.
 - In a customer journey, a card you already tried is marked with the word "tried", and a card that is struck out is marked with a stamp in words. A card that no model can see has a dashed border and the words "No model sees this".
+- On the last card of the Series C recap, each share is a number next to its bar, and the correction is a stamp in words ("Corrected by the data team"), not only a colour.
 - Once Series C is closed, a sign on the title screen counts the days since. It is one image with a text alternative that reads the sign and its number ("Days since someone blamed attribution: 3"). It is not a control and takes no focus. On a phone it is in the menu beside Settings; while a saved game is waiting it is left out there, because the menu has no free place for it.
 - In the Growth War Room (Series C), the sign and the poster on the wall are scenery. A line of dialogue says what the sign reads each time it changes, and the poster is an item in the Evidence Drive with its full text. On a phone the character covers the wall, so these words are the only way to read them.
 - The layout is built for a 1280 by 720 laptop and for a 360 by 640 phone that is held upright. When a phone is held sideways, the game shows a notice that asks you to turn it upright. You can choose to play sideways anyway.
 
 ### Motion, sound and timing
 
-- When the system asks for reduced motion, the game turns its movement down. This covers the screen shake, the idle movement of the characters and the animation of the credits. It also turns off phone vibration.
+- When the system asks for reduced motion, the game turns its movement down. This covers the screen shake, the idle movement of the characters, the animation of the credits and the way a recap card and its stamp arrive. It also turns off phone vibration.
 - Settings has a switch for screen shake. The same switch covers phone vibration.
 - Settings has a sound level (Off, Quiet, On) and a separate switch for music and room tone.
 - Settings has four text speeds. The fastest, Instant, shows a whole line at once.
@@ -104,6 +107,7 @@ The aim is for Ada Query: Analyst at Law to meet the Web Content Accessibility G
 - Before each click, the browser test checks that the button is on screen, that nothing covers it, and that it is at least 24 pixels wide and tall.
 - On the first screen of each kind, the browser test also checks that the main boxes fit the window from side to side. On a Chart Crimes slide it checks that every part you can tap is at least 24 pixels wide and tall.
 - The customer journey screen is first used in Series C Case 1. The browser test plays it there and through a test case (`tests/fixtures/journey.ts`), on both sizes. On each journey it runs axe, checks that every card and every model button is at least 24 pixels wide and tall, checks that the model switcher and the buttons under the row are on screen, and checks that switching the model changes the credit and costs no Credibility. Each card has a number, the credit a model gives is written on each card and in one sentence under the row, and a card that was tried or struck out is marked with words, not only with a colour.
+- The recap that ends Series C is played by the browser test at the end of Series C Case 8, on both sizes. On every card it runs axe, checks that the card and the buttons under it are on screen without scrolling, and checks that every button is at least 24 pixels wide and tall. On the last card it chooses each model, checks that the split changes and is written as a sentence, presses the rerun button, and checks that the split changes again and that the stamp appears.
 - With `--phone`, the browser test makes the same checks, axe included, at 360 by 640 with touch. This is the smallest phone that the layout is built for. It also turns the phone sideways and checks the notice.
 - With `--webkit` or `--firefox`, the browser test plays in WebKit or in Firefox. On December 7, 2026 it played every case in WebKit on the phone size and in Firefox on the desktop size. Every case closed, and no check failed.
 - An earlier audit checked keyboard focus and colour contrast on the title screen, the menus and the play screens. Its fixes are in the game. Examples are the "Next line" button, the focus that moves to **Next** or **Present**, and the scrolling boxes that take focus.

@@ -5,7 +5,7 @@ import './style.css';
 
 import { Game } from './engine/game';
 import { definitionsOf, extrasOf, peopleIn, walkSteps } from './engine/walk';
-import { backToTitle, caseListed, caseOpen, orgShown, seasonPlates, storyState, studyOpen, titleSigns, titleStage } from './engine/progress';
+import { backToTitle, caseListed, caseOpen, orgShown, recaps, seasonPlates, storyState, studyOpen, titleSigns, titleStage } from './engine/progress';
 import { artIn, backgroundArt, exactPose, propArt, spriteArt } from './ui/art';
 import type { Case } from './engine/types';
 import { Store } from './engine/save';
@@ -449,7 +449,16 @@ async function titleLoop() {
         ...story.expansion.map(entry),
       ], overheard());
     } else if (choice === 'org') await view.orgChart(org(), aiCast, metPeople(), firstSeen);
-    else if (choice === 'memory') await view.memory(memories());
+    else if (choice === 'memory') {
+      // A season's recap can be watched again from here once the season is closed. It comes back to this page.
+      for (;;) {
+        const again = recaps(store);
+        const go = await view.memory(memories(), again.map((r) => r.show.title));
+        const r = go.startsWith('recap:') ? again[Number(go.slice(6))] : undefined;
+        if (!r) break;
+        await view.unwrapped(r.show, r.who, '← Back');
+      }
+    }
     else if (choice === 'endorse') await view.endorsements(endorsements());
     else if (choice === 'gallery') await view.showGallery(gallery());
     else if (choice === 'settings') await view.settingsScreen();

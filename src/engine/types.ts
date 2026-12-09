@@ -115,11 +115,62 @@ export type Step =
   | { t: 'credits'; title: string; sections: { heading: string; lines: string[] }[]; sign: string }
   /**
    * A season's closing card, for the last case of an expansion: the season's title card again with `line` under
-   * it, then `steps` (one last beat). It goes after the verdict, as Case 0's credits do. Never in New Game+.
+   * it, then `steps` (one last beat), then the season's `recap` if it has one. It goes after the verdict, as
+   * Case 0's credits do. Never in New Game+.
    */
-  | { t: 'wrap'; line: string; steps?: Step[] }
+  | { t: 'wrap'; line: string; steps?: Step[]; recap?: Recap }
   /** The verdict. With `choices`, the player picks one action item to really ship; later cases can read it with an `if` step. */
   | { t: 'end'; title: string; text: string; choices?: { id: string; label: string }[] };
+
+/**
+ * One card of a season's recap. `big`, `sub` and `line` may hold numbers from the save, written in braces:
+ * {closed} and {total} (cases of the season), {kept} and {bars} (Credibility kept, of all there was in the closed
+ * cases), {perfect} (cases closed with every bar), {found} and {extras}, and {days} (from the first closing to the
+ * last, counting both days). `{closed|hearing|hearings}` writes the number with its word: "1 hearing", "8 hearings".
+ */
+export interface RecapCard {
+  /** The big words on the card. */
+  big: string;
+  /** One smaller line under them. */
+  sub?: string;
+  /** What the presenter says about it. */
+  line: string;
+  pose?: Pose;
+  /** A numbered list under the big words: the action items the player shipped this season. With none shipped, `none` is the line under the big words. */
+  list?: { kind: 'shipped'; none: string };
+  /** The card to show instead when the save cannot say how many days (it kept no closing dates). A card with {days} needs one. */
+  unknown?: { big: string; line: string };
+}
+
+/** Who gets the credit, by one model: names and whole percentages that add up to 100, and the presenter's line about it. */
+export interface RecapModel {
+  id: string;
+  label: string;
+  shares: [who: string, percent: number][];
+  line: string;
+  pose?: Pose;
+}
+
+/**
+ * A season's year in review, presented in cards after the closing card (`wrap.recap`): the player's own numbers
+ * for the season, each credited wrongly by the presenter. The last card, `credit`, asks who gets the credit: a
+ * model switcher over written-out shares (switching is free and changes nothing), and a rerun that stamps the
+ * honest split across it. Nothing here is a question, and nothing costs Credibility.
+ */
+export interface Recap {
+  title: string;
+  /** The presenter, by cast key. */
+  by: string;
+  /** Small print under every card. */
+  fine: string;
+  cards: RecapCard[];
+  credit: {
+    big: string;
+    models: RecapModel[];
+    /** The button that reruns it with the inputs checked, the words stamped across the card, and the honest split. */
+    rerun: { label: string; stamp: string; shares: [who: string, percent: number][]; line: string; pose?: Pose };
+  };
+}
 
 /** What the player presents: an evidence id, plus the chart view if it is a chart. */
 export interface Presented {

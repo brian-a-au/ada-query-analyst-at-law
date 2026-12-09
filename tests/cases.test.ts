@@ -20,7 +20,7 @@ import { PLUS } from '../src/data/plus';
 import { ALL_HANDS, APPENDIX } from '../src/data/allhands';
 import { TITLE_CAST, TITLE_CAST_NEXT, TITLE_QUIPS } from '../src/data/titles';
 import type { Answer, Case, Character, Pose, Statement, Step } from '../src/engine/types';
-import { joinRows, journeyProblems, pollCounts } from '../src/engine/walk';
+import { joinRows, journeyProblems, pollCounts, recapProblems } from '../src/engine/walk';
 import journeyFixture from './fixtures/journey';
 import { slideParts } from '../src/ui/slide';
 import { ROOM_BASE, ROOM_MOOD, ROOM_SVG, ROOM_WHOLE } from '../src/ui/scenes';
@@ -382,6 +382,12 @@ describe.each(ALL.map((c) => [c.id, c] as const))('%s', (_id, c) => {
       for (const id of inside) held.add(id);
       if (top.t === 'update') held.delete(top.from);
     });
+    expect(bad, bad.join('\n')).toEqual([]);
+  });
+
+  it("keeps a season's recap to a presenter in the cast, numbers the save keeps, and credit that adds up", () => {
+    const bad: string[] = [];
+    for (const { path, step: s } of steps) if (s.t === 'wrap' && s.recap) for (const p of recapProblems(s.recap, c.cast)) bad.push(`${path}.recap: ${p}`);
     expect(bad, bad.join('\n')).toEqual([]);
   });
 

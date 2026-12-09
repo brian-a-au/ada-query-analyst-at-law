@@ -844,6 +844,34 @@ export const c8: Case = {
         { t: 'say', who: 'brad_holiday', text: '...Great party, everyone.' },
         { t: 'narrate', text: 'The sign stays at 1.' },
       ],
+      // The year in review, as Hunch credits it. The numbers are the player's own, from the save.
+      recap: {
+        title: 'Your Series C, Unwrapped',
+        by: 'hunch_attr',
+        fine: 'Unwrapped can make mistakes. Credit shown is modeled, not earned.',
+        cards: [
+          { big: 'Your Series C,\nUnwrapped', sub: 'February to December 2028', line: 'Presented by Hunch Attribution™. All credit goes where I say.', pose: 'happy' },
+          { big: '{closed|hearing|hearings}. {closed|acquittal|acquittals}.', sub: 'Most blamed: attribution. Guilty: never.', line: 'The model did nothing wrong. I have credited myself with 64% of that.', pose: 'smug' },
+          { big: 'You kept {kept} of {bars} bars of Credibility.', sub: '{perfect|hearing|hearings} without losing a bar.', line: 'Top 1% of analysts. Sample size: you.', pose: 'happy' },
+          { big: 'Your top action items', list: { kind: 'shipped', none: 'Nothing shipped. It is all still on the list.' }, line: 'I have added them to my roadmap as shipped by me.', pose: 'smug' },
+          { big: 'You found {found} of {extras} extras.', line: 'Your top genre: pressing. I cannot measure pressing, so I measured it anyway.' },
+          {
+            big: 'You closed the season in {days|day|days}.',
+            line: "Your peak hour was 11 p.m. on the data platform floor. So was Wren's.",
+            pose: 'happy',
+            unknown: { big: 'You closed the season.', line: 'I did not write down when. I have credited the calendar.' },
+          },
+        ],
+        credit: {
+          big: 'Who gets the credit?',
+          models: [
+            { id: 'hunch', label: 'Hunch Attribution™', shares: [['Hunch', 64], ['The mug', 20], ['The duck', 14], ['You', 2]], line: 'I ran the numbers. I am most of the numbers.', pose: 'smug' },
+            { id: 'last', label: 'Last touch', shares: [['Brad', 100]], line: 'Brad spoke last. "Great party, everyone." Full credit.', pose: 'happy' },
+            { id: 'first', label: 'First touch', shares: [['The cake at the closing party', 100]], line: 'The cake came first, in January. The cake did it.', pose: 'happy' },
+          ],
+          rerun: { label: 'Rerun with the inputs checked', stamp: 'Corrected by the data team', shares: [['You', 98], ['Hunch', 2]], line: '2%. I have saved it as my preference.', pose: 'shock' },
+        },
+      },
     },
   ],
 };

@@ -1,7 +1,7 @@
 import { ENDING_ID, EXPANSIONS, MAIN_CASES, PLUS_CASES, PLUS_TITLE, SEASONS, type Expansion } from '../data/cases';
 import type { TitleStage } from '../data/titles';
-import type { Case } from './types';
-import { peopleIn } from './walk';
+import type { Case, Character, Recap } from './types';
+import { peopleIn, recapNumbers, recapShow, type RecapShow, type Tally } from './walk';
 
 /** The part of the save these questions need. A `Store` fits. */
 export interface Saved {
@@ -101,6 +101,29 @@ export function titleSigns(save: Saved, now: number = Date.now(), lists: CaseLis
     if (!e.sign || !last || !e.cases.every((c) => save.isCompleted(c.id))) return [];
     const at = save.closedAt?.(last.id) ?? now;
     return [{ text: e.sign, days: 1 + Math.max(0, Math.floor((now - at) / 86_400_000)) }];
+  });
+}
+
+/**
+ * A season's recap with the player's numbers written in. The season is the group the case belongs to (the main
+ * story, or one expansion), so the recap at the end of an expansion's last case counts that expansion and nothing else.
+ */
+export function seasonRecap(save: Tally, caseId: string, recap: Recap, lists: CaseLists = LISTS): RecapShow {
+  return recapShow(recap, recapNumbers(save, groupOf(lists, caseId) ?? []));
+}
+
+/**
+ * The recaps the title screen offers again (on the Hunch's Memory page): one for each expansion whose cases are all
+ * closed and whose last case ends on one, with its presenter. None before the main story is closed.
+ */
+export function recaps(save: Saved & Tally, lists: CaseLists = LISTS): { name: string; who: Character; show: RecapShow }[] {
+  if (!storyState(save, lists).finished) return [];
+  return lists.expansions.flatMap((e) => {
+    const last = e.cases[e.cases.length - 1];
+    if (!last || !e.cases.every((c) => save.isCompleted(c.id))) return [];
+    const recap = last.steps.flatMap((s) => (s.t === 'wrap' && s.recap ? [s.recap] : []))[0];
+    const who = recap && last.cast[recap.by];
+    return recap && who ? [{ name: e.name, who, show: recapShow(recap, recapNumbers(save, e.cases)) }] : [];
   });
 }
 

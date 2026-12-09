@@ -98,6 +98,7 @@ function player(c: Case, mode: Mode, opts: { quitAt?: number; fix?: number; wron
     async slideReveal() { tick('slideReveal'); },
     async journeyReveal() { tick('journeyReveal'); },
     async credits() { tick('credits'); },
+    async unwrapped(show: { title: string }) { tick('unwrapped'); log.push(`[recap: ${show.title}]`); },
     async preread() { tick('preread'); return 'read' as const; },
     async message(_k: string, _t: string, _b: string, _btn: string, tone?: string) { tick('message'); log.push(`[${tone ?? 'win'}]`); return 'ok'; },
     async caseClosed(_t: string, _x: string, cr: number, m: number, _d: unknown, more: { choices: { id: string }[] | null }) {
@@ -363,6 +364,12 @@ describe('the Series C finale', () => {
     mem.clear();
     const p = player(c, 'clean');
     await new Game(p.view, c, new Store()).play();
-    expect(p.log[p.log.length - 1]).toBe('The sign stays at 1.');
+    // The recap comes last of all, after the closing card and its one last beat, and is shown once.
+    expect(p.log.slice(-2)).toEqual(['The sign stays at 1.', '[recap: Your Series C, Unwrapped]']);
+    expect(p.log.filter((l) => l.startsWith('[recap')).length).toBe(1);
+    mem.clear();
+    const s2 = player(study, 'clean');
+    await new Game(s2.view, study, new Store()).play();
+    expect(s2.log.some((l) => l.startsWith('[recap'))).toBe(false);
   });
 });

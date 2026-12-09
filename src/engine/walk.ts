@@ -1,4 +1,4 @@
-import type { Case, Character, Investigate, Journey, JourneyModel, Statement, Step, Touch } from './types';
+import type { Case, Character, Investigate, Journey, JourneyModel, Pose, Recap, RecapCard, RecapModel, Statement, Step, Touch } from './types';
 
 /** The callout used when a script does not name its own. */
 export const SHOUTS = {
@@ -282,6 +282,141 @@ export function extrasOf(c: Case): { list: Extra[]; idOf: Map<Statement | Invest
   // Reading the pre-read is its own extra, first in the list. New Game+ skips the pre-read, so not there.
   if (c.preread && !c.plusOf) list.unshift({ id: 'preread', label: 'the pre-read' });
   return { list, idOf };
+}
+
+/** Bars of Credibility a case starts with, unless it says otherwise (`Case.maxCredibility`). */
+export const MAX_CREDIBILITY = 5;
+
+/** The part of the save a recap is counted from. A `Store` fits. */
+export interface Tally {
+  isCompleted(id: string): boolean;
+  bestOf(id: string): number;
+  foundOf(id: string): string[];
+  fixOf(id: string): string | null;
+  closedAt(id: string): number | undefined;
+}
+
+/** A season in numbers, as the save keeps them. Only closed cases are counted, except `total` and `extras`. */
+export interface RecapNumbers {
+  closed: number;
+  total: number;
+  /** Bars of Credibility kept, best run of each closed case, of all the bars those cases have. */
+  kept: number;
+  bars: number;
+  /** Closed cases that kept every bar. */
+  perfect: number;
+  found: number;
+  extras: number;
+  /** From the first closing to the last, counting both days. Null when a closed case has no date, or none is closed. */
+  days: number | null;
+  /** The action items shipped at verdicts, in case order. */
+  shipped: string[];
+}
+
+/** Counts a season (the `cases` of the main story or of one expansion) from the save. Nothing new is tracked for it. */
+export function recapNumbers(save: Tally, cases: Case[]): RecapNumbers {
+  const closed = cases.filter((c) => save.isCompleted(c.id));
+  const max = (c: Case) => c.maxCredibility ?? MAX_CREDIBILITY;
+  const dates = closed.map((c) => save.closedAt(c.id));
+  const known = dates.filter((d): d is number => d !== undefined);
+  return {
+    closed: closed.length,
+    total: cases.length,
+    kept: closed.reduce((n, c) => n + Math.min(save.bestOf(c.id), max(c)), 0),
+    bars: closed.reduce((n, c) => n + max(c), 0),
+    perfect: closed.filter((c) => save.bestOf(c.id) >= max(c)).length,
+    found: cases.reduce((n, c) => n + extrasOf(c).list.filter((e) => save.foundOf(c.id).includes(e.id)).length, 0),
+    extras: cases.reduce((n, c) => n + extrasOf(c).list.length, 0),
+    days: known.length && known.length === dates.length ? 1 + Math.floor((Math.max(...known) - Math.min(...known)) / 86_400_000) : null,
+    shipped: closed.flatMap((c) => {
+      const end = c.steps.find((s) => s.t === 'end');
+      const pick = end?.t === 'end' ? end.choices?.find((ch) => ch.id === save.fixOf(c.id)) : undefined;
+      return pick ? [pick.label] : [];
+    }),
+  };
+}
+
+/** The numbers a recap card may name in braces. */
+const RECAP_KEYS = ['closed', 'total', 'kept', 'bars', 'perfect', 'found', 'extras', 'days'] as const;
+const RECAP_BRACES = /\{(\w+)(?:\|([^|{}]*)\|([^|{}]*))?\}/g;
+
+/** A recap ready to show: every card with its numbers written in. */
+export interface RecapShow {
+  title: string;
+  fine: string;
+  cards: { big: string; sub?: string; line: string; pose: Pose; list?: string[] }[];
+  credit: Recap['credit'];
+}
+
+/** Writes the numbers into a recap's cards. A card that needs the days, for a save that cannot tell them, shows its other wording. */
+export function recapShow(recap: Recap, n: RecapNumbers): RecapShow {
+  const fill = (text: string) =>
+    text.replace(RECAP_BRACES, (all, key: string, one?: string, many?: string) => {
+      const v = (n as unknown as Record<string, number | null | string[]>)[key];
+      if (typeof v !== 'number') return all;
+      return one === undefined ? String(v) : `${v} ${v === 1 ? one : many}`;
+    });
+  const needsDays = (c: RecapCard) => [c.big, c.sub ?? '', c.line].some((t) => t.includes('{days'));
+  return {
+    title: recap.title,
+    fine: recap.fine,
+    cards: recap.cards.map((c) => {
+      const lost = n.days === null && needsDays(c) && c.unknown;
+      // Nothing to list: the list's one line is said plainly, not numbered.
+      const none = c.list && !n.shipped.length ? c.list.none : undefined;
+      return {
+        big: fill(lost ? lost.big : c.big),
+        ...(none ? { sub: none } : c.sub && !lost ? { sub: fill(c.sub) } : {}),
+        line: fill(lost ? lost.line : c.line),
+        pose: c.pose ?? 'normal',
+        ...(c.list && !none ? { list: n.shipped } : {}),
+      };
+    }),
+    credit: recap.credit,
+  };
+}
+
+/** The rules a recap must keep, as a list of what is wrong with it (the validator runs this). */
+export function recapProblems(recap: Recap, cast: Record<string, Character>): string[] {
+  const bad: string[] = [];
+  const who = cast[recap.by];
+  if (!who) bad.push(`the presenter "${recap.by}" is not in the cast`);
+  const pose = (p: Pose | undefined, where: string) => {
+    if (p && p !== 'normal' && who?.poses && !who.poses.includes(p)) bad.push(`${where}: ${who.id} has no "${p}" pose (it has ${who.poses.join(', ')})`);
+  };
+  const words = (text: string, where: string) => {
+    for (const m of text.matchAll(RECAP_BRACES)) if (!(RECAP_KEYS as readonly string[]).includes(m[1]!)) bad.push(`${where}: the save keeps no {${m[1]}}`);
+    if (text.length > 150) bad.push(`${where}: over 150 characters`);
+  };
+  if (!recap.cards.length) bad.push('no cards');
+  recap.cards.forEach((c, i) => {
+    const at = `cards[${i}]`;
+    for (const [k, t] of [['big', c.big], ['sub', c.sub], ['line', c.line], ['unknown.big', c.unknown?.big], ['unknown.line', c.unknown?.line]] as const) if (t !== undefined) words(t, `${at}.${k}`);
+    pose(c.pose, at);
+    if ([c.big, c.sub ?? '', c.line].some((t) => t.includes('{days')) && !c.unknown) bad.push(`${at}: needs the days, and has no "unknown" wording for a save without dates`);
+    if (c.unknown && [c.unknown.big, c.unknown.line].some((t) => t.includes('{days'))) bad.push(`${at}.unknown: names the days it is there to do without`);
+  });
+  const sums = (shares: [string, number][], where: string) => {
+    const total = shares.reduce((x, [, p]) => x + p, 0);
+    if (total !== 100) bad.push(`${where}: the shares add up to ${total}%, not 100%`);
+    if (shares.some(([, p]) => p <= 0 || !Number.isInteger(p))) bad.push(`${where}: every share is a whole number above 0`);
+    if (new Set(shares.map(([w]) => w)).size !== shares.length) bad.push(`${where}: a name is listed twice`);
+  };
+  const key = (shares: [string, number][]) => shares.map(([w, p]) => `${w}:${p}`).sort().join();
+  const models: RecapModel[] = recap.credit.models;
+  if (models.length < 2) bad.push('credit: needs at least two models to switch between');
+  if (new Set(models.map((m) => m.id)).size !== models.length) bad.push('credit: two models share an id');
+  models.forEach((m, i) => {
+    sums(m.shares, `credit.models[${i}]`);
+    words(m.line, `credit.models[${i}].line`);
+    pose(m.pose, `credit.models[${i}]`);
+  });
+  if (new Set(models.map((m) => key(m.shares))).size !== models.length) bad.push('credit: two models give the same credit');
+  sums(recap.credit.rerun.shares, 'credit.rerun');
+  words(recap.credit.rerun.line, 'credit.rerun.line');
+  pose(recap.credit.rerun.pose, 'credit.rerun');
+  if (models.some((m) => key(m.shares) === key(recap.credit.rerun.shares))) bad.push('credit.rerun: the rerun changes nothing a model did not already say');
+  return bad;
 }
 
 /**

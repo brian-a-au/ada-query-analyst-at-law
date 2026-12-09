@@ -1480,3 +1480,68 @@ body.no-shake #portrait.breakdown { animation: none; }
 #sideways button:hover { border-color: var(--gold); }
 #sideways button:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
 #sideways button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+
+/* A season's recap (View.unwrapped): one loud card at a time in the game's own colours, the presenter's line in a
+   dark strip at its foot, small print and the way on under it. Every card fits 360x640 and 1280x720 without scrolling. */
+.uw { min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 2vh 12px; }
+.uw .card {
+  position: relative; width: min(600px, 100%); min-height: min(62vh, 470px); display: flex; flex-direction: column; gap: 10px; padding: 14px 16px 16px;
+  background: var(--gold); color: var(--ink); border: 3px solid #fff; border-radius: 12px; outline: 3px solid var(--ink); box-shadow: 0 6px 0 var(--ink);
+  animation: uwIn .32s cubic-bezier(.2, 1.6, .4, 1) backwards;
+}
+@keyframes uwIn { from { opacity: 0; transform: translateY(18px) rotate(-1.5deg); } }
+@keyframes uwStamp { from { transform: rotate(-4deg) scale(2.2); opacity: 0; } }
+.uw[data-card="2"] .card { background: #d6262f; color: #fff; }
+.uw[data-card="3"] .card { background: var(--accent); }
+.uw[data-card="4"] .card, .uw[data-card="credit"] .card { background: var(--paper); color: var(--ink); }
+.uw[data-card="0"] .card { background: var(--testimony); }
+.uw .top { display: flex; justify-content: space-between; gap: 12px; font-size: 12px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+.uw.cover .brand { visibility: hidden; }
+.uw h2 { margin: auto 0 !important; font-size: clamp(34px, 7.4vw, 56px); line-height: 1; letter-spacing: .02em; white-space: pre-line; transform: rotate(-2deg); transform-origin: left center; text-wrap: balance; }
+.uw[data-card="2"] h2 { -webkit-text-stroke: 3px var(--ink); paint-order: stroke fill; text-shadow: 3px 4px 0 var(--ink); }
+.uw.credit h2 { margin: 0 !important; font-size: clamp(30px, 6vw, 44px); }
+.uw .sub { margin: 0; font-size: 18px; font-weight: 800; line-height: 1.3; }
+.uw .top3 { margin: 0; padding-left: 1.5em; display: grid; gap: 6px; font-size: 16px; font-weight: 800; line-height: 1.3; }
+.uw .top3 li::marker { font-family: var(--shout); font-size: 1.25em; }
+.uw .talk { margin-top: auto; display: grid; grid-template-columns: 60px 1fr; gap: 10px; align-items: center; padding: 8px 12px; background: #0c122e; color: #fff; border: 3px solid var(--ink); border-radius: 10px; }
+.uw .talk .face { width: 60px; height: 60px; border-radius: 8px; overflow: hidden; background: radial-gradient(circle at 50% 35%, #dfe7ff, #9fb0d8); }
+.uw .talk .face img, .uw .talk .face svg { width: 100%; height: 150%; object-fit: cover; object-position: top center; display: block; }
+.uw .talk b { font-family: var(--shout); font-weight: 400; font-size: 18px; letter-spacing: .04em; color: var(--gold); }
+.uw .talk p { margin: 2px 0 0; font-size: 16px; font-weight: 700; line-height: 1.3; }
+.uw .fine { margin: 0; max-width: 600px; text-align: center; font-size: 12px; line-height: 1.3; color: var(--muted); }
+#screen .uw .menu { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+#screen .uw .menu .skip { background: transparent; border-color: rgba(201, 214, 255, .5); font-size: 18px; min-height: 44px; }
+/* Who gets the credit: the journey's switcher, written-out shares, and the correction stamped across them. */
+.uw .ctl { margin: 0; }
+.uw .ctl .lab { min-width: 0; color: inherit; }
+.uw .seg { border-color: var(--ink); }
+.uw .seg button { color: #fff; font-family: inherit; border-right-color: var(--ink); }
+.uw .seg button.on { color: #111; }
+.uw .result { position: relative; }
+.uw .split { list-style: none; margin: 0; padding: 0; min-height: 124px; display: grid; gap: 6px; align-content: start; }
+.uw .split li { display: grid; grid-template-columns: minmax(84px, 34%) 1fr 46px; gap: 8px; align-items: center; font-size: 15px; font-weight: 800; line-height: 1.15; }
+.uw .split .bar { height: 16px; background: #fff; border: 2px solid var(--ink); border-radius: 4px; overflow: hidden; }
+.uw .split .bar i { display: block; height: 100%; background: var(--ink); }
+.uw .split b { text-align: right; font-family: var(--shout); font-weight: 400; font-size: 20px; letter-spacing: .03em; }
+.uw .stamp { position: absolute; left: 1%; bottom: 0; transform: rotate(-4deg); white-space: nowrap; padding: 4px 12px; border: 5px solid #c2202a; border-radius: 8px; color: #c2202a; background: rgba(255, 253, 246, .94); font-family: var(--shout); font-size: clamp(18px, 4.6vw, 28px); line-height: 1.05; letter-spacing: .05em; text-transform: uppercase; animation: uwStamp .35s cubic-bezier(.2, 2.2, .4, 1) backwards; }
+/* The split as one sentence, for a screen reader: the bars and the numbers say the same to the eye. */
+.uw .note { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.uw .rerun { align-self: flex-start; min-height: 44px; padding: 6px 16px; border-radius: 10px; background: var(--ink); color: #fff; border: 3px solid var(--ink); box-shadow: 0 4px 0 rgba(33, 22, 43, .35); font-family: var(--shout); font-size: 20px; letter-spacing: .04em; }
+.uw .rerun:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(33, 22, 43, .35); }
+.uw .rerun[aria-pressed="true"] { background: #2b6b3a; border-color: #2b6b3a; }
+.uw .rerun[aria-pressed="true"]::after { content: ' ✓'; }
+.memory-screen .recaps { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 16px; }
+#screen .memory-screen .recap { font-size: 22px; background: #3b2a8f; }
+@media (max-width: 560px) {
+  .uw { gap: 8px; padding: 8px 10px; }
+  .uw .card { gap: 8px; padding: 12px 14px 14px; min-height: min(56vh, 380px); }
+  .uw .ctl .lab { display: none; }
+  .uw .ctl, .uw .seg { display: flex; width: 100%; }
+  .uw .seg button { flex: 1 1 auto; padding: 6px 7px; font-size: 12px; }
+  .uw .talk { grid-template-columns: 52px 1fr; padding: 6px 10px; }
+  .uw .talk .face { width: 52px; height: 52px; }
+  .uw .talk p { font-size: 15px; }
+  .uw .top3 { font-size: 15px; }
+  .uw .fine { font-size: 11px; }
+}
+@media (prefers-reduced-motion: reduce) { .uw .card, .uw .stamp { animation: none; } }

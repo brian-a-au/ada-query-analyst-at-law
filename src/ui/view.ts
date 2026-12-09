@@ -1,5 +1,5 @@
 import type { Case, Character, ChartView, Evidence, JoinTable, Journey, Pose, Presented, Slide, Spot, Touch, UpcomingCase } from '../engine/types';
-import { answerKey, creditText, joinRows, shoutKey, shoutsOf, walkSteps, type ModelTab } from '../engine/walk';
+import { answerKey, creditText, joinRows, shoutKey, shoutsOf, walkSteps, type ModelTab, type RecapShow } from '../engine/walk';
 import type { Store, TextSpeed } from '../engine/save';
 import { portraitSVG } from './portraits';
 import { backgroundSVG, deskSVG, EMPTY, MIRRORED, ROOM_BASE, ROOM_DESK, ROOM_MOOD, ROOM_SEATS, ROOM_WHOLE, roomDrawn } from './scenes';
@@ -1185,14 +1185,19 @@ export class View {
       </div>`);
   }
 
-  /** Hunch's memory: what it thinks it knows about the player, saved after each case. */
-  async memory(items: { text: string; when: string; true?: boolean }[]) {
+  /**
+   * Hunch's memory: what it thinks it knows about the player, saved after each case. `recaps` names the season
+   * recaps that can be watched again from here; picking one resolves with "recap:" and its place in the list.
+   */
+  async memory(items: { text: string; when: string; true?: boolean }[], recaps: string[] = []): Promise<string> {
     const FORGET = ['Memory cleared. Hunch will remember that you asked.', 'Cleared again. Hunch has saved a memory: "Ada likes clearing memories."', 'Hunch could not find the button. It has remembered where it looked.', 'Memory is now empty. (It is not. Hunch is being supportive.)'];
     let forgot = 0;
-    await this.screenWith(`
+    const again = recaps.map((t, i) => `<button type="button" data-go="recap:${i}" class="recap">✨ ${esc(t)}</button>`).join('');
+    return this.screenWith(`
       <div class="select-screen memory-screen">
         <h2>What Hunch remembers about you</h2>
         <div class="kicker">Memory updated. Hunch can make mistakes about you, too.</div>
+        ${again ? `<div class="recaps">${again}</div>` : ''}
         <ul class="memories">${items.map((m) => `<li class="${m.true ? 'true' : ''}"><span class="txt">${esc(m.text)}</span><small>${esc(m.when)}${m.true ? ' · checked ✓' : ''}</small></li>`).join('')}</ul>
         <p class="forget-msg" role="status" aria-live="polite"></p>
         <div class="row"><button type="button" class="back forget">🗑️ Forget everything</button><button type="button" data-go="back" class="back">← Back</button></div>
@@ -1201,6 +1206,86 @@ export class View {
         play('static');
         root.querySelector('.forget-msg')!.textContent = FORGET[forgot++ % FORGET.length]!;
       });
+    });
+  }
+
+  /**
+   * A season's recap: its year in review, one card at a time, each with the player's own number and what the
+   * presenter makes of it. The last card asks who gets the credit: a model switcher over written-out shares (the
+   * journey's control; switching is free), and a rerun that stamps the honest split across the card. Skip goes
+   * straight to that card. `done` names the button that closes it.
+   */
+  async unwrapped(show: RecapShow, who: Character, done = 'Done ✓') {
+    this.setGoal(null);
+    const pages = show.cards.length + 1;
+    const face = (pose: Pose) => {
+      const a = artFor(who, pose);
+      return a ? `<img src="${a.still}" alt="">` : portraitSVG(who.look, pose);
+    };
+    const card = (n: number, body: string, line: string, pose: Pose, kind = '') => `
+      <div class="uw${kind}" data-card="${kind === ' credit' ? 'credit' : n % 5}">
+        <div class="card">
+          <div class="top"><span class="brand">${esc(show.title)}</span><span class="page">${n} / ${pages}</span></div>
+          ${body}
+          <div class="talk"><div class="face">${face(pose)}</div><div class="say"><b>${esc(who.name)}</b><p aria-live="polite">${esc(line)}</p></div></div>
+        </div>
+        <p class="fine">${esc(show.fine)}</p>
+        <div class="menu">${
+          n === pages
+            ? `<button type="button" data-go="done" class="primary">${esc(done)}</button>`
+            : '<button type="button" data-go="skip" class="skip">Skip</button><button type="button" data-go="next" class="primary" data-autofocus>Next ▸</button>'
+        }</div>
+      </div>`;
+    for (let i = 0; i < show.cards.length; i++) {
+      const c = show.cards[i]!;
+      play(i ? 'select' : 'open');
+      const list = c.list ? `<ol class="top3">${c.list.map((t) => `<li>${esc(t)}</li>`).join('')}</ol>` : '';
+      const body = `<h2>${esc(c.big)}</h2>${c.sub ? `<p class="sub">${esc(c.sub)}</p>` : ''}${list}`;
+      // The first card is the title itself (it may break its line where it likes): it does not also wear it as a label.
+      if ((await this.screenWith(card(i + 1, body, c.line, c.pose, c.big.replace(/\s+/g, ' ') === show.title ? ' cover' : ''))) === 'skip') break;
+    }
+    const k = show.credit;
+    const first = k.models[0]!;
+    play('select');
+    const body = `<h2>${esc(k.big)}</h2>
+      <div class="models"></div>
+      <div class="result"><ul class="split"></ul><div class="stamp" hidden>${esc(k.rerun.stamp)}</div></div>
+      <p class="note" role="status"></p>
+      <button type="button" class="rerun" aria-pressed="false" data-autofocus>${esc(k.rerun.label)}</button>`;
+    await this.screenWith(card(pages, body, first.line, first.pose ?? 'normal', ' credit'), (root) => {
+      const q = <T extends HTMLElement>(sel: string) => root.querySelector<T>(sel)!;
+      const rerun = q<HTMLButtonElement>('.rerun');
+      // The way out sits where Next was on the cards before: a tap meant for Next does not close the last card unread.
+      // Focus starts on the rerun, so Enter pressed once too often lands on the punchline and not on the way out.
+      const shown = performance.now();
+      q('[data-go=done]').addEventListener('click', (e) => {
+        if (e.detail > 0 && performance.now() - shown < 600) e.stopPropagation();
+      });
+      // One split at a time: a model's, or the rerun's (then no model is the chosen one, and the stamp says why).
+      const draw = (label: string, shares: [string, number][], line: string, pose: Pose | undefined, model: string | null) => {
+        q('.split').innerHTML = shares.map(([name, pct]) => `<li><span class="who">${esc(name)}</span><span class="bar" aria-hidden="true"><i style="width:${pct}%"></i></span><b>${pct}%</b></li>`).join('');
+        q('.note').textContent = `${label}: ${shares.map(([name, pct]) => `${pct}% to ${name}`).join(', ')}.`;
+        q('.say p').textContent = line;
+        q('.face').innerHTML = face(pose ?? 'normal');
+        for (const b of root.querySelectorAll<HTMLElement>('.models .seg button')) {
+          b.setAttribute('aria-checked', String(b.dataset.opt === model));
+          b.classList.toggle('on', b.dataset.opt === model);
+        }
+        q('.stamp').hidden = model !== null;
+        rerun.setAttribute('aria-pressed', String(model === null));
+      };
+      q('.models').appendChild(
+        recutControl({ id: 'model', label: 'Credit model', options: k.models }, first.id, (opt) => {
+          const m = k.models.find((x) => x.id === opt)!;
+          play('tick');
+          draw(m.label, m.shares, m.line, m.pose, m.id);
+        }),
+      );
+      rerun.addEventListener('click', () => {
+        play('stamp');
+        draw(k.rerun.stamp, k.rerun.shares, k.rerun.line, k.rerun.pose, null);
+      });
+      draw(first.label, first.shares, first.line, first.pose, first.id);
     });
   }
 

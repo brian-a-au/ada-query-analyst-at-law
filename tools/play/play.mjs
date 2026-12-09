@@ -88,7 +88,7 @@ async function hook(page) {
     // A press that hands something over, also from inside an `if` (Case 2's README, unless Case 1's fix gave it early).
     const gains = (l) => { let n = 0; W.walkSteps(l, (s) => { if (s.t === 'gain' || s.t === 'update') n++; }); return n > 0; };
     // Every View method that waits for the player: remember which one is open now.
-    const M = ['statement', 'choose', 'reconcile', 'chartCrime', 'join', 'testify', 'vote', 'accuse', 'journey', 'journeyReveal', 'investigate', 'caseClosed', 'preread', 'message', 'versus', 'credits', 'seasonGag', 'captchaGag'];
+    const M = ['statement', 'choose', 'reconcile', 'chartCrime', 'join', 'testify', 'vote', 'accuse', 'journey', 'journeyReveal', 'investigate', 'caseClosed', 'preread', 'message', 'versus', 'credits', 'unwrapped', 'seasonGag', 'captchaGag'];
     for (const m of M) {
       const o = View.prototype[m];
       View.prototype[m] = function (...args) {
@@ -185,6 +185,7 @@ async function hook(page) {
         case 'preread': return { do: 'click', sel: '#screen [data-go=skip]' };
         case 'message': return { do: 'click', sel: '#screen [data-go=ok], #screen button.primary' };
         case 'versus': return { do: 'click', sel: '#puzzle .go' };
+        case 'unwrapped': return { do: 'unwrapped' };
         default: return { do: 'generic' };
       }
     };
@@ -393,6 +394,57 @@ async function playCase(id) {
           if ((await page.evaluate(() => window.__game?.credibility)) !== st.cred) layout.push(`${m}: switching the model cost Credibility`);
           await click(`#puzzle .tcard[data-i="${ans.index}"]`, m);
           await click('#puzzle .go', m); break;
+        }
+        case 'unwrapped': {
+          // A season's recap. Every card gets a picture, axe and the fit checks, then Next. On the last card each
+          // model is tried, then the rerun: it must change who is credited and stamp the correction in words.
+          await page.waitForFunction(() => !window.__ask || performance.now() - window.__ask.at > 450);
+          for (let n = 1; n < 20; n++) {
+            await snap(`unwrapped-${n}`);
+            for (const x of await page.evaluate(() => {
+              const bad = [], vw = innerWidth, vh = innerHeight;
+              for (const sel of ['#screen .uw .card', '#screen .uw .menu']) {
+                const r = document.querySelector(sel)?.getBoundingClientRect();
+                if (!r) bad.push(`${sel} → missing`);
+                else if (r.left < -0.5 || r.right > vw + 0.5 || r.top < -0.5 || r.bottom > vh + 0.5) bad.push(`${sel} → not all on screen (${Math.round(r.left)},${Math.round(r.top)} to ${Math.round(r.right)},${Math.round(r.bottom)} of ${vw}x${vh})`);
+              }
+              for (const e of document.querySelectorAll('#screen .uw button')) {
+                const r = e.getBoundingClientRect();
+                if (r.width < 24 || r.height < 24) bad.push(`button "${e.textContent.trim().slice(0, 24)}" → small tap target ${Math.round(r.width)}x${Math.round(r.height)}`);
+              }
+              return bad;
+            })) layout.push(`unwrapped card ${n}: ${x}`);
+            if (await page.locator('#screen [data-go=done]').count()) break;
+            const before = await page.locator('#screen .uw .page').textContent();
+            await click('#screen [data-go=next]', m);
+            await page.waitForFunction((b) => document.querySelector('#screen .uw .page')?.textContent !== b, before, { timeout: 4000 }).catch(() => layout.push(`unwrapped card ${n}: Next did not move on`));
+          }
+          const look = () => page.evaluate(() => ({
+            on: [...document.querySelectorAll('#screen .uw .seg button[aria-checked=true]')].map((b) => b.dataset.opt).join(),
+            split: document.querySelector('#screen .uw .split')?.textContent ?? '',
+            note: document.querySelector('#screen .uw .note')?.textContent ?? '',
+            stamp: document.querySelector('#screen .uw .stamp:not([hidden])')?.textContent ?? '',
+          }));
+          const tabs = await page.locator('#screen .uw .seg button').evaluateAll((l) => l.map((b) => b.dataset.opt));
+          const splits = new Set();
+          for (const t of [...tabs, tabs[0]]) {
+            await click(`#screen .uw .seg button[data-opt="${t}"]`, `${m} (model)`);
+            const now = await look();
+            if (now.on !== t) layout.push(`${m}: the ${t} tab did not switch on (on: ${now.on})`);
+            if (!now.note) layout.push(`${m}: the ${t} model says nothing about where the credit goes`);
+            if (now.stamp) layout.push(`${m}: the ${t} model is stamped as corrected`);
+            splits.add(now.split);
+          }
+          if (splits.size < 2) layout.push(`${m}: switching the model changes no share`);
+          await click('#screen .uw .rerun', `${m} (rerun)`);
+          await page.waitForTimeout(500);
+          const after = await look();
+          if (!after.stamp) layout.push(`${m}: the rerun stamps nothing`);
+          if (!after.split || splits.has(after.split)) layout.push(`${m}: the rerun changes no share`);
+          if (after.on) layout.push(`${m}: a model is still marked as chosen after the rerun`);
+          await snap('unwrapped-rerun');
+          await click('#screen [data-go=done]', m);
+          break;
         }
         case 'accuse':
           for (const [i, v] of ans.picks.entries()) await click(`#puzzle .ccard[data-slot="${i}"][data-v="${v}"]`, m);

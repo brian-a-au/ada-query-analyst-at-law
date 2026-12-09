@@ -1,7 +1,8 @@
 import type { Accuse, Answer, Case, Character, ChartCrime, CrossExam, Investigate, Join, Journey, Locks, Present, Presented, Reconcile, Spot, Statement, Step, Testify, Vote } from './types';
 import { DICTIONARY } from '../data/dictionary';
 import type { Checkpoint, Store } from './save';
-import { answerKey, extrasOf, joinRows, journeyTabs, pollCounts, scriptKey, SHOUTS } from './walk';
+import { answerKey, extrasOf, joinRows, journeyTabs, MAX_CREDIBILITY, pollCounts, scriptKey, SHOUTS } from './walk';
+import { seasonRecap } from './progress';
 import { idleLine } from '../data/idle';
 import { tipsFor } from '../data/tips';
 import { CASES, MAIN_CASES, SEASONS } from '../data/cases';
@@ -10,7 +11,7 @@ import { Quit, type View } from '../ui/view';
 /** Thrown when credibility hits zero. Play resumes from the last checkpoint. */
 class GameOver extends Error {}
 
-export const MAX_CREDIBILITY = 5;
+export { MAX_CREDIBILITY };
 
 /** One line under each season's name on its title card. */
 const SEASON_LINES: Record<Case['season'], string> = {
@@ -310,7 +311,10 @@ export class Game {
         // A season's ending is told once per playthrough of its last case, and never in a case study.
         if (this.c.plusOf) return;
         await this.view.seasonCard(this.c.season, SEASONS[this.c.season], s.line);
-        return this.run(s.steps ?? []);
+        await this.run(s.steps ?? []);
+        // The season in the player's own numbers, as its presenter sees them: last of all, on a first run and on a replay.
+        if (s.recap) await this.view.unwrapped(seasonRecap(this.store, this.baseId, s.recap), this.who(s.recap.by));
+        return;
       case 'if': {
         const [caseId, choice] = s.fix.split(':');
         return this.run(this.store.fixOf(caseId ?? '') === choice ? s.then : (s.else ?? []));

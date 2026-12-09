@@ -11,10 +11,10 @@ import { CASES, ENDING_ID, EXPANSIONS, MAIN_CASES, PLUS_CASES, PLUS_TITLE, SEASO
 import { case0 } from '../src/data/cases/case0';
 import { Game } from '../src/engine/game';
 import { ORG } from '../src/data/org';
-import { backToTitle, caseListed, caseOpen, orgShown, seasonPlates, storyState, studyOpen, titleSigns, titleStage, type CaseLists } from '../src/engine/progress';
-import { peopleIn } from '../src/engine/walk';
+import { backToTitle, caseListed, caseOpen, orgShown, recaps, seasonPlates, seasonRecap, storyState, studyOpen, titleSigns, titleStage, type CaseLists } from '../src/engine/progress';
+import { extrasOf, peopleIn, recapNumbers, recapProblems, recapShow } from '../src/engine/walk';
 import { Store } from '../src/engine/save';
-import type { Case } from '../src/engine/types';
+import type { Case, Recap } from '../src/engine/types';
 import type { View } from '../src/ui/view';
 import { SEASON_TIPS, TIPS, tipsFor } from '../src/data/tips';
 
@@ -386,5 +386,122 @@ describe('case-start tips', () => {
       expect(tipsFor(season)).toEqual([...TIPS, ...(SEASON_TIPS[season] ?? [])]);
       expect(MAIN_CASES.some((c) => c.season === season), `${e.name} shares a season with the main story`).toBe(false);
     }
+  });
+});
+
+describe("a season's recap", () => {
+  const season = EXPANSIONS[0]!.cases;
+  const ids = season.map((c) => c.id);
+  const DAY = 86_400_000;
+  /** A save with the main story and `closed` closed, as the game writes it from the Series C update on. */
+  const saved = (closed: string[], more: { noDates?: boolean } = {}) => {
+    const extra = extrasOf(season[0]!).list[0]!.id;
+    mem.set(SAVE, JSON.stringify({
+      version: 1,
+      completed: [...MAIN_IDS, ...closed],
+      best: Object.fromEntries(closed.map((id) => [id, id === 'monday-dip' ? 3 : id === 'holdout-early' ? 4 : 5])),
+      fixes: { 'direct-traffic': 'unknown', 'agency-180': 'holdout' },
+      // "preread" is kept with the extras in the save, and is not one of Case 1's.
+      found: { 'direct-traffic': [extra, 'preread'] },
+      closedAt: more.noDates ? {} : Object.fromEntries(closed.map((id, i) => [id, 1_000_000 + (i * 11.5 * DAY) / 7])),
+      checkpoint: null,
+      settings: { textSpeed: 'normal', shake: true },
+    }));
+    return new Store();
+  };
+  const recap: Recap = {
+    title: 'Unwrapped',
+    by: 'hunch',
+    fine: 'Small print.',
+    cards: [
+      { big: '{closed|hearing|hearings}. {kept} of {bars}.', sub: '{perfect} perfect, {found} of {extras} extras.', line: 'One.' },
+      { big: 'Top action items', line: 'Two.', list: { kind: 'shipped', none: 'Nothing shipped.' } },
+      { big: 'In {days|day|days}.', line: 'Three.', pose: 'smug', unknown: { big: 'No dates.', line: 'Four.' } },
+    ],
+    credit: {
+      big: 'Who gets the credit?',
+      models: [
+        { id: 'hunch', label: 'Hunch', shares: [['Hunch', 64], ['You', 36]], line: 'Me.' },
+        { id: 'last', label: 'Last touch', shares: [['Brad', 100]], line: 'Brad.' },
+      ],
+      rerun: { label: 'Rerun', stamp: 'Corrected', shares: [['You', 98], ['Hunch', 2]], line: 'Fine.' },
+    },
+  };
+
+  it('counts what the save keeps for the season', () => {
+    const n = recapNumbers(saved(ids), season);
+    expect(n).toEqual({
+      closed: 8,
+      total: 8,
+      kept: 37,
+      bars: 40,
+      perfect: 6,
+      found: 1,
+      extras: season.reduce((sum, c) => sum + extrasOf(c).list.length, 0),
+      days: 12,
+      shipped: ['Rename "Direct" to "Unknown" (Hunter)', 'Run a holdout test: turn the ads off somewhere and compare (Remi)'],
+    });
+  });
+
+  it('counts closed cases only, and says so when it cannot tell the days', () => {
+    const one = recapNumbers(saved(['direct-traffic']), season);
+    expect(one).toMatchObject({ closed: 1, total: 8, kept: 5, bars: 5, perfect: 1, days: 1 });
+    expect(recapNumbers(saved(ids, { noDates: true }), season).days).toBeNull();
+    expect(recapNumbers(saved([]), season)).toMatchObject({ closed: 0, kept: 0, bars: 0, days: null, shipped: [] });
+  });
+
+  it('fills the cards from the numbers', () => {
+    const show = recapShow(recap, recapNumbers(saved(ids), season));
+    expect(show.cards.map((c) => c.big)).toEqual(['8 hearings. 37 of 40.', 'Top action items', 'In 12 days.']);
+    expect(show.cards[0]!.sub).toBe('6 perfect, 1 of ' + season.reduce((sum, c) => sum + extrasOf(c).list.length, 0) + ' extras.');
+    expect(show.cards[1]!.list).toEqual(['Rename "Direct" to "Unknown" (Hunter)', 'Run a holdout test: turn the ads off somewhere and compare (Remi)']);
+    expect(show.cards[2]).toMatchObject({ line: 'Three.', pose: 'smug' });
+    expect(show.credit).toBe(recap.credit);
+    // One case, no dates and nothing shipped: singular words, the card's other wording and the list's "none" line.
+    const bare = recapShow(recap, { ...recapNumbers(saved(['direct-traffic'], { noDates: true }), season), shipped: [] });
+    expect(bare.cards[0]!.big).toBe('1 hearing. 5 of 5.');
+    expect(bare.cards[1]).toMatchObject({ sub: 'Nothing shipped.' });
+    expect(bare.cards[1]!.list).toBeUndefined();
+    expect(bare.cards[2]).toMatchObject({ big: 'No dates.', line: 'Four.' });
+    expect(recapShow(recap, { ...recapNumbers(saved(['direct-traffic']), season) }).cards[2]!.big).toBe('In 1 day.');
+  });
+
+  it('says what is wrong with a recap', () => {
+    const cast = season[season.length - 1]!.cast;
+    expect(recapProblems(recap, cast)).toEqual([]);
+    const bad: Recap = {
+      ...recap,
+      by: 'nobody',
+      cards: [{ big: '{closed} and {wins}', line: 'One.' }, { big: 'In {days|day|days}.', line: 'No other wording.' }],
+      credit: { ...recap.credit, models: [{ id: 'a', label: 'A', shares: [['You', 60]], line: 'x' }], rerun: { ...recap.credit.rerun, shares: [['You', 60]] } },
+    };
+    const said = recapProblems(bad, cast).join('\n');
+    expect(said).toContain('"nobody"');
+    expect(said).toContain('{wins}');
+    expect(said).toContain('unknown');
+    expect(said).toContain('two models');
+    expect(said).toContain('100%');
+    // A costume has only the poses it lists.
+    const costume = Object.entries(cast).find(([, ch]) => ch.poses && !ch.poses.includes('think'))!;
+    expect(recapProblems({ ...recap, by: costume[0], cards: [{ big: 'Hi', line: 'One.', pose: 'think' }] }, cast).join()).toContain('"think"');
+  });
+
+  it('is played from the numbers of the case\'s own season', () => {
+    const last = season[season.length - 1]!;
+    expect(seasonRecap(saved(ids), last.id, recap).cards[0]!.big).toBe('8 hearings. 37 of 40.');
+    // A main-story case would count the main story, never an expansion.
+    expect(seasonRecap(saved(ids), MAIN_IDS[0]!, recap).cards[0]!.big).toContain('24 hearings');
+  });
+
+  it('is offered on the title once every case of the expansion is closed, and Series C has one', () => {
+    expect(recaps(saved(ids.slice(0, -1)))).toEqual([]);
+    const open = recaps(saved(ids));
+    expect(open.length).toBe(1);
+    expect(open[0]!.name).toBe('Series C');
+    expect(open[0]!.who.id).toMatch(/^hunch/);
+    expect(open[0]!.show.cards.length).toBeGreaterThanOrEqual(5);
+    // Not before the main story is closed, whatever else the save says.
+    mem.set(SAVE, JSON.stringify({ version: 1, completed: ids, checkpoint: null, settings: { textSpeed: 'normal', shake: true } }));
+    expect(recaps(new Store())).toEqual([]);
   });
 });
