@@ -9,6 +9,8 @@ export interface Saved {
   gagSeen(id: string): boolean;
   /** When a case was first closed, in milliseconds, if the save knows. */
   closedAt?(id: string): number | undefined;
+  /** "Case order: All unlocked" in Settings puts every expansion on every menu, whatever is closed. */
+  settings?: { unlockAll?: boolean };
 }
 
 /** The case lists the answers are worked out from. Tests pass their own, to try lists with expansions in them. */
@@ -30,6 +32,13 @@ const everyCase = (lists: CaseLists): Case[] => [...lists.main, ...lists.expansi
 const groupOf = (lists: CaseLists, caseId: string): Case[] | undefined => [lists.main, ...lists.expansions.map((e) => e.cases)].find((g) => g.some((c) => c.id === caseId));
 
 /**
+ * Whether the menus show the expansions at all: once the main story is closed, or with "All unlocked" in Settings.
+ * The case list, the logo, the Data Dictionary, the Org Chart, the Endorsements, the signs and the recaps all ask this,
+ * so a season is never on one of them and missing from another.
+ */
+export const expansionsShown = (save: Saved, lists: CaseLists = LISTS): boolean => !!save.settings?.unlockAll || lists.main.every((c) => save.isCompleted(c.id));
+
+/**
  * Where the save stands in the story: everything the title screen and the case lists decide from it.
  *
  * "Finished" means the main story is closed, Case 0 included. Expansions are listed after it and are never
@@ -42,10 +51,10 @@ export function storyState(save: Saved, lists: CaseLists = LISTS) {
   const all = everyCase(lists);
   const finished = lists.main.every(closed);
   /**
-   * Expansions the player can see: the ones that have a case, once the main story is closed. Until then the game
+   * Expansions the player can see: the ones that have a case, once they are shown (`expansionsShown`). Until then the game
    * looks as it did before any expansion existed. One with no case yet is on its way, and is not shown or counted anywhere.
    */
-  const expansions = finished ? lists.expansions.filter((e) => e.cases.length) : [];
+  const expansions = expansionsShown(save, lists) ? lists.expansions.filter((e) => e.cases.length) : [];
   /** The case studies of the main story. The All-Hands is their ending, and theirs alone. */
   const studies = lists.plus.filter((c) => isMain(c.plusOf));
   const shipped = studies.every(closed);
@@ -95,7 +104,7 @@ export function titleStage(save: Saved, plusOpen: boolean, lists: CaseLists = LI
  * last case is closed, and it goes up by one with each real day after. Nothing here names a season.
  */
 export function titleSigns(save: Saved, now: number = Date.now(), lists: CaseLists = LISTS): { text: string; days: number }[] {
-  if (!storyState(save, lists).finished) return [];
+  if (!expansionsShown(save, lists)) return [];
   return lists.expansions.flatMap((e) => {
     const last = e.cases[e.cases.length - 1];
     if (!e.sign || !last || !e.cases.every((c) => save.isCompleted(c.id))) return [];
@@ -114,10 +123,10 @@ export function seasonRecap(save: Tally, caseId: string, recap: Recap, lists: Ca
 
 /**
  * The recaps the title screen offers again (on the Hunch's Memory page): one for each expansion whose cases are all
- * closed and whose last case ends on one, with its presenter. None before the main story is closed.
+ * closed and whose last case ends on one, with its presenter. None while the expansions are not shown.
  */
 export function recaps(save: Saved & Tally, lists: CaseLists = LISTS): { name: string; who: Character; show: RecapShow }[] {
-  if (!storyState(save, lists).finished) return [];
+  if (!expansionsShown(save, lists)) return [];
   return lists.expansions.flatMap((e) => {
     const last = e.cases[e.cases.length - 1];
     if (!last || !e.cases.every((c) => save.isCompleted(c.id))) return [];
@@ -155,10 +164,11 @@ export function studyOpen(save: Saved, study: Case, lists: CaseLists = LISTS): b
 
 /**
  * Whether a case is on the case list at all. The main story always is, locked or not. An expansion's cases join
- * the list when the main story is closed: before that a new player sees the game as it was without them.
+ * the list when the main story is closed: before that a new player sees the game as it was without them. "All
+ * unlocked" lists everything.
  */
 export function caseListed(save: Saved, caseId: string, lists: CaseLists = LISTS): boolean {
-  return lists.main.some((c) => c.id === caseId) || lists.main.every((c) => save.isCompleted(c.id));
+  return lists.main.some((c) => c.id === caseId) || expansionsShown(save, lists);
 }
 
 /**
@@ -175,8 +185,8 @@ export function orgShown<T extends { people: { looks: [id: string, label: string
 }
 
 /**
- * The seasons named on the title logo: the main story's, then each expansion that has a case, once the main
- * story is closed. A season with no case yet (an expansion on its way) is not announced.
+ * The seasons named on the title logo: the main story's, then each expansion that has a case, once they are shown
+ * (`expansionsShown`). A season with no case yet (an expansion on its way) is not announced.
  */
 export function seasonPlates(save: Saved, lists: CaseLists = LISTS): string[] {
   const shown = [...lists.main, ...storyState(save, lists).expansion];

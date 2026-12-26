@@ -5,7 +5,7 @@ import './style.css';
 
 import { Game } from './engine/game';
 import { definitionsOf, extrasOf, peopleIn, walkSteps } from './engine/walk';
-import { backToTitle, caseListed, caseOpen, orgShown, recaps, seasonPlates, storyState, studyOpen, titleSigns, titleStage } from './engine/progress';
+import { backToTitle, caseListed, caseOpen, expansionsShown, orgShown, recaps, seasonPlates, storyState, studyOpen, titleSigns, titleStage } from './engine/progress';
 import { artIn, backgroundArt, exactPose, propArt, spriteArt } from './ui/art';
 import type { Case } from './engine/types';
 import { Store } from './engine/save';
@@ -240,8 +240,8 @@ function caseCards(): CaseCard[] {
   ];
 }
 
-/** Whether a case (or, with null, an expansion's teaser) is on the case list: see `caseListed`. "Unlock all" lists everything. */
-const listed = (c: Case | null): boolean => store.settings.unlockAll || (c ? caseListed(store, c.id) : storyState(store).finished);
+/** Whether a case (or, with null, an expansion's teaser) is on the case list: see `caseListed`. */
+const listed = (c: Case | null): boolean => (c ? caseListed(store, c.id) : expansionsShown(store));
 
 /** New Game+ opens only when the main story is closed, Case 0 included. The "unlock all" setting does not open it. */
 const plusEarned = () => storyState(store).finished;
@@ -291,8 +291,8 @@ async function plusSelect() {
   if (pick !== 'back') await openCase(pick);
 }
 
-/** Hunch's memory of the player: one per closed case, newest first, then a few about how they play. Open once Series AI Case I is closed. */
-const memoryOpen = () => store.isCompleted('slop-join');
+/** Hunch's memory of the player: one per closed case, newest first, then a few about how they play. Open once Series AI Case I is closed, or when a season's recap can be watched again from it. */
+const memoryOpen = () => store.isCompleted('slop-join') || recaps(store).length > 0;
 function memories() {
   const out: { text: string; when: string; true?: boolean }[] = [];
   for (const c of CASES) {
@@ -330,7 +330,7 @@ function progress(): Progress {
 function endorsements() {
   const p = progress();
   // An expansion's endorsements join the page when its cases join the case list.
-  const open = storyState(store).finished;
+  const open = expansionsShown(store);
   return ENDORSEMENTS.filter((e) => !e.expansion || open).map((e) => ({ skill: e.skill, by: aiCast[e.by]!, note: e.note, hint: e.hint, earned: e.earned(p) }));
 }
 

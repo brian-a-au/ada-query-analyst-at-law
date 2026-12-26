@@ -279,6 +279,27 @@ describe('saves partway through', () => {
     expect(caseOpen(done, c.id, lists)).toBe(true);
   });
 
+  it('shows every expansion on every menu with "All unlocked", and still earns nothing early', () => {
+    const { lists, c } = withExpansion();
+    const save = load([]);
+    save.setSettings({ unlockAll: true });
+    const s = storyState(save, lists);
+    expect(seasonPlates(save, lists)).toEqual([SEASONS.A, SEASONS.AI, SEASONS.B, SEASONS.X, SEASONS.C]);
+    expect(s.dictionary).toBe('0/25 · Series C 0/1');
+    expect(s.expansion).toEqual([c]);
+    expect(caseListed(save, c.id, lists)).toBe(true);
+    // The endings are still the story's: no New Game+, Gallery, duck or All-Hands, and the title starts at Series A.
+    expect(s).toMatchObject({ finished: false, duck: false, shipped: false, allHandsDue: false });
+    expect(titleStage(save, false, lists).key).toBe('A');
+    // The sign and the recap are the expansion's own ending, so closing it is enough.
+    expect(titleSigns(save)).toEqual([]);
+    const played = load(EXPANSIONS[0]!.cases.map((x) => x.id));
+    expect(titleSigns(played)).toEqual([]);
+    played.setSettings({ unlockAll: true });
+    expect(titleSigns(played).map((x) => x.text)).toEqual([EXPANSIONS[0]!.sign]);
+    expect(recaps(played)).toHaveLength(1);
+  });
+
   it('opens cases in order from an empty save', () => {
     const save = load([]);
     expect(caseOpen(save, MAIN_IDS[0]!)).toBe(true);

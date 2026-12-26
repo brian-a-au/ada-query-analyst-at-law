@@ -12,7 +12,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue" alt="License: Apache 2.0"></a>
 </p>
 
-A courtroom comedy game about data, product management, and blame. Twenty-four cases, four seasons, one cursed mug.
+A courtroom comedy game about data, product management, and blame. Thirty-six cases, six seasons, one cursed mug.
 
 You are Ada Query, the only data analyst at a SaaS startup. Every time a number moves, somebody gets blamed at the lunch-hour QBR Tribunal, and the loser drinks from the Shame Mug for a quarter. Your job is to prove that the culprit is never a person. It is a renamed event, a timezone, a coupon nobody switched off. It runs in the browser, on desktop or phone, with nothing to install.
 
@@ -37,6 +37,14 @@ Every case is a trial. A witness testifies, then you cross-examine them one stat
     <td><b>Catch the chart crime.</b> Tap the part of a rival's slide that misleads.</td>
     <td><b>Object!</b> Every catch gets its own callout, and most of them are voiced.</td>
   </tr>
+  <tr>
+    <td><img src="docs/img/journey.jpg" alt="A customer's path to a signup as five cards, with buttons to switch the model that gives each card its credit"></td>
+    <td><img src="docs/img/triage.jpg" alt="Six findings on cards, each with Keep and Kill buttons, and a slider that takes one day away"></td>
+  </tr>
+  <tr>
+    <td><b>Follow the customer.</b> In Series C, strike the step that should not get the credit.</td>
+    <td><b>Sort the findings.</b> In Series D, take a day away and see which ones fall over.</td>
+  </tr>
 </table>
 
 **New here?** Case 1 is the tutorial. It walks you through every move and opens with a practice round where wrong answers cost nothing. [Start playing](https://brian-a-au.github.io/ada-query-analyst-at-law/).
@@ -50,7 +58,7 @@ Every case is a trial. A witness testifies, then you cross-examine them one stat
 - **Define** an underlined word, from Series AI on. The witness has to say what they mean by it, and sometimes the definition is the proof.
 - **Ask Hunch,** the office AI assistant, for a hint. Hunch gets more useful each time you ask. Slightly.
 
-Later cases add more to do. You reconcile two documents that should agree, join two tables, decline the calendar blocks of a witness who is suddenly very busy, check a vote count, search rooms for leads, and make an accusation with one card each for Who, Where and With. Every season finale ends on a chain of Five Whys, down to the root cause.
+Later cases add more to do. You reconcile two documents that should agree, join two tables, decline the calendar blocks of a witness who is suddenly very busy, check a vote count, search rooms for leads, and make an accusation with one card each for Who, Where and With. In Series C you follow one customer's path to a sale and strike the step that should not count. In Series D you sort an AI's findings into the ones to keep and the ones to throw away, and you write a goal that an AI agent cannot misread. Every season finale ends on a chain of Five Whys, down to the root cause.
 
 ### Between cases
 
@@ -60,13 +68,17 @@ Progress saves as you go, in your browser, with no account. [Saved games](docs/S
 
 ### After the story
 
-Close all 24 cases to unlock New Game+, "The Case Studies". It is a harder second run with three bars of Credibility, metered hints and a new lie in every first testimony.
+The main story is Series A, Series AI, Series B and Pre-Seed. Close its 24 cases to unlock three things.
+
+- **Series C** has eight more cases, about who gets the credit for a sale.
+- **Series D** has four more cases, about what AI agents were never told. You can play Series C and Series D in either order.
+- **New Game+, "The Case Studies",** is a harder second run with three bars of Credibility, metered hints and a new lie in every first testimony. A case study for Series C or Series D opens when you close its case.
 
 There are a few easter eggs. The people on the title screen do not like being poked.
 
 ## The cases
 
-Four seasons, twenty-four cases. Open a season to see its cases and what each one teaches. The answers are spoilers, so each stays behind its own Reveal arrow.
+Six seasons, thirty-six cases. Open a season to see its cases and what each one teaches. The answers are spoilers, so each stays behind its own Reveal arrow.
 
 <details>
 <summary><b>Series A: Guilty Until Proven Significant</b> · 8 cases<br>Colleagues blame colleagues. The numbers are innocent.</summary>
@@ -132,6 +144,38 @@ Four stories told at the Series B closing party. You play a young Hunter at Potl
 
 </details>
 
+<details>
+<summary><b>Series C: The Model Did Nothing Wrong</b> · 8 cases<br>Everyone blames attribution. The model is innocent. Unlocks when the main story is closed.</summary>
+
+It is 2028, and Growth has a War Room. Eight cases about which channel gets the credit for a sale. The defendant is the attribution model, a monitor with a name badge. Hunter is back as a consultant.
+
+| Case | What actually happened | Teaches |
+| --- | --- | --- |
+| 1. The Direct Traffic Boom | <details><summary>Reveal</summary>A redirect dropped the campaign tags, so paid signups were counted as direct</details> | Direct traffic |
+| 2. The Monday Dip | <details><summary>Reveal</summary>Sunday's data was still arriving when the Monday dashboard was read</details> | Data completeness |
+| 3. "How Did You Hear About Us?" | <details><summary>Reveal</summary>The signup form came with an answer already chosen</details> | Default bias |
+| 4. The Email That Closed Every Deal | <details><summary>Reveal</summary>A security scanner clicked every link in every email</details> | Bot clicks |
+| 5. The Backfill That Ran Twice | <details><summary>Reveal</summary>The scheduler retried a job that only adds rows, so every row was there twice</details> | Idempotent jobs |
+| 6. The 180% Agency Deck | <details><summary>Reveal</summary>Four ad platforms each claimed the same sales, and the deck added them up</details> | De-duplication |
+| 7. The Holdout That Stopped Early | <details><summary>Reveal</summary>The test was called on day 9 of 42, after somebody had checked it every morning</details> | Peeking |
+| 8. Hunch Attribution™ | <details><summary>Reveal</summary>Only paying customers could see the button, so everyone who used it was already a customer</details> | Selection bias |
+
+</details>
+
+<details>
+<summary><b>Series D: Contempt of Context</b> · 4 cases<br>The agents know everything. Nobody told them. Unlocks when the main story is closed.</summary>
+
+It is 2029. The company has put away the data team's definitions, notes and tables, and AI agents answer every question. They are quick, polite and sure. What they are missing is something that a person knew and nobody passed on.
+
+| Case | What actually happened | Teaches |
+| --- | --- | --- |
+| I. The 14,000 Reports | <details><summary>Reveal</summary>One report read a file that everyone knew to ignore, and two used half of the definition</details> | Context |
+| II. The Overnight Insights | <details><summary>Reveal</summary>The agents read the customer table while it was being emptied and filled again</details> | Consistent reads |
+| III. The Six-Month Free Trial | <details><summary>Reveal</summary>The agent's goal was more signups, and nobody had written down a limit</details> | Guardrails |
+| IV. The Analyst After | <details><summary>Reveal</summary>Six memos agreed because they were all copied from one source</details> | Independent sources |
+
+</details>
+
 ## Controls
 
 | Action | Mouse or touch | Keyboard |
@@ -149,7 +193,7 @@ Four stories told at the Series B closing party. You play a young Hunter at Potl
 | Dialogue log | Log | L |
 | Menu, or close a panel | Menu | Esc |
 
-Text speed, dialogue size, and screen shake (which also covers vibration on phones) are in the menu, along with Return to Title Screen. Cases unlock one at a time; Settings has an "All unlocked" switch for demos and replays.
+Text speed, dialogue size, and screen shake (which also covers vibration on phones) are in the menu, along with Return to Title Screen. Cases unlock one at a time; Settings has an "All unlocked" switch for demos and replays, and it also shows Series C and Series D on every menu.
 
 [Accessibility](docs/ACCESSIBILITY.md) lists what the game does for keyboard and screen reader players. It also has a screen reader walk-through to run by hand, and the accessibility statement, which says what was tested, what is known not to work, and how to report a problem.
 
