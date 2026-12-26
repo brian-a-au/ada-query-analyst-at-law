@@ -386,7 +386,7 @@ Fixed in the continuity pass: Case 1 was dated November, after Case 2's October;
 - **Deciding evidence has pictures.** Each case's key document gets a picture, and the picture never shows a word or number the evidence does not.
 - **Hunch's evidence.** In Series AI Case IV Hunch helpfully hands over a Customer 360 Profile that proves the whole case. Its only source is itself. Presenting it costs a bar, Elliot calls it a rumour with a citation, and from then on the drive labels it. A right answer with no source is still a rumour.
 
-## Series C: The Model Did Nothing Wrong (written and drawn; not released)
+## Series C: The Model Did Nothing Wrong (released in 1.1.0)
 
 An expansion after Pre-Seed: eight cases at Synergyly in 2028, where everyone blames attribution and the culprit is always upstream of the model. The season outline and the draft case scripts are planning files and are not kept in the repository.
 
@@ -409,7 +409,7 @@ An expansion after Pre-Seed: eight cases at Synergyly in 2028, where everyone bl
 - **The welcome.** The first time Case 1 is opened, the Attribution Blame Form: "What broke?" is already answered "Attribution", and so is every other choice. The way through is to object.
 - **Hunter, in person.** Skyler hires him back over cake at the closing party. Three weeks later he arrives clean-shaven, in a blazer, and nobody recognises him. From then on he is never drawn with the beard.
 
-## Series D: Contempt of Context (built and drawn; not released)
+## Series D: Contempt of Context (released in 1.1.0)
 
 A second expansion: four cases at Synergyly in 2029. The company puts away the data team's definitions, notes and tables, and lets agents answer every question. The agents are quick, polite and sure. What they are missing is always something that a person knew and nobody passed on.
 

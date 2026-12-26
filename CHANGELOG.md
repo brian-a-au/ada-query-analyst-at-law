@@ -8,6 +8,25 @@ The version numbers follow [Semantic Versioning](https://semver.org/). In this g
 - The second number changes when a release adds cases or features.
 - The third number changes when a release only fixes bugs or wording.
 
+## 1.1.0 (2026-12-26)
+
+This release adds two seasons, with twelve new cases. The game now has 36 cases in six seasons. Saved games are not affected.
+
+- **Series C, "The Model Did Nothing Wrong",** has eight cases set in 2028. Everybody blames the attribution model, and the model is innocent.
+- **Series D, "Contempt of Context",** has four cases set in 2029. AI agents answer every question, and nobody told them what the data team knew.
+- Both seasons open when the main story is closed, and you can play them in either order. If you have already closed Case 0, both are open now. Your grades, New Game+ and the Gallery stay as they were.
+- There are three new kinds of puzzle.
+  - In a customer journey, you follow one customer to a sale and strike the step that should not count.
+  - In a triage, you sort findings into the ones to keep and the ones to throw away.
+  - In the third, you fill in the gaps of a goal that an AI agent will follow exactly.
+- Series C ends with a recap of your own season. You can watch it again from the Hunch's Memory page.
+- When you close Series C or Series D, a sign goes up on the title screen and counts the days since.
+- The Data Dictionary, the Org Chart, the Endorsements, the Gallery, Hunch's Memory and New Game+ all cover the new seasons.
+- With "All unlocked" in Settings, the logo, the Data Dictionary, the Org Chart and the Endorsements show every season, the same as the case list.
+- Hunter's full name is now Hunter Legacy. Some cards and documents called him "Data Hunter".
+- When two definitions are shown side by side, every name on them can now be read. Some were too pale.
+- [The accessibility page](docs/ACCESSIBILITY.md) says how the new puzzles work with a keyboard and a screen reader.
+
 ## 1.0.4 (2026-12-07)
 
 This release is for phones and for the accessibility page. Saved games are not affected.
