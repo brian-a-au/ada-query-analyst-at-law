@@ -565,4 +565,8 @@ describe('names', () => {
       expect(JSON.stringify(c), c.id).not.toMatch(/data hunter/i);
     }
   });
+
+  it('gives every outfit on the Org Chart a label that is not just the name again', () => {
+    for (const p of ORG.flatMap((t) => t.people)) for (const [id, label] of p.looks) expect(label, id).not.toBe(CAST[id]?.name);
+  });
 });

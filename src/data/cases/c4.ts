@@ -75,7 +75,7 @@ export const c4: Case = {
       icon: '🗒️',
       summary: "Sade's notes on her account. She always has notes.",
       detail:
-        'ACCOUNT NOTES · Brightwell Freight · kept by Sade\n\nCustomer since: 2027.\nIT: very careful. Every link in every email is checked by their security scanner before a person can see it.\nChampion: reads email after lunch.\nDog: Biscuit.',
+        'ACCOUNT NOTES · Brightwell Freight · kept by Sade\n\nCustomer since: 2027.\nIT: very careful. Every link in every email is checked by their security scanner before a person can see it.\nChampion: reads email after lunch.\nDog: Parcel.',
     },
     journey_bw: {
       id: 'journey_bw',
@@ -205,7 +205,7 @@ export const c4: Case = {
           text: 'The last thing before every sale is the newsletter. Take Brightwell Freight.',
           press: [
             { t: 'say', who: 'ingrid', pose: 'smug', text: 'They upgraded in April, the same day as the newsletter. Sade?' },
-            { t: 'say', who: 'sade', text: 'Brightwell is my account, and I have notes. I always have notes. Their dog is called Biscuit.' },
+            { t: 'say', who: 'sade', text: 'Brightwell is my account, and I have notes. I always have notes. Their dog is called Parcel.' },
             { t: 'gain', evidence: 'notes', text: '🗒️ Account Notes: Brightwell Freight added to your Evidence Drive.' },
           ],
         },

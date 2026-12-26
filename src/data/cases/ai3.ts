@@ -85,7 +85,7 @@ export const ai3: Case = {
       icon: '📓',
       pic: 'call_notebook',
       summary: 'Where the customers Sade talks to actually live.',
-      detail: 'This week\'s calls:\n\nGerald (Acme; dog: Biscuit): Portland, Oregon\nMei (Lumen; dog: Professor Waffles): Austin, Texas\nOluwaseun (Finch; cat: Margin): Lagos, by video\n\nOhio calls this week: 0',
+      detail: 'This week\'s calls:\n\nGerald (Acme; dog: Biscuit): Portland, Oregon\nNoor (Lumen; dog: Professor Waffles): Austin, Texas\nOluwaseun (Finch; cat: Margin): Lagos, by video\n\nOhio calls this week: 0',
     },
     truck: {
       id: 'truck',

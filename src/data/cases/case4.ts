@@ -94,7 +94,7 @@ export const case4: Case = {
       icon: '📓',
       pic: 'call_notebook',
       summary: 'Exit calls with customers who cancelled.',
-      detail: 'Exit calls, Q2. I rang all 212. 200 picked up.\n\n170 of 200 said the same thing:\n"I just need to get my data OUT."\n\nGerald (Acme; dog: Biscuit): "I asked for an export button in 2023."\nMei (Lumen; dog: Professor Waffles): "Folders are nice. I needed a spreadsheet."',
+      detail: 'Exit calls, Q2. I rang all 212. 200 picked up.\n\n170 of 200 said the same thing:\n"I just need to get my data OUT."\n\nGerald (Acme; dog: Biscuit): "I asked for an export button in 2023."\nNoor (Lumen; dog: Professor Waffles): "Folders are nice. I needed a spreadsheet."',
     },
     sendlist: {
       id: 'sendlist',
