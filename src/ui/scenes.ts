@@ -161,6 +161,22 @@ const BG: Record<Spot, () => string> = {
     <rect x="610" y="290" width="90" height="40" rx="4" fill="#343a40" stroke="${INK}" stroke-width="4"/><text x="655" y="316" text-anchor="middle" font-family="Nunito, sans-serif" font-weight="800" font-size="14" fill="#adb5bd">H. (2022)</text>`),
   // The night before the Series C board meeting (Series C Case 8). Stand-ins until the art exists.
   // Theo's ML desk: the training notebook on the monitor, a loss curve in a frame, a GPU tower with its lights on.
+  // Hunter's farm in December 2029 (Series D Case 4). The paddock: a post wearing a collar, the herd behind the fence, the ledger in the shed.
+  paddock: () => room('#bcd7ea', '#dfe9ee', `
+    <rect x="0" y="250" width="1000" height="150" fill="#dfe6da"/>${[230, 330, 430, 530, 630].map((x, i) => `<ellipse cx="${x}" cy="262" rx="38" ry="24" fill="${i % 2 ? '#a9764a' : '#f1e9da'}" stroke="${INK}" stroke-width="4"/><rect x="${x + 20}" y="200" width="18" height="52" rx="8" fill="${i % 2 ? '#a9764a' : '#f1e9da'}" stroke="${INK}" stroke-width="4"/>`).join('')}
+    <path d="M0,300 h760 M0,340 h760" stroke="#6b4a2b" stroke-width="12"/><rect x="92" y="220" width="36" height="170" rx="6" fill="#8a6a55" stroke="${INK}" stroke-width="5"/><rect x="88" y="258" width="44" height="14" rx="5" fill="#1c7ed6" stroke="${INK}" stroke-width="4"/>
+    <rect x="770" y="140" width="190" height="260" fill="#8a6a55" stroke="${INK}" stroke-width="6"/><rect x="810" y="200" width="100" height="90" fill="#343a40" stroke="${INK}" stroke-width="5"/><rect x="826" y="272" width="68" height="16" fill="#fff3bf" stroke="${INK}" stroke-width="3"/>`),
+  // The farm's kitchen: Mateo's notebook, six memos in a row, and a kettle that is not connected to anything.
+  farmkitchen: () => room('#d9c39a', '#a9764a', `
+    <rect x="260" y="70" width="230" height="150" fill="#cfe6f2" stroke="${INK}" stroke-width="6"/><path d="M375,70 v150 M260,145 h230" stroke="${INK}" stroke-width="4"/>
+    <rect x="20" y="290" width="660" height="26" fill="#8a5a3c" stroke="${INK}" stroke-width="5"/><rect x="40" y="262" width="80" height="28" rx="4" fill="#6b4a2b" stroke="${INK}" stroke-width="4"/>
+    ${[0, 1, 2, 3, 4, 5].map((i) => `<rect x="${170 + i * 78}" y="274" width="60" height="16" fill="#f8f9fa" stroke="${INK}" stroke-width="3" transform="skewX(-14)" transform-origin="${200 + i * 78} 282"/>`).join('')}
+    <rect x="780" y="230" width="180" height="170" rx="8" fill="#f1e9da" stroke="${INK}" stroke-width="6"/><path d="M840,230 l8,-46 h44 l8,46 z" fill="#c92a2a" stroke="${INK}" stroke-width="5"/>`),
+  // The one spot with signal: a stump with INTERNET painted on it, a laptop, and the duck with a phone.
+  signalspot: () => room('#cfe0ec', '#dbe4d4', `
+    <path d="M0,300 q250,-70 500,-20 t500,-10 v130 h-1000 z" fill="#c4cfae"/><path d="M400,400 l24,-130 h150 l24,130 z" fill="#8a6a55" stroke="${INK}" stroke-width="6"/>${shout(500, 350, 26, '#f8f9fa', 'INTERNET')}
+    <rect x="450" y="206" width="100" height="62" rx="5" fill="#343a40" stroke="${INK}" stroke-width="5"/>
+    <ellipse cx="214" cy="366" rx="28" ry="18" fill="#ffd43b" stroke="${INK}" stroke-width="4"/><circle cx="196" cy="342" r="14" fill="#ffd43b" stroke="${INK}" stroke-width="4"/><rect x="250" y="340" width="22" height="40" rx="4" fill="#212529" stroke="${INK}" stroke-width="3"/>`),
   mldesk: () => room('#465a7e', '#5b7098', `
     <rect x="160" y="330" width="700" height="22" fill="#a9b6d6" stroke="${INK}" stroke-width="5"/><path d="M190,352 v48 M830,352 v48" stroke="${INK}" stroke-width="10"/>
     <rect x="410" y="170" width="200" height="130" rx="6" fill="#10141f" stroke="${INK}" stroke-width="6"/><rect x="426" y="186" width="168" height="26" rx="4" fill="#1c7ed6" opacity=".55"/><path d="M430,228 h150 M430,246 h110 M430,264 h130 M430,282 h80" stroke="#b2f2bb" stroke-width="5" opacity=".85"/><rect x="500" y="300" width="20" height="30" fill="${INK}"/>

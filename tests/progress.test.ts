@@ -342,10 +342,10 @@ describe("an expansion's sign on the title screen", () => {
     expect(again.closedAt(last.id)).toBe(at);
   });
 
-  it('is not hung by an expansion that has none, and Series C has one', () => {
+  it('is not hung by an expansion that has none, and Series C and D have one', () => {
     const { lists, c } = withExpansion();
     expect(titleSigns(load([...MAIN_IDS, c.id]), Date.now(), lists)).toEqual([]);
-    expect(EXPANSIONS.filter((e) => e.sign).map((e) => e.season)).toEqual(['C']);
+    expect(EXPANSIONS.filter((e) => e.sign).map((e) => e.season)).toEqual(['C', 'D']);
   });
 });
 
@@ -372,6 +372,8 @@ describe('the Org Chart', () => {
 
   it('lists everyone once the expansion is on the case list, and anyone already met before that', () => {
     expect(orgShown(ORG, CASES, CASES, new Set())).toEqual(ORG);
+    // A line that changes later waits for a case that exists.
+    for (const p of ORG.flatMap((t) => t.people)) if (p.later) expect(CASES.map((c) => c.id)).toContain(p.later.after);
     const early = orgShown(ORG, MAIN_CASES, CASES, new Set(['rhoda']));
     expect(firsts(early)).toContain('rhoda');
     expect(firsts(early)).not.toContain('wren');

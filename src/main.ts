@@ -175,7 +175,8 @@ function orgCount(): string {
 }
 
 /** The Org Chart as the player sees it: an expansion's new people join it when its cases join the case list. */
-const org = () => orgShown(ORG, CASES.filter(listed), CASES, metPeople());
+const org = () =>
+  orgShown(ORG, CASES.filter(listed), CASES, metPeople()).map((t) => ({ ...t, people: t.people.map((p) => (p.later && store.isCompleted(p.later.after) ? { ...p, reports: p.later.reports } : p)) }));
 
 /**
  * The first time the first case of Series AI, Series B, Pre-Seed or Series C is opened, a joke pop-up plays

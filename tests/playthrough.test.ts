@@ -16,7 +16,9 @@ import { Game } from '../src/engine/game';
 import { Store } from '../src/engine/save';
 import type { Answer, Case, CrossExam, Statement, Step } from '../src/engine/types';
 import { pollCounts, walkSteps } from '../src/engine/walk';
+import intentFixture from './fixtures/intent';
 import journeyFixture from './fixtures/journey';
+import triageFixture from './fixtures/triage';
 import { Quit, type View } from '../src/ui/view';
 
 const mem = new Map<string, string>();
@@ -97,6 +99,7 @@ function player(c: Case, mode: Mode, opts: { quitAt?: number; fix?: number; wron
     async versus() { tick('versus'); },
     async slideReveal() { tick('slideReveal'); },
     async journeyReveal() { tick('journeyReveal'); },
+    async triageReveal() { tick('triageReveal'); },
     async credits() { tick('credits'); },
     async unwrapped(show: { title: string }) { tick('unwrapped'); log.push(`[recap: ${show.title}]`); },
     async preread() { tick('preread'); return 'read' as const; },
@@ -208,6 +211,20 @@ function player(c: Case, mode: Mode, opts: { quitAt?: number; fix?: number; wron
       if (t === 1 && wrong >= 0) return { kind: 'card' as const, index: wrong };
       return { kind: 'card' as const, index: right[0]! };
     },
+    async triage(s: { prompt: string }) {
+      tick('triage', true);
+      const right = find('triage', (x) => x.prompt === s.prompt).insights.map((x) => x.keep);
+      const t = turn(`i:${s.prompt}`);
+      if (t === 0) return { kind: 'hint' as const };
+      return { kind: 'sorted' as const, keep: t === 1 ? right.map((k, i) => (i === 0 ? !k : k)) : right };
+    },
+    async intent(s: { prompt: string }) {
+      tick('intent', true);
+      const right = find('intent', (x) => x.prompt === s.prompt).gaps.map((g) => g.options.findIndex((o) => o.ok));
+      const t = turn(`g:${s.prompt}`);
+      if (t === 0) return { kind: 'hint' as const };
+      return { kind: 'goal' as const, picks: t === 1 ? right.map((p, i) => (i === 0 ? (p === 0 ? 1 : 0) : p)) : right };
+    },
     async accuse(s: { prompt: string; slots: { options: string[] }[] }) {
       tick('accuse', true);
       const a = find('accuse', (x) => x.prompt === s.prompt);
@@ -247,7 +264,7 @@ async function play(c: Case, mode: Mode, opts: { fix?: number; wrongCut?: boolea
 }
 
 /** Test fixtures are played like any case (see `tests/fixtures/`). */
-const FIXTURES: Case[] = [journeyFixture];
+const FIXTURES: Case[] = [journeyFixture, triageFixture, intentFixture];
 
 describe.each([...CASES, ...PLUS_CASES, ...FIXTURES].map((c) => [c.id, c] as const))('%s', (_id, c) => {
   it('plays to the verdict with the right answers', async () => {
@@ -317,6 +334,39 @@ it('hands the pre-registration over early in Series C Case 7 when the holdout wa
     expect(store.isCompleted(c.id)).toBe(true);
     expect(p.log.includes(early), `shipped ${fix}`).toBe(has);
   }
+});
+
+describe('the Series D finale', () => {
+  const c = CASES.find((x) => x.id === 'analyst-after')!;
+
+  it('reads the action items shipped in Cases I, II and III in its closing checklist', async () => {
+    const lines: Record<string, Record<string, string>> = {
+      'three-reports': { definitions: 'All 214 definitions are out of the archive', tombstone: 'Every dead file says that it is dead', evals: 'Twenty questions, every morning' },
+      'overnight-insights': { swap: 'built beside the old one', wobble: 'Wobble! Still standing!', three: 'I get three insights each morning' },
+      'six-month-trial': { limits: 'Every goal has a "but" now', review: 'A person has read every price change', onegoal: 'One page, one goal, one date' },
+    };
+    for (const [id, byChoice] of Object.entries(lines)) {
+      const end = CASES.find((x) => x.id === id)!.steps.find((x) => x.t === 'end');
+      expect(end?.t === 'end' ? end.choices?.map((ch) => ch.id) : [], id).toEqual(Object.keys(byChoice));
+    }
+    for (const n of [0, 1, 2]) {
+      mem.clear();
+      const store = new Store();
+      for (const [id, byChoice] of Object.entries(lines)) store.setFix(id, Object.keys(byChoice)[n]!);
+      const p = player(c, 'clean');
+      await new Game(p.view, c, store).play();
+      expect(store.isCompleted(c.id)).toBe(true);
+      for (const byChoice of Object.values(lines))
+        Object.values(byChoice).forEach((text, i) => expect(p.log.some((l) => l.includes(text)), `choice ${n}: "${text}"`).toBe(i === n));
+      expect(p.log.some((l) => l.includes('is still on the list'))).toBe(false);
+    }
+    // Nothing shipped (a save that skipped a verdict's choice): every line says so, and the case still closes.
+    mem.clear();
+    const store = new Store();
+    const p = player(c, 'clean');
+    await new Game(p.view, c, store).play();
+    expect(p.log.filter((l) => l.includes('is still on the list')).length).toBe(3);
+  });
 });
 
 describe('the Series C finale', () => {

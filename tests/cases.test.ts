@@ -20,8 +20,10 @@ import { PLUS } from '../src/data/plus';
 import { ALL_HANDS, APPENDIX } from '../src/data/allhands';
 import { TITLE_CAST, TITLE_CAST_NEXT, TITLE_QUIPS } from '../src/data/titles';
 import type { Answer, Case, Character, Pose, Statement, Step } from '../src/engine/types';
-import { joinRows, journeyProblems, pollCounts, recapProblems } from '../src/engine/walk';
+import { intentProblems, joinRows, journeyProblems, pollCounts, recapProblems, triageProblems } from '../src/engine/walk';
+import intentFixture from './fixtures/intent';
 import journeyFixture from './fixtures/journey';
+import triageFixture from './fixtures/triage';
 import { slideParts } from '../src/ui/slide';
 import { ROOM_BASE, ROOM_MOOD, ROOM_SVG, ROOM_WHOLE } from '../src/ui/scenes';
 
@@ -50,7 +52,7 @@ const artDirOf = (ch: Character): string | null => {
 };
 
 /** Test fixtures are held to every rule a case is, so a step they exist to exercise is validated before a released case uses it. */
-const FIXTURES: Case[] = [journeyFixture];
+const FIXTURES: Case[] = [journeyFixture, triageFixture, intentFixture];
 const ALL: Case[] = [...CASES, ...PLUS_CASES, PLUS_INTRO, ...FIXTURES];
 const MAIN = CASES;
 
@@ -88,7 +90,11 @@ function collect(c: Case) {
         case 'join':
         case 'vote':
         case 'journey':
+        case 'triage':
           walk([...s.onCorrect, ...s.wrong], p);
+          break;
+        case 'intent':
+          walk([...s.gaps.flatMap((g) => g.options.flatMap((o) => o.says)), ...s.onCorrect, ...s.wrong], p);
           break;
         case 'accuse':
           walk([...s.onCorrect, ...s.wrong, ...(s.person ?? [])], p);
@@ -360,7 +366,7 @@ describe.each(ALL.map((c) => [c.id, c] as const))('%s', (_id, c) => {
     }
   });
 
-  it('builds every journey from evidence the player holds, with models that disagree', () => {
+  it('builds every journey, triage and intent from evidence the player holds, by their own rules', () => {
     // Held evidence is worked out the way "only asks for evidence the player can hold by then" does it:
     // from the start, handed over by an earlier top-level step, or somewhere inside the same one.
     const held = new Set(c.startingEvidence);
@@ -368,9 +374,10 @@ describe.each(ALL.map((c) => [c.id, c] as const))('%s', (_id, c) => {
     c.steps.forEach((top, i) => {
       const inside = gainsIn(c, [top]);
       const text = [...new Set([...held, ...inside])].map((id) => c.evidence[id]?.detail ?? '');
+      const ids = [...new Set([...held, ...inside])];
       for (const { path, step: s } of collect({ ...c, steps: [top], rescue: undefined, evidence: {} }).steps) {
-        if (s.t !== 'journey') continue;
-        for (const p of journeyProblems(s, text, (id) => !!c.cast[id])) bad.push(`${path.replace('steps[0]', `steps[${i}]`)}: ${p}`);
+        const found = s.t === 'journey' ? journeyProblems(s, text, (id) => !!c.cast[id]) : s.t === 'triage' ? triageProblems(s, ids) : s.t === 'intent' ? intentProblems(s, ids, (id) => !!c.cast[id]) : [];
+        for (const p of found) bad.push(`${path.replace('steps[0]', `steps[${i}]`)}: ${p}`);
       }
       if (top.t === 'tutorial') return;
       if (top.t === 'if') {

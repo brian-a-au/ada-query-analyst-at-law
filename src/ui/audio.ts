@@ -17,6 +17,7 @@ export type Cue =
   | 'gain' | 'update' | 'testimony' | 'cross'
   | 'verdict' | 'gavel' | 'lead' | 'pin' | 'move' | 'stamp'
   | 'watch' | 'tell' | 'pop' | 'gong' | 'squeak' | 'static' | 'slack' | 'clack'
+  | 'cannon' | 'boing' | 'rewind' | 'racks' | 'goodnight'
   | 'breakdown' | 'slam' | 'bounce';
 
 /** How a character's text sounds. */
@@ -345,6 +346,61 @@ const SYNTH: Record<Cue, () => void> = {
     tone(150, { at: 0.07, dur: 0.07, to: 90, gain: 0.3, type: 'square' });
     noise({ at: 0.13, dur: 0.015, filter: 'highpass', freq: 2600, gain: 0.14 });
   },
+  // Series D. Dispo's confetti cannon: a thump, a burst, and then the paper comes down.
+  cannon: () => {
+    duck(0.9);
+    tone(150, { dur: 0.22, to: 42, gain: 0.55, type: 'sine', attack: 0.002 });
+    noise({ dur: 0.16, filter: 'lowpass', freq: 5200, to: 500, gain: 0.5 });
+    [24, 28, 31, 36].forEach((n, i) => tone(note(n), { at: 0.08 + i * 0.045, dur: 0.22, gain: 0.09, type: 'triangle' }));
+    for (let i = 0; i < 18; i++) {
+      const at = 0.2 + (i / 18) * 1.1 + Math.random() * 0.06;
+      noise({ at, dur: 0.03, filter: 'bandpass', freq: 3500 + Math.random() * 3500, q: 3, gain: 0.16 * (1 - i / 22) });
+    }
+  },
+  // Wobble's spring: each swing is quicker and smaller than the last.
+  boing: () => {
+    let at = 0;
+    for (let i = 0; i < 7; i++) {
+      const dur = 0.13 * 0.86 ** i;
+      const reach = 1 + 0.5 * 0.72 ** i;
+      tone(i % 2 ? 250 * reach : 250 / reach, { at, dur: dur * 1.15, to: i % 2 ? 250 / reach : 250 * reach, gain: 0.26 * 0.8 ** i, type: 'triangle', attack: 0.004 });
+      at += dur;
+    }
+  },
+  // Rewind: a tape running backwards, faster and faster, and the button coming up.
+  rewind: () => {
+    noise({ dur: 0.02, filter: 'bandpass', freq: 1800, q: 1.5, gain: 0.35 });
+    let at = 0.06;
+    for (let i = 0; i < 14; i++) {
+      const dur = 0.075 * 0.93 ** i;
+      const f = 520 + i * 95 + (i % 3) * 70;
+      tone(f, { at, dur, to: f * 0.72, gain: 0.09, type: 'sawtooth', attack: 0.004 });
+      noise({ at, dur, filter: 'bandpass', freq: f * 3, q: 2, gain: 0.05 });
+      at += dur;
+    }
+    noise({ at: at + 0.03, dur: 0.03, filter: 'bandpass', freq: 1200, q: 1.5, gain: 0.45 });
+    tone(140, { at: at + 0.03, dur: 0.06, to: 90, gain: 0.25, type: 'square' });
+  },
+  // The warehouse coming back on, one rack at a time: a relay, then its hum, each a step higher.
+  racks: () => {
+    duck(1.8);
+    [0, 4, 7, 12].forEach((n, i) => {
+      const at = i * 0.34;
+      noise({ at, dur: 0.025, filter: 'bandpass', freq: 1500, q: 1.2, gain: 0.45 });
+      tone(110, { at, dur: 0.09, to: 62, gain: 0.32, type: 'sine', attack: 0.002 });
+      tone(note(n - 12), { at: at + 0.04, dur: 2.3 - at, gain: 0.09, type: 'triangle', attack: 0.25 });
+      tone(note(n), { at: at + 0.04, dur: 2.1 - at, gain: 0.035, type: 'sine', attack: 0.3 });
+    });
+  },
+  // Old Cron's last job. Three soft notes on the way down, a pause, and the machine under the stairs clicks off.
+  goodnight: () => {
+    duck(2.2);
+    [19, 15, 12].forEach((n, i) => {
+      tone(note(n), { at: i * 0.32, dur: 0.9, gain: 0.2, type: 'sine', attack: 0.01 });
+      tone(note(n - 12), { at: i * 0.32, dur: 0.9, gain: 0.07, type: 'triangle', attack: 0.02 });
+    });
+    noise({ at: 1.75, dur: 0.02, filter: 'bandpass', freq: 1300, q: 1.5, gain: 0.22 });
+  },
 };
 
 /** Play a named cue. Safe to call before the first click: it just does nothing. */
@@ -441,6 +497,11 @@ export function cuesInText(text: string): Cue[] {
   if (/\(Squeak\.\)/.test(text)) out.push('squeak');
   if (/\*(speakerphone )?crackle\*|\(static\.?\)/i.test(text)) out.push('static');
   if (/\*clack\*/i.test(text)) out.push('clack');
+  if (/\*fwoomp\*/i.test(text)) out.push('cannon');
+  if (/\*boing\*/i.test(text)) out.push('boing');
+  if (/\*whirr\*/i.test(text)) out.push('rewind');
+  if (/\*clunk\*/i.test(text)) out.push('racks');
+  if (/\*click\*/i.test(text)) out.push('goodnight');
   return out;
 }
 
@@ -466,7 +527,7 @@ const hat = (at: number, g = 0.03) => noise({ at, dur: 0.04, filter: 'highpass',
 const snare = (at: number, g = 0.06) => noise({ at, dur: 0.12, filter: 'bandpass', freq: 1800, q: 0.7, gain: g, bus: music });
 const kick = (at: number, g = 0.25) => M(110, { at, dur: 0.16, to: 42, gain: g, type: 'sine', attack: 0.002 });
 
-/** One per season (`Case.season`): a season without a loop does not compile. */
+/** One per season (`Case.season`): a season without a loop does not compile. Series D's is ready before its cases are. */
 const LOOPS: Record<Case['season'], Loop> = {
   // Series A: office lo-fi. Soft seventh chords, a lazy bassline, brushed hats.
   A: {
@@ -559,6 +620,28 @@ const LOOPS: Record<Case['season'], Loop> = {
       if (s % 2 === 1) hat(at, 0.01);
     },
   },
+  // Series D: the agents. A cheerful marimba that plays the same bar for ever, except for one note, and never the same one twice.
+  D: {
+    bpm: 108,
+    bars: 8,
+    step(bar, s, at, beat) {
+      const mallet = (m: number, gain: number) => {
+        M(hz(m), { at, dur: beat * 0.75, gain, type: 'sine', attack: 0.002 });
+        M(hz(m) * 4, { at, dur: beat * 0.14, gain: gain * 0.3, type: 'sine', attack: 0.001 });
+      };
+      const same = [72, 0, 69, 72, 0, 77, 0, 74, 72, 0, 69, 0, 65, 67, 0, 69];
+      // The one that is different: a new place in every bar.
+      const odd: [number, number] = [[5, 79], [13, 70], [2, 74], [8, 76], [15, 65], [3, 67], [10, 77], [7, 81]][bar] as [number, number];
+      const m = s === odd[0] ? odd[1] : same[s]!;
+      if (m) mallet(m, s % 4 === 0 ? 0.045 : 0.034);
+      // The floor moves under it, so the same bar keeps meaning something else.
+      const root = [41, 41, 38, 38, 46, 46, 48, 48][bar]!;
+      if (s === 0 || s === 6 || s === 10) M(hz(root + (s === 10 ? 7 : 0)), { at, dur: beat * 0.8, gain: 0.055, type: 'triangle', attack: 0.004 });
+      if (s === 4 || s === 12) [12, 19, 24].forEach((n) => mallet(root + n, 0.012));
+      if (s % 4 === 2) hat(at, 0.012);
+      if (s === 0 || s === 8) kick(at, 0.14);
+    },
+  },
 };
 
 let loop: Loop | null = null;
@@ -648,8 +731,9 @@ function bed(filter: BiquadFilterType, freq: number, gain: number, q = 0.7) {
 
 /**
  * Very quiet sound for the room: 'hum' (an office), 'clock' (the Data Room, the library), 'fire' (the lodge,
- * the manor), 'wind' (outdoors), 'party' (glasses now and then) or 'murmur' (an open-plan floor behind
- * glass: the War Room). Null for calls, Slack and screens.
+ * the manor), 'wind' (outdoors), 'party' (glasses now and then), 'murmur' (an open-plan floor behind
+ * glass: the War Room) or 'agents' (small robots working, and a printer: the Agent Floor). Null for calls, Slack
+ * and screens.
  */
 export function setAmbience(kind: string | null) {
   if (kind === ambKind) return;
@@ -671,7 +755,7 @@ export function setAmbience(kind: string | null) {
   if (!kind) return;
   const live = () => ctx && ctx.state === 'running' && musicOn && volume > 0 && !document.hidden;
   const A = (f: number, o: Omit<ToneOpts, 'bus'>) => tone(f, { ...o, bus: amb });
-  if (kind === 'hum' || kind === 'clock' || kind === 'party' || kind === 'murmur') bed('lowpass', 220, 0.035);
+  if (kind === 'hum' || kind === 'clock' || kind === 'party' || kind === 'murmur' || kind === 'agents') bed('lowpass', 220, 0.035);
   if (kind === 'clock') {
     let tick = 0;
     ambTimer = window.setInterval(() => {
@@ -695,6 +779,19 @@ export function setAmbience(kind: string | null) {
       g.gain.setTargetAtTime(0.012 + Math.random() * 0.022, t, 0.6);
       if (Math.random() < 0.3) for (let i = 0; i < 3; i++) noise({ at: i * (0.07 + Math.random() * 0.05), dur: 0.012, filter: 'highpass', freq: 3000, gain: 0.012, bus: amb });
     }, 900);
+  } else if (kind === 'agents') {
+    // Small robots answering one another, two or three notes at a time, and now and then a report coming out.
+    ambTimer = window.setInterval(() => {
+      if (!live()) return;
+      const r = Math.random();
+      if (r < 0.4) {
+        const f = 900 * 2 ** (Math.floor(Math.random() * 8) / 12);
+        const n = 2 + Math.floor(Math.random() * 2);
+        for (let i = 0; i < n; i++) A(f * (i % 2 ? 1.25 : 1), { at: i * 0.09, dur: 0.06, gain: 0.011, type: 'sine', attack: 0.004 });
+      } else if (r < 0.52) {
+        for (let i = 0; i < 6; i++) noise({ at: i * 0.075, dur: 0.05, filter: 'bandpass', freq: i % 2 ? 1500 : 1900, q: 2, gain: 0.014, bus: amb });
+      }
+    }, 1400);
   } else if (kind === 'fire') {
     bed('lowpass', 420, 0.05);
     ambTimer = window.setInterval(() => {

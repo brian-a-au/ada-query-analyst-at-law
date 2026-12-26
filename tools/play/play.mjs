@@ -88,7 +88,7 @@ async function hook(page) {
     // A press that hands something over, also from inside an `if` (Case 2's README, unless Case 1's fix gave it early).
     const gains = (l) => { let n = 0; W.walkSteps(l, (s) => { if (s.t === 'gain' || s.t === 'update') n++; }); return n > 0; };
     // Every View method that waits for the player: remember which one is open now.
-    const M = ['statement', 'choose', 'reconcile', 'chartCrime', 'join', 'testify', 'vote', 'accuse', 'journey', 'journeyReveal', 'investigate', 'caseClosed', 'preread', 'message', 'versus', 'credits', 'unwrapped', 'seasonGag', 'captchaGag'];
+    const M = ['statement', 'choose', 'reconcile', 'chartCrime', 'join', 'testify', 'vote', 'accuse', 'journey', 'journeyReveal', 'triage', 'triageReveal', 'intent', 'investigate', 'caseClosed', 'preread', 'message', 'versus', 'credits', 'unwrapped', 'seasonGag', 'captchaGag'];
     for (const m of M) {
       const o = View.prototype[m];
       View.prototype[m] = function (...args) {
@@ -169,7 +169,19 @@ async function hook(page) {
           const n = steps().filter((x) => x.t === 'journey').indexOf(j) + 1;
           return wrong && miss >= 0 ? { do: 'journey', n, index: miss, wrong: true } : { do: 'journey', n, index: right[0], tried: tried.length };
         }
-        case 'journeyReveal': return { do: 'click', sel: '#puzzle .go' };
+        case 'journeyReveal': case 'triageReveal': return { do: 'click', sel: '#puzzle .go' };
+        case 'triage': {
+          const t = steps().find((x) => x.t === 'triage' && x.prompt === a.args[0].prompt);
+          const keep = t.insights.map((x) => x.keep);
+          // For each day taken away, the cards (from 0) that must fall over: the slider is checked against the case's own numbers.
+          const falls = [null, ...t.days.map((_, d) => d)].map((d) => t.insights.flatMap((x, i) => (W.insightHolds(x, t.holds, d ?? undefined) ? [] : [i])).join());
+          return wrong ? { do: 'triage', keep: keep.map((k, i) => (i === 0 ? !k : k)), falls, wrong: true } : { do: 'triage', keep, falls, tried: a.args[0].tried.length };
+        }
+        case 'intent': {
+          const t = steps().find((x) => x.t === 'intent' && x.prompt === a.args[0].prompt);
+          const right = t.gaps.map((g) => g.options.findIndex((o) => o.ok));
+          return { do: 'intent', picks: wrong ? right.map((p, i) => (i === 0 ? (p ? 0 : 1) : p)) : right, options: t.gaps.map((g) => g.options.length), wrong: !!wrong, tried: a.args[0].tried.length };
+        }
         case 'investigate': {
           const s = a.args[0];
           const pin = s.pins.find((p) => !p.done); if (pin) return { do: 'click', sel: `#invest .pin[data-id="${CSS.escape(pin.id)}"]` };
@@ -210,7 +222,7 @@ async function playCase(id) {
   // A fixture is open whatever the save says: it is played from a finished main story, which is when Series C opens.
   const fixture = FIXTURES[id];
   const completed = plus ? [...MAIN, 'intro+'] : id === MAIN[0] ? [] : MAIN.filter((i) => i !== id);
-  const save = { version: 1, completed, checkpoint: null, settings: { textSpeed: 'instant', sound: 0 }, gags: ['AI', 'B', 'X', 'C', 'allhands'] };
+  const save = { version: 1, completed, checkpoint: null, settings: { textSpeed: 'instant', sound: 0 }, gags: ['AI', 'B', 'X', 'C', 'D', 'allhands'] };
   await page.addInitScript((s) => {
     if (sessionStorage.getItem('seeded')) return;
     localStorage.clear();
@@ -241,6 +253,19 @@ async function playCase(id) {
       for (const e of document.querySelectorAll('#puzzle .part')) {
         const r = e.getBoundingClientRect();
         if (r.width < 24 || r.height < 24) bad.push(`#puzzle .part[data-part="${e.dataset.part}"] → small tap target ${Math.round(r.width)}x${Math.round(r.height)}`);
+      }
+      // A triage or a goal: every button big enough to tap, and the question and the buttons under it on screen.
+      if (document.querySelector('#puzzle.triage, #puzzle.intent')) {
+        for (const e of document.querySelectorAll('#puzzle button, #puzzle input')) {
+          const r = e.getBoundingClientRect();
+          if (r.width < 24 || r.height < 24) bad.push(`#puzzle "${e.textContent.trim().slice(0, 24)}" → small tap target ${Math.round(r.width)}x${Math.round(r.height)}`);
+        }
+        for (const sel of ['#puzzle .q', '#puzzle .foot']) {
+          const r = document.querySelector(sel).getBoundingClientRect();
+          if (r.top < -0.5 || r.bottom > innerHeight + 0.5) bad.push(`${sel} → not all on screen (${Math.round(r.top)} to ${Math.round(r.bottom)} of ${innerHeight})`);
+        }
+        const body = document.querySelector('#puzzle .pile, #puzzle .goalpage').getBoundingClientRect();
+        if (body.height < 150) bad.push(`#puzzle → only ${Math.round(body.height)}px of it shows`);
       }
       // A journey: every card big enough to tap, and the switcher and the buttons under the row inside the window,
       // however many cards there are (the row scrolls; they must not).
@@ -342,9 +367,9 @@ async function playCase(id) {
       const m = st.ask.m;
       await page.waitForTimeout(120);
       // Journeys are looked at one by one (a teller's colours, a row with more cards), so each gets its own name below.
-      if (!m.startsWith('journey')) await snap(m === 'statement' ? 'cross' : m);
+      if (!m.startsWith('journey') && !['triage', 'intent'].includes(m)) await snap(m === 'statement' ? 'cross' : m);
       if (overLeft && (await page.evaluate(() => window.__log.gameOvers)) > 0) overLeft = 0;
-      const wantWrong = (overLeft > 0 || wrongLeft > 0) && ['statement', 'choose', 'join', 'journey'].includes(m);
+      const wantWrong = (overLeft > 0 || wrongLeft > 0) && ['statement', 'choose', 'join', 'journey', 'triage', 'intent'].includes(m);
       const ans = await page.evaluate((w) => window.__answer(w), wantWrong);
       const said = `[ask ${st.ask.id}] ${m} → ${JSON.stringify(ans)}`;
       recent.push(said); if (recent.length > 30) recent.shift();
@@ -393,6 +418,38 @@ async function playCase(id) {
           if (seen.size < 2) layout.push(`${m}: switching the model changes no card`);
           if ((await page.evaluate(() => window.__game?.credibility)) !== st.cred) layout.push(`${m}: switching the model cost Credibility`);
           await click(`#puzzle .tcard[data-i="${ans.index}"]`, m);
+          await click('#puzzle .go', m); break;
+        }
+        case 'triage': {
+          await page.waitForFunction(() => getComputedStyle(document.querySelector('#toast')).opacity === '0', null, { timeout: 4000 }).catch(() => {});
+          await snap(`triage${ans.tried ? '-tried' : ''}`);
+          // Every day on the slider, by keyboard: the cards that fall over must be the ones the numbers say, and it is free.
+          const slider = page.locator('#puzzle .day');
+          await slider.focus();
+          for (const [n, want] of ans.falls.entries()) {
+            if (n) await page.keyboard.press('ArrowRight');
+            else await page.keyboard.press('Home');
+            const now = await page.evaluate(() => ({ fell: [...document.querySelectorAll('#puzzle .ins.fell')].map((e) => e.dataset.i).join(), said: [...document.querySelectorAll('#puzzle .ins .state')].flatMap((e, i) => (e.textContent === 'Falls over' ? [i] : [])).join() }));
+            if (now.fell !== want || now.said !== want) layout.push(`${m}: with day ${n} away, cards ${now.fell || 'none'} fall over; the numbers say ${want || 'none'}`);
+            if (want && n) await snap('triage-fell');
+          }
+          if ((await page.evaluate(() => window.__game?.credibility)) !== st.cred) layout.push(`${m}: moving the slider cost Credibility`);
+          for (const [i, k] of ans.keep.entries()) await click(`#puzzle .sort button[data-i="${i}"][data-keep="${k ? 1 : 0}"]`, m);
+          await click('#puzzle .go', m); break;
+        }
+        case 'intent': {
+          await page.waitForFunction(() => getComputedStyle(document.querySelector('#toast')).opacity === '0', null, { timeout: 4000 }).catch(() => {});
+          await snap(`intent${ans.tried ? '-tried' : ''}`);
+          // Every phrase once: each puts itself in the goal and gets an answer from the reader, and it is free.
+          if (!ans.tried) for (const [g, n] of ans.options.entries()) for (let o = 0; o < n; o++) {
+            await click(`#puzzle .phrase[data-g="${g}"][data-o="${o}"]`, `${m} (phrase)`);
+            const now = await page.evaluate(([g, o]) => ({ want: document.querySelector(`#puzzle .phrase[data-g="${g}"][data-o="${o}"]`).textContent, marks: [...document.querySelectorAll('#puzzle .goal mark')].map((x) => x.textContent), reader: document.querySelector('#puzzle .reader .ln').textContent }), [g, o]);
+            if (!now.marks.includes(now.want)) layout.push(`${m}: "${now.want}" is not in the goal`);
+            if (!now.reader) layout.push(`${m}: the reader says nothing about "${now.want}"`);
+          }
+          if ((await page.evaluate(() => window.__game?.credibility)) !== st.cred) layout.push(`${m}: swapping a phrase cost Credibility`);
+          for (const [g, o] of ans.picks.entries()) await click(`#puzzle .phrase[data-g="${g}"][data-o="${o}"]`, m);
+          await snap(`intent-full${ans.tried ? '-tried' : ''}`);
           await click('#puzzle .go', m); break;
         }
         case 'unwrapped': {

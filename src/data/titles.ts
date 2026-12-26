@@ -18,6 +18,8 @@ export const TITLE_CAST: Record<TitleStage, { who: string; pose: Pose }[]> = {
   // Series C. A stand-in until the season's own people have art (see TITLE_CAST_NEXT). Hunter's old sprites are
   // never used for 2028: they would bring the beard back.
   C: [{ who: 'ada', pose: 'point' }, { who: 'ingrid', pose: 'smug' }, { who: 'elliot', pose: 'think' }, { who: 'skyler', pose: 'happy' }, { who: 'hunch', pose: 'smug' }],
+  // Series D. A stand-in until Evie and the agents have art (see TITLE_CAST_NEXT).
+  D: [{ who: 'ada', pose: 'point' }, { who: 'elliot', pose: 'think' }, { who: 'brad', pose: 'smug' }, { who: 'skyler', pose: 'sweat' }, { who: 'hunch', pose: 'happy' }],
 };
 
 /**
@@ -27,12 +29,13 @@ export const TITLE_CAST: Record<TitleStage, { who: string; pose: Pose }[]> = {
  */
 export const TITLE_CAST_NEXT: Partial<Record<TitleStage, { who: string; pose: Pose }[]>> = {
   C: [{ who: 'ada_c', pose: 'point' }, { who: 'hunter_consult', pose: 'happy' }, { who: 'wren', pose: 'think' }, { who: 'skyler_c', pose: 'happy' }, { who: 'hunch', pose: 'smug' }],
+  D: [{ who: 'ada_c', pose: 'point' }, { who: 'evie', pose: 'smug' }, { who: 'elliot_c', pose: 'think' }, { who: 'max', pose: 'happy' }, { who: 'hunch_2', pose: 'happy' }],
 };
 
 /** The room behind them, blurred. Series C borrows the conference room until the Growth War Room is painted. */
-export const TITLE_BACKDROP: Record<TitleStage, Spot> = { A: 'judge', AI: 'analyst', B: 'dataroom', X: 'bullpen', plus: 'witness', C: 'judge' };
+export const TITLE_BACKDROP: Record<TitleStage, Spot> = { A: 'judge', AI: 'analyst', B: 'dataroom', X: 'bullpen', plus: 'witness', C: 'judge', D: 'judge' };
 /** A background picture (`bg/<name>`) that takes the backdrop's place once it exists. */
-export const TITLE_BACKDROP_NEXT: Partial<Record<TitleStage, string>> = { C: 'warroom_judge' };
+export const TITLE_BACKDROP_NEXT: Partial<Record<TitleStage, string>> = { C: 'warroom_judge', D: 'agentfloor_judge' };
 
 /**
  * Poke someone in the title line-up and they react: a pose (one they have art for) and a line.
@@ -60,8 +63,12 @@ export const TITLE_QUIPS: Record<string, [Pose, string][]> = {
   mika: [['happy', 'Case studies! One per poke.'], ['smug', 'That poke is going in the launch deck.'], ['think', 'What is the label for this?']],
   ingrid: [['smug', 'We call that a touchpoint.'], ['think', 'Which channel gets the credit for that poke?'], ['happy', 'Brand love. Measured in pokes.']],
   remi: [['think', 'One poke is not significant.'], ['smug', 'Poke again. I need a bigger sample.'], ['happy', 'Label: Poke.']],
+  // Series D.
+  evie: [['normal', 'Six out of ten.'], ['smug', 'I saw that. Seven.'], ['think', 'Is there a rubric for poking? There is now.']],
+  hunch_2: [['happy', 'Up to twice the poke!'], ['sweat', 'Hunch 1.0 would have felt that.'], ['shock', 'I was very confident that you would not.']],
+  max: [['happy', 'Poke me MORE!'], ['normal', 'Once a week. Each.'], ['happy', 'No rule said you could not!']],
   // Series C, for the line-up in TITLE_CAST_NEXT.
   hunter_consult: [['happy', 'I shaved for the job. The alpacas do not recognize me either.'], ['think', 'That poke is billable. One scoop of feed.'], ['smug', 'March 2022. My best work.']],
 };
 // The 2028 wardrobe answers a poke as its wearer does.
-for (const [look, wearer] of [['ada_c', 'ada'], ['skyler_c', 'skyler']] as const) if (TITLE_QUIPS[wearer]) TITLE_QUIPS[look] = TITLE_QUIPS[wearer]!;
+for (const [look, wearer] of [['ada_c', 'ada'], ['skyler_c', 'skyler'], ['elliot_c', 'elliot']] as const) if (TITLE_QUIPS[wearer]) TITLE_QUIPS[look] = TITLE_QUIPS[wearer]!;

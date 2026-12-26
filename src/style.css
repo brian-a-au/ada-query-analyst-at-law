@@ -522,6 +522,8 @@ body.no-shake #stage, body.no-shake #portrait.jolt { animation: none !important;
 /* The sign a closed expansion leaves on the wall (Series C): over the back of the line-up, clear of every face. */
 .title-screen .hero .daysign { position: absolute; top: 3%; left: 8%; z-index: 0; display: flex; align-items: center; gap: 10px; max-width: min(260px, 60%); padding: 8px 10px 8px 12px; background: #171a2e; border: 3px solid #05060f; border-radius: 8px; box-shadow: 0 6px 0 rgba(5, 6, 15, .45); color: #f8f3e6; font: 800 12px/1.2 Nunito, sans-serif; letter-spacing: .06em; text-transform: uppercase; rotate: -2deg; }
 .title-screen .hero .daysign b { flex: none; min-width: 1.5em; padding: 2px 8px; background: #f8f3e6; border-radius: 5px; color: #171a2e; font: 400 30px/1 Bangers, Impact, sans-serif; letter-spacing: .02em; text-align: center; }
+/* A second expansion's sign hangs under the first. */
+.title-screen .hero .daysign ~ .daysign { top: calc(3% + 78px); left: -1%; rotate: 1.5deg; }
 .title-screen .menu .daysign { display: none; }
 .title-screen .hero.key { display: flex; justify-content: center; }
 .title-screen .hero.key img { height: 100%; width: auto; max-width: none; display: block; }
@@ -924,6 +926,10 @@ body.no-shake #stage, body.no-shake #portrait.jolt { animation: none !important;
 @media (max-width: 720px) and (max-height: 700px) {
   .title-screen:has(.seasons .season:nth-child(5)) .seasons { gap: 2px; margin-top: 6px; }
   .title-screen:has(.seasons .season:nth-child(5)) .tagline { margin-top: 10px; margin-bottom: 8px; }
+  /* And a sixth. */
+  .title-screen:has(.seasons .season:nth-child(6)) .big { font-size: 44px; }
+  .title-screen:has(.seasons .season:nth-child(6)) .law { font-size: 37px; }
+  .title-screen:has(.seasons .season:nth-child(6)) .logo { padding-top: 1vh; }
 }
 
 /* Season-opening jokes (View.seasonGag), on the captcha's frame. */
@@ -1139,7 +1145,8 @@ html[data-text='larger'] #text.failed .fail-msg { font-size: clamp(18px, 2.3vw, 
 #puzzle.versus .vs { align-self: center; }
 #puzzle .def { margin: 0; padding: 14px 16px; background: var(--paper); color: var(--ink); border: 3px solid var(--ink); border-radius: 10px; box-shadow: 0 5px 0 rgba(0, 0, 0, .4); }
 #puzzle .def figcaption { font-size: 14px; font-weight: 800; color: #5c5468; margin-bottom: 6px; }
-#puzzle .def .who { -webkit-text-stroke: .4px var(--ink); }
+/* On paper a name is dark, with its speaker's colour under it: many of the colours are too light to read there. */
+#puzzle .def .who { color: var(--ink); border-bottom: 3px solid var(--who, var(--ink)); }
 #puzzle .def blockquote { margin: 0; font-size: clamp(16px, 2vw, 20px); font-weight: 800; line-height: 1.35; }
 #puzzle .vs { font-family: var(--shout); font-size: clamp(40px, 6vw, 64px); color: var(--gold); -webkit-text-stroke: 2px var(--ink); paint-order: stroke fill; }
 #puzzle.versus .stamp { top: calc(100% + 14px); bottom: auto; right: 50%; transform: translateX(50%) rotate(-6deg); white-space: nowrap; }
@@ -1545,3 +1552,83 @@ body.no-shake #portrait.breakdown { animation: none; }
   .uw .fine { font-size: 11px; }
 }
 @media (prefers-reduced-motion: reduce) { .uw .card, .uw .stamp { animation: none; } }
+
+/* ---- triage: findings to keep or kill, and a slider that takes one day away (Series D) ---- */
+#puzzle .pile { list-style: none; margin: 0; padding: 4px 4px 8px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: minmax(min-content, 1fr); gap: 12px; min-height: 0; overflow: auto; }
+#puzzle .ins { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: 3px solid var(--ink); border-radius: 8px; background: var(--paper); color: var(--ink); box-shadow: 0 4px 0 rgba(0, 0, 0, .4); transform-origin: 12% 100%; transition: transform .28s cubic-bezier(.2, 1.6, .4, 1); }
+#puzzle .ins h3 { margin: 0; font-size: 15.5px; line-height: 1.25; }
+#puzzle .ins .no { display: inline-grid; place-items: center; min-width: 20px; height: 20px; margin-right: 6px; border-radius: 10px; background: var(--ink); color: #fff; font-size: 11.5px; vertical-align: 2px; }
+#puzzle .ibs { display: grid; gap: 4px; }
+#puzzle .ib { display: grid; grid-template-columns: minmax(0, 7.5em) minmax(0, 1fr) 4em; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 800; }
+#puzzle .ib .it { height: 12px; border: 2px solid var(--ink); border-radius: 4px; background: #fffdf6; overflow: hidden; }
+#puzzle .ib .it i { display: block; height: 100%; background: #1c7ed6; transition: width .15s; }
+#puzzle .ib:last-child .it i { background: #adb5bd; }
+#puzzle .ib b { font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: 12.5px; text-align: right; letter-spacing: 0; text-transform: none; }
+#puzzle .ins small { font-size: 12px; font-weight: 600; color: #4a4458; }
+#puzzle .ins .state { align-self: flex-start; margin-top: auto; padding: 1px 8px; border: 2px solid var(--ink); border-radius: 6px; background: #d3f9d8; font-weight: 800; font-size: 12.5px; }
+#puzzle .ins.fell { transform: rotate(-3deg); background: #ffe3e3; }
+#puzzle .ins.fell .state { background: #ffa8a8; }
+#puzzle .ins .trd { align-self: flex-start; padding: 1px 6px; border-radius: 4px; background: #5c5470; color: #fff; font-size: 11.5px; font-weight: 800; }
+#puzzle .ins.tried { border-color: #d6262f; }
+#puzzle .ins .sort { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+#puzzle .ins .sort button { min-height: 34px; border: 2px solid var(--ink); border-radius: 8px; background: #fffdf6; color: var(--ink); font: inherit; font-weight: 800; font-size: 14px; cursor: pointer; }
+#puzzle .ins .sort button.on[data-keep='1'] { background: #237032; color: #fff; box-shadow: 0 2px 0 var(--ink); }
+#puzzle .ins .sort button.on[data-keep='0'] { background: #c92a2a; color: #fff; box-shadow: 0 2px 0 var(--ink); }
+#puzzle .ins .sort button:focus-visible, #puzzle .phrase:focus-visible, #puzzle .day:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+#puzzle .ins .why { margin-top: auto; font-size: 13.5px; font-weight: 600; line-height: 1.35; }
+#puzzle .ins .why b { font-size: 13.5px; letter-spacing: 0; text-transform: none; }
+#puzzle .ins.kept { border-color: #2b8a3e; }
+#puzzle .ins.killed { background: #dcd6c8; }
+#puzzle .ins.killed h3 { text-decoration: line-through; }
+#puzzle .days { flex: 1 1 100%; display: flex; align-items: center; gap: 12px; color: #fff; font-weight: 800; font-size: 14px; }
+#puzzle .days .dl { flex: 0 0 19em; }
+#puzzle .days b { font-size: 14px; letter-spacing: 0; text-transform: none; color: var(--gold); }
+#puzzle .day { flex: 1; min-width: 0; height: 28px; accent-color: var(--gold); cursor: pointer; }
+
+/* ---- intent: a goal with gaps, and the people who have to agree on it (Series D) ---- */
+#puzzle .goalpage { display: flex; flex-direction: column; justify-content: center; gap: 14px; min-height: 0; overflow: auto; }
+#puzzle .goalpage .goal { margin: 0; padding: 14px 18px; border: 3px solid var(--ink); border-radius: 8px; background: var(--paper); color: var(--ink); font-weight: 800; font-size: 20px; line-height: 1.6; box-shadow: 0 4px 0 rgba(0, 0, 0, .4); }
+#puzzle .goal mark { background: #fff3bf; color: var(--ink); border-bottom: 3px solid var(--gold); padding: 0 4px; }
+#puzzle .goal .blank { display: inline-block; min-width: 5em; border-bottom: 3px dashed #5c5470; text-align: center; color: #5c5470; font-size: 15px; }
+#puzzle .said { display: grid; grid-template-columns: 1fr 1.4fr 1fr; gap: 6px 12px; align-items: center; }
+#puzzle .said figure { margin: 0; display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 84px; }
+#puzzle .said .side:nth-of-type(3) { flex-direction: row-reverse; text-align: right; }
+#puzzle .said .face { flex: none; width: 80px; height: 80px; border-radius: 50%; border: 3px solid #4a5a9a; background: #dfe7ff; overflow: hidden; }
+#puzzle .said .face img { display: block; width: 150%; margin: 0 0 0 -25%; }
+#puzzle .said .face svg { display: block; width: 120%; height: auto; margin-left: -10%; }
+#puzzle .said figcaption { min-width: 0; color: #fff; font-weight: 800; font-size: 14.5px; line-height: 1.35; }
+#puzzle .said figcaption b { display: block; }
+#puzzle .said figure.talks .face { border-color: var(--gold); }
+#puzzle .said .other { grid-column: 1 / -1; min-height: 1.3em; text-align: center; color: #fff; font-size: 14.5px; }
+#puzzle .gaps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+#puzzle .gap { display: grid; align-content: start; gap: 8px; }
+#puzzle .gap .lab { font-weight: 800; font-size: 14px; color: var(--gold); }
+#puzzle .phrase { min-height: 40px; padding: 8px 12px; border: 3px solid var(--ink); border-radius: 8px; background: var(--paper); color: var(--ink); font: inherit; font-weight: 800; font-size: 14.5px; line-height: 1.25; text-align: left; cursor: pointer; }
+#puzzle .phrase:hover { background: #fff3bf; }
+#puzzle .phrase.on { background: var(--gold); box-shadow: 0 3px 0 rgba(0, 0, 0, .5); }
+@media (max-width: 640px) {
+  #puzzle .pile { grid-template-columns: 1fr; grid-auto-rows: auto; gap: 8px; }
+  #puzzle .ins { padding: 8px 10px; }
+  #puzzle.triage .foot, #puzzle.intent .foot { gap: 6px 8px; }
+  #puzzle.triage .foot .status, #puzzle.intent .foot .status { flex-basis: 100%; font-size: 13px; }
+  #puzzle.triage .foot .go, #puzzle.intent .foot .go { flex: 1; }
+  #puzzle .days { flex-direction: column; align-items: stretch; gap: 0; }
+  #puzzle .days .dl { flex: none; }
+  #puzzle .day { flex: none; width: 100%; }
+  #puzzle .goalpage { justify-content: flex-start; gap: 8px; }
+  #puzzle .goalpage .goal { padding: 8px 10px; font-size: 15px; line-height: 1.45; }
+  #puzzle .said { grid-template-columns: 1fr 1fr; }
+  #puzzle .said .reader { grid-column: 1 / -1; grid-row: 1; }
+  #puzzle .said figure { min-height: 52px; gap: 6px; }
+  #puzzle .said .face { width: 48px; height: 48px; }
+  #puzzle .said figcaption, #puzzle .said .other { font-size: 13px; }
+  #puzzle .gaps { grid-template-columns: 1fr; gap: 8px; }
+  #puzzle .gap { gap: 5px; }
+}
+@media (prefers-reduced-motion: reduce) { #puzzle .ins, #puzzle .ib .it i { transition: none; } }
+/* The answer to a phrase, over the buttons: for a screen reader on a wide screen, in sight on a narrow one. */
+#puzzle.intent .status .echo { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@media (max-width: 640px) {
+  #puzzle.intent .status .echo { position: static; width: auto; height: auto; clip-path: none; }
+  #puzzle.intent .status .echo + .count { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}

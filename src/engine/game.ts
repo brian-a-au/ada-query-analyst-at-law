@@ -1,7 +1,7 @@
-import type { Accuse, Answer, Case, Character, ChartCrime, CrossExam, Investigate, Join, Journey, Locks, Present, Presented, Reconcile, Spot, Statement, Step, Testify, Vote } from './types';
+import type { Accuse, Answer, Case, Character, ChartCrime, CrossExam, Investigate, Intent, Join, Journey, Locks, Present, Presented, Reconcile, Spot, Statement, Step, Testify, Triage, Vote } from './types';
 import { DICTIONARY } from '../data/dictionary';
 import type { Checkpoint, Store } from './save';
-import { answerKey, extrasOf, joinRows, journeyTabs, MAX_CREDIBILITY, pollCounts, scriptKey, SHOUTS } from './walk';
+import { answerKey, extrasOf, joinRows, journeyTabs, MAX_CREDIBILITY, pileKey, pollCounts, scriptKey, SHOUTS } from './walk';
 import { seasonRecap } from './progress';
 import { idleLine } from '../data/idle';
 import { tipsFor } from '../data/tips';
@@ -20,6 +20,7 @@ const SEASON_LINES: Record<Case['season'], string> = {
   B: 'The investors audit every number. One dollar, from a promise to cash in the bank.',
   X: 'Potluckr, 2013 to 2014. Four stories, told at the closing party.',
   C: 'Everyone blames attribution. The model is innocent.',
+  D: 'The agents know everything. Nobody told them.',
 };
 
 /** True when the presented evidence (and chart cut, if any) matches the answer. */
@@ -105,6 +106,8 @@ export class Game {
       : s?.t === 'vote' ? `the room was voting: "${s.title}".`
       : s?.t === 'accuse' ? 'you were about to make your accusation.'
       : s?.t === 'journey' ? `you were reading a customer's journey, card by card (${s.title}).`
+      : s?.t === 'triage' ? 'you were sorting findings into Keep and Kill.'
+      : s?.t === 'intent' ? `you were writing a goal for ${this.who(s.reader).name}, one phrase at a time.`
       : s?.t === 'credits' ? 'the verdict was in, and the retro was up next.'
       : s?.t === 'wrap' ? 'the verdict was in, and the season was closing.'
       : 'you were partway through.';
@@ -199,7 +202,7 @@ export class Game {
   private async runTop(from: number) {
     for (let i = from; i < this.c.steps.length; i++) {
       const s = this.c.steps[i]!;
-      if (s.t === 'cross' || s.t === 'present' || s.t === 'locks' || s.t === 'investigate' || s.t === 'reconcile' || s.t === 'chartcrime' || s.t === 'join' || s.t === 'testify' || s.t === 'vote' || s.t === 'accuse' || s.t === 'journey') this.retry = { step: i, owned: [...this.owned], spot: this.view.currentSpot };
+      if (s.t === 'cross' || s.t === 'present' || s.t === 'locks' || s.t === 'investigate' || s.t === 'reconcile' || s.t === 'chartcrime' || s.t === 'join' || s.t === 'testify' || s.t === 'vote' || s.t === 'accuse' || s.t === 'journey' || s.t === 'triage' || s.t === 'intent') this.retry = { step: i, owned: [...this.owned], spot: this.view.currentSpot };
       this.store.setCheckpoint({
         caseId: this.c.id,
         step: i,
@@ -302,6 +305,10 @@ export class Game {
         return this.accuse(s);
       case 'journey':
         return this.journey(s);
+      case 'triage':
+        return this.triage(s);
+      case 'intent':
+        return this.intent(s);
       case 'versus':
         return this.view.versus(s.word, { who: this.who(s.a.who), text: s.a.text }, { who: this.who(s.b.who), text: s.b.text }, s.stamp ?? 'Same word. Two meanings.');
       case 'tutorial':
@@ -788,6 +795,57 @@ export class Game {
         return;
       }
       await this.wrongAnswer(point, String(a.index), j.wrong, j.stakes ?? 1);
+    }
+  }
+
+  /** A pile of findings: Keep or Kill, handed in all at once. The slider is free. A wrong pile marks the cards that were wrong. */
+  private async triage(t: Triage) {
+    const asker = this.who(t.who);
+    const right = pileKey(t.insights.map((x) => x.keep));
+    let hintsAsked = 0;
+    const point = `i:${t.prompt}`;
+    for (;;) {
+      const tried = this.triedAt(point);
+      const last = tried[tried.length - 1];
+      // The last pile handed in comes back with its wrong cards marked, also after a game over and on Continue.
+      const marked = last?.length === right.length ? [...last].flatMap((k, i) => (k === right[i] ? [] : [i])) : [];
+      const a = await this.view.triage({ asker, prompt: t.prompt, days: t.days, holds: t.holds, insights: t.insights, spot: this.spotOf(t.who), tried, last: marked.length ? [...last!].map((k) => k === 'K') : null, marked });
+      if (a.kind === 'hint') {
+        if (await this.hint(t.hints, hintsAsked)) hintsAsked++;
+        continue;
+      }
+      const key = pileKey(a.keep);
+      if (key === right) {
+        await this.view.shout(this.who(this.c.player), t.objection ?? SHOUTS.triage, this.spotOf(this.c.player));
+        await this.view.triageReveal({ insights: t.insights });
+        await this.run(t.onCorrect);
+        return;
+      }
+      const off = [...key].filter((k, i) => k !== right[i]).length;
+      await this.wrongAnswer(point, key, t.wrong, t.stakes ?? 1, false, () => this.view.say(null, `(${off} of ${t.insights.length} cards ${off === 1 ? 'is' : 'are'} in the wrong pile. ${off === 1 ? 'It is' : 'They are'} marked.)`));
+    }
+  }
+
+  /** A goal with gaps: try phrases for free, then hand it over. */
+  private async intent(t: Intent) {
+    const asker = this.who(t.who);
+    const sides = t.sides.map((id) => this.who(id)) as [Character, Character];
+    const gaps = t.gaps.map((g) => ({ label: g.label, options: g.options.map((o) => ({ text: o.text, says: o.says.map((s) => ({ who: this.who(s.who), text: s.text, pose: s.pose ?? ('normal' as const) })) })) }));
+    let hintsAsked = 0;
+    const point = `g:${t.prompt}`;
+    for (;;) {
+      const a = await this.view.intent({ asker, prompt: t.prompt, goal: t.goal, reader: this.who(t.reader), sides, gaps, give: t.give, spot: this.spotOf(t.who), tried: this.triedAt(point) });
+      if (a.kind === 'hint') {
+        if (await this.hint(t.hints, hintsAsked)) hintsAsked++;
+        continue;
+      }
+      const ok = a.picks.filter((p, i) => t.gaps[i]!.options[p]?.ok).length;
+      if (ok === t.gaps.length) {
+        await this.view.shout(this.who(this.c.player), t.objection ?? SHOUTS.intent, this.spotOf(this.c.player));
+        await this.run(t.onCorrect);
+        return;
+      }
+      await this.wrongAnswer(point, a.picks.join('|'), t.wrong, t.stakes ?? 1, false, () => this.view.say(null, `(${ok} of ${t.gaps.length} phrases would hold. Not which ones.)`));
     }
   }
 

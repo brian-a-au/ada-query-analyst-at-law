@@ -3,7 +3,7 @@ import type { Case } from '../engine/types';
 /**
  * The small grey print under the dialogue box whenever Hunch is talking, like the line under every AI chat box.
  * It changes with the season: in Series AI Hunch has been promoted, in Series B the investors are reading, and
- * in Series C everything is about who gets the credit.
+ * in Series C everything is about who gets the credit, and in Series D it is Hunch 2.0 that is talking.
  * One line per box, taken in turn. Keep them short and kind.
  */
 export const DISCLAIMERS: Record<Case['season'], string[]> = {
@@ -40,5 +40,13 @@ export const DISCLAIMERS: Record<Case['season'], string[]> = {
     'Removal effect of this disclaimer: 0.71.',
     'Hunch is AI and can make mistakes. It attributes them to the last touch.',
     'This answer was 100% driven by Hunch. Source: Hunch Attribution\u2122.',
+  ],
+  D: [
+    'Hunch 2.0 has read this. It has not understood it.',
+    'Hunch 1.0 is not available for comment.',
+    'Hunch 2.0 Lite may be 600 of the same mistake.',
+    'This insight was awake when you were not.',
+    'Hunch 2.0 will do exactly what you said. Please check what you said.',
+    'Hunch 2.0 agrees with its sources. Its sources are Hunch 2.0.',
   ],
 };

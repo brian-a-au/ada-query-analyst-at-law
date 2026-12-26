@@ -39,6 +39,10 @@ export const DICTIONARY: Record<string, DictEntry> = {
   'holdout-early': { term: 'Peeking', def: 'Checking a test before its planned end and stopping on a good day. Check often enough and noise will look like a win. Write the end date down before the start.' },
   'agency-180': { term: 'De-duplication', def: 'Counting each order once, however many sources claim it. Four platforms can each report the same sale; the bank only saw it once.' },
   'backfill-twice': { term: 'Idempotent', def: 'A job that gives the same result however many times it runs. Replace a date range or merge on a key; never just append.' },
+  'three-reports': { term: 'Context', def: 'What a number needs before it means anything: what the words mean, and which tables are dead. Most of it is in somebody\'s head, or in #lunch.' },
+  'overnight-insights': { term: 'Consistent read', def: 'Everybody who reads a table sees one finished version of it, and never the middle of a change. Read it halfway through and you will find a disaster, or a miracle.' },
+  'six-month-trial': { term: 'Guardrail', def: 'The second half of a goal. It says what must not get worse while the first number gets better. If nobody writes it down, nobody is watching it.' },
+  'analyst-after': { term: 'Independent sources', def: 'Two sources that did not read each other. Copies of one number are one source, however many there are.' },
   'pipeline-almost': { term: 'Verbal commit', def: 'A deal is closed when it is signed. Before that it is a feeling with a forecast category.' },
 };
 

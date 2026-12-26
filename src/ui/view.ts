@@ -1,5 +1,5 @@
-import type { Case, Character, ChartView, Evidence, JoinTable, Journey, Pose, Presented, Slide, Spot, Touch, UpcomingCase } from '../engine/types';
-import { answerKey, creditText, joinRows, shoutKey, shoutsOf, walkSteps, type ModelTab, type RecapShow } from '../engine/walk';
+import type { Case, Character, ChartView, Evidence, Insight, JoinTable, Journey, Pose, Presented, Slide, Spot, Touch, UpcomingCase } from '../engine/types';
+import { answerKey, creditText, insightHolds, joinRows, pileKey, shoutKey, shoutsOf, walkSteps, type ModelTab, type RecapShow } from '../engine/walk';
 import type { Store, TextSpeed } from '../engine/save';
 import { portraitSVG } from './portraits';
 import { backgroundSVG, deskSVG, EMPTY, MIRRORED, ROOM_BASE, ROOM_DESK, ROOM_MOOD, ROOM_SEATS, ROOM_WHOLE, roomDrawn } from './scenes';
@@ -95,6 +95,21 @@ const VOICES: Record<string, Voice> = {
   theo: { pitch: 205, wave: 'sawtooth' },
   astrid: { pitch: 240, wave: 'sine' },
   rhoda: { pitch: 275, wave: 'triangle' },
+  // Series D. The agents keep the robot's ring, each at its own pitch.
+  evie: { pitch: 265, wave: 'square' },
+  dispo: { pitch: 640, wave: 'square' },
+  aplus: { pitch: 580, wave: 'square' },
+  hunchlet: { pitch: 780, wave: 'square' },
+  sudo: { pitch: 290, wave: 'square' },
+  max: { pitch: 470, wave: 'sawtooth' },
+  echo: { pitch: 540, wave: 'triangle' },
+  novak7: { pitch: 380, wave: 'square' },
+  dewey: { pitch: 700, wave: 'triangle' },
+  wobble: { pitch: 610, wave: 'triangle' },
+  rewind: { pitch: 430, wave: 'triangle' },
+  tracey: { pitch: 500, wave: 'sawtooth' },
+  clarity: { pitch: 660, wave: 'triangle' },
+  penny: { pitch: 560, wave: 'sine' },
   hunter14: { pitch: 185, wave: 'triangle' },
   topher: { pitch: 230, wave: 'sawtooth' },
   marge: { pitch: 270, wave: 'triangle' },
@@ -104,7 +119,7 @@ function voiceOf(c: Character | null): Voice {
   if (!c) return NARRATOR;
   if (c.look.kind === 'duck') return { pitch: 0, wave: 'sine', kind: 'duck' };
   if ((c.art ?? c.id) === 'caller') return { pitch: 300, wave: 'sawtooth', kind: 'phone' };
-  if (c.look.kind === 'robot') return { pitch: 520, wave: 'square', kind: 'robot' };
+  if (c.look.kind === 'robot') return { ...(VOICES[c.id] ?? VOICES[c.art ?? ''] ?? { pitch: 520, wave: 'square' }), kind: 'robot' };
   // A costume sounds like the person wearing it.
   const known = VOICES[c.id] ?? (c.fallbackArt ? VOICES[c.fallbackArt] : undefined);
   if (known) return known;
@@ -174,13 +189,18 @@ function recutControl(c: { id: string; label: string; options: { id: string; lab
 /** A character's sprite for a pose: their own art, or the art they fall back to (a costume not generated yet). */
 /**
  * The title's Data Dictionary button. With an expansion counted ("25/25 · Series C 3/8") the button is named by
- * its own text, with "Series" for a screen reader only: the visible count is shorter ("25/25 · C 3/8", and a phone
+ * its own text, with "Series" (and any expansion but the one in play) for a screen reader only: the visible count is shorter ("25/25 · C 3/8", and a phone
  * shows the expansion's alone), and a written label that differs from what is on screen fails WCAG 2.5.3.
  */
 function dictButton(count: string): string {
   const at = count.indexOf(' · ');
   if (at < 0) return `<button type="button" data-go="dictionary" aria-label="Data Dictionary ${esc(count)}"><span class="long">Data </span>Dictionary <small>${esc(count)}</small></button>`;
-  const more = count.slice(at + 3).split(' · ').map((part) => (part.startsWith('Series ') ? `<span class="sr-only">Series </span>${esc(part.slice(7))}` : esc(part))).join(' · ');
+  // There is room for one expansion: the first still being played, or the last once all are closed. The others are read out only.
+  const parts = count.slice(at + 3).split(' · ');
+  const open = parts.findIndex((part) => { const [n, m] = part.split(' ').pop()!.split('/'); return n !== m; });
+  const now = open < 0 ? parts.length - 1 : open;
+  const one = (part: string) => (part.startsWith('Series ') ? `<span class="sr-only">Series </span>${esc(part.slice(7))}` : esc(part));
+  const more = one(parts[now]!) + parts.map((part, i) => (i === now ? '' : `<span class="sr-only"> · ${esc(part)}</span>`)).join('');
   return `<button type="button" data-go="dictionary">Dictionary <small>${esc(count.slice(0, at))}</small><small class="more"><span class="sep"> · </span>${more}</small></button>`;
 }
 
@@ -465,7 +485,8 @@ export class View {
   /** The room's tone: by the room set, or by the place for the rooms you only visit while looking around. */
   private ambienceFor(spot: Spot): string | null {
     if (spot === 'slack' || spot === 'zoom' || spot === 'analyst') return null;
-    if (spot === 'dock' || spot === 'farmcall') return 'wind';
+    if (spot === 'dock' || spot === 'farmcall' || spot === 'paddock' || spot === 'signalspot') return 'wind';
+    if (spot === 'farmkitchen') return 'fire';
     if (spot === 'lodge' || spot === 'lodgekitchen' || spot === 'manorkitchen') return 'fire';
     if (spot === 'library' || spot === 'finance') return 'clock';
     if (NIGHT_ROOMS.includes(spot)) return 'hum';
@@ -475,6 +496,7 @@ export class View {
     if (room === 'lodge' || room === 'manor') return 'fire';
     if (room === 'party') return 'party';
     if (room === 'warroom') return 'murmur';
+    if (room === 'agentfloor') return 'agents';
     return 'hum';
   }
 
@@ -595,7 +617,7 @@ export class View {
     // Tables and lists that scroll: reachable with the keyboard, named after their section.
     ov.querySelectorAll<HTMLElement>('.scroll, .record').forEach((b) => edgeHint(b, b.closest('[aria-label]')?.getAttribute('aria-label') ?? 'Scrolling table'));
     // Keyboard and screen-reader users land on the first thing they can pick.
-    ov.querySelector<HTMLElement>('.num, .part, .col, .ans, .cnt, .ccard, .tcard')?.focus({ preventScroll: true });
+    ov.querySelector<HTMLElement>('.num, .part, .col, .ans, .cnt, .ccard, .tcard, .day, .phrase')?.focus({ preventScroll: true });
     return new Promise<T>((resolve, reject) => {
       const close = () => {
         ov.remove();
@@ -996,6 +1018,211 @@ export class View {
     });
   }
 
+  /** A pile being sorted, kept while the player is away for a hint. A new question starts a new one. */
+  private pile: { key: string; keep: (boolean | null)[]; day: number } = { key: '', keep: [], day: -1 };
+
+  /** One finding: its claim, two bars and their values, and what it is based on. `foot` is what stands under it. */
+  private insightCard(x: Insight, i: number, n: number, foot: string, cls = ''): string {
+    const top = Math.max(1, ...x.all, ...x.without.flat());
+    const bar = (k: 0 | 1) => `<span class="ib"><span class="il">${esc(x.bars[k])}</span><span class="it" aria-hidden="true"><i data-k="${k}" style="width:${(100 * x.all[k]) / top}%"></i></span><b data-v="${k}">${x.all[k].toLocaleString('en-US')}${esc(x.unit ?? '')}</b></span>`;
+    return `<li class="ins${cls}" data-i="${i}" data-top="${top}"><h3><span class="no"><span class="sr-only">Card </span>${i + 1}<span class="sr-only"> of ${n}: </span></span>${esc(x.claim)}</h3>
+      <div class="ibs">${bar(0)}${bar(1)}</div><small>${esc(x.basis)}</small>${foot}</li>`;
+  }
+
+  /**
+   * Triage: findings as cards, a slider that takes one day away, and Keep or Kill on each. A card whose claim stops
+   * holding tips over and says so in words. `last` is the pile handed in before, with `marked` the cards it got wrong.
+   */
+  triage(s: { asker: Character; prompt: string; days: string[]; holds: number; insights: Insight[]; spot: Spot; tried: string[]; last: boolean[] | null; marked: number[] }): Promise<{ kind: 'hint' } | { kind: 'sorted'; keep: boolean[] }> {
+    const n = s.insights.length;
+    if (this.pile.key !== s.prompt || this.pile.keep.length !== n) this.pile = { key: s.prompt, keep: s.last ?? s.insights.map(() => null), day: -1 };
+    const pile = this.pile;
+    const foot = (x: Insight, i: number) => `<span class="state"></span>${s.marked.includes(i) ? '<span class="trd">Wrong pile last time</span>' : ''}
+      <span class="sort" role="radiogroup" aria-label="Card ${i + 1}: ${esc(x.claim)}"><button type="button" role="radio" data-i="${i}" data-keep="1">Keep</button><button type="button" role="radio" data-i="${i}" data-keep="0">Kill</button></span>`;
+    const body = `<ol class="pile scroll" aria-label="${n} findings">${s.insights.map((x, i) => this.insightCard(x, i, n, foot(x, i), s.marked.includes(i) ? ' tried' : '')).join('')}</ol>
+      <div class="foot"><label class="days"><span class="dl">Take a day away: <b class="dn"></b></span><input type="range" class="day" min="0" max="${s.days.length}" step="1" value="${pile.day + 1}"></label>
+      <span class="status" role="status" aria-live="polite"></span><button type="button" class="hintb">💡 Hint</button><button type="button" class="go" disabled>Hand them in ▶</button></div>`;
+    return this.puzzle(s.asker, s.spot, 'Triage · which findings stand up without one of their days?', s.prompt, body, (ov, done) => {
+      ov.classList.add('triage');
+      const slider = ov.querySelector('.day') as HTMLInputElement;
+      const status = ov.querySelector('.status') as HTMLElement;
+      const go = ov.querySelector('.go') as HTMLButtonElement;
+      let down = new Set<number>();
+      const cut = () => {
+        const day = pile.day;
+        const name = day < 0 ? `none (all ${s.days.length} are in)` : s.days[day]!;
+        (ov.querySelector('.dn') as HTMLElement).textContent = name;
+        slider.setAttribute('aria-valuetext', name);
+        const now = new Set<number>();
+        ov.querySelectorAll<HTMLElement>('.ins').forEach((card) => {
+          const i = Number(card.dataset.i);
+          const x = s.insights[i]!;
+          const v = day < 0 ? x.all : x.without[day]!;
+          const stands = insightHolds(x, s.holds, day < 0 ? undefined : day);
+          if (!stands) now.add(i);
+          for (const k of [0, 1] as const) {
+            (card.querySelector(`i[data-k="${k}"]`) as HTMLElement).style.width = `${(100 * v[k]) / Number(card.dataset.top)}%`;
+            (card.querySelector(`b[data-v="${k}"]`) as HTMLElement).textContent = `${v[k].toLocaleString('en-US')}${x.unit ?? ''}`;
+          }
+          card.classList.toggle('fell', !stands);
+          (card.querySelector('.state') as HTMLElement).textContent = stands ? 'Stands' : 'Falls over';
+        });
+        const fresh = [...now].some((i) => !down.has(i));
+        down = now;
+        return fresh;
+      };
+      const refresh = () => {
+        ov.querySelectorAll<HTMLElement>('.sort button').forEach((b) => {
+          const on = pile.keep[Number(b.dataset.i)] === (b.dataset.keep === '1');
+          b.classList.toggle('on', on);
+          b.setAttribute('aria-checked', String(on));
+        });
+        const left = pile.keep.filter((k) => k === null).length;
+        go.disabled = left > 0;
+        const again = !left && s.tried.includes(pileKey(pile.keep as boolean[]));
+        go.textContent = again ? 'Already tried this pile ▶' : 'Hand them in ▶';
+        go.classList.toggle('tried', again);
+        status.textContent = left ? `${left} card${left === 1 ? '' : 's'} left to sort. Moving the slider is free.` : again ? 'You handed in this pile already: it would cost nothing, and still be wrong.' : `Keeping ${pile.keep.filter(Boolean).length}, killing ${pile.keep.filter((k) => !k).length}.`;
+      };
+      cut();
+      refresh();
+      slider.addEventListener('input', () => {
+        pile.day = Number(slider.value) - 1;
+        play(cut() ? 'boing' : 'tick');
+        // Said in the line over the buttons too: on a phone the card that fell may be off screen, and a screen reader hears it here.
+        const fell = [...down].map((i) => i + 1);
+        if (pile.day < 0) refresh();
+        else status.textContent = `Without that day, ${fell.length === 0 ? 'every card stands' : fell.length === 1 ? `card ${fell[0]} falls over` : `cards ${fell.slice(0, -1).join(', ')} and ${fell[fell.length - 1]} fall over`}.`;
+      });
+      ov.addEventListener('click', (e) => {
+        const t = e.target as HTMLElement;
+        const b = t.closest<HTMLElement>('.sort button');
+        if (b) {
+          pile.keep[Number(b.dataset.i)] = b.dataset.keep === '1';
+          play('tick');
+          refresh();
+        } else if (t.closest('.hintb')) done({ kind: 'hint' });
+        else if (t.closest('.go') && pile.keep.every((k) => k !== null)) done({ kind: 'sorted', keep: [...pile.keep] as boolean[] });
+      });
+    });
+  }
+
+  /** A panel that shows how a puzzle came out, with one button to go on. */
+  private reveal(cls: string, label: string, html: string): Promise<void> {
+    this.checkQuit();
+    document.getElementById('puzzle')?.remove();
+    const ov = document.createElement('div');
+    ov.id = 'puzzle';
+    ov.className = `reveal ${cls}`;
+    ov.setAttribute('role', 'group');
+    ov.setAttribute('aria-label', label);
+    play('stamp');
+    ov.innerHTML = html;
+    el('#stage').appendChild(ov);
+    this.box.hidden = true;
+    ov.querySelectorAll<HTMLElement>('.scroll').forEach((b) => edgeHint(b));
+    ov.querySelector<HTMLElement>('.go')?.focus({ preventScroll: true });
+    return new Promise<void>((resolve, reject) => {
+      const close = () => {
+        ov.remove();
+        this.box.hidden = false;
+        this.rejectCurrent = null;
+      };
+      this.rejectCurrent = (e) => {
+        close();
+        reject(e);
+      };
+      ov.querySelector('.go')!.addEventListener('click', () => {
+        close();
+        resolve();
+      });
+    });
+  }
+
+  /** The pile, sorted right: each card with its verdict and the reason. */
+  triageReveal(s: { insights: Insight[] }): Promise<void> {
+    const n = s.insights.length;
+    const kept = s.insights.filter((x) => x.keep).length;
+    return this.reveal('triage', 'The pile, sorted', `<div class="q"><span class="kicker">Sorted · ${kept} of ${n} stand</span><p>What each one was standing on.</p></div>
+      <ol class="pile scroll" aria-label="${n} findings, sorted">${s.insights.map((x, i) => this.insightCard(x, i, n, `<span class="why"><b>${x.keep ? 'Keep' : 'Kill'}.</b> ${esc(x.why)}</span>`, x.keep ? ' kept' : ' killed')).join('')}</ol>
+      <div class="foot"><span class="status" role="status" aria-live="polite">${kept} kept, ${n - kept} killed.</span><button type="button" class="go">Continue ▶</button></div>`);
+  }
+
+  /** A goal being written, kept while the player is away for a hint or after a wrong hand-in. */
+  private draft: { key: string; picks: (number | null)[]; last: [number, number] | null } = { key: '', picks: [], last: null };
+
+  /** The intent editor: a goal with gaps, a tray of phrases for each, and the faces of the people who have to agree. */
+  intent(s: {
+    asker: Character;
+    prompt: string;
+    goal: string;
+    reader: Character;
+    sides: [Character, Character];
+    gaps: { label: string; options: { text: string; says: { who: Character; text: string; pose: Pose }[] }[] }[];
+    give: string;
+    spot: Spot;
+    tried: string[];
+  }): Promise<{ kind: 'hint' } | { kind: 'goal'; picks: number[] }> {
+    if (this.draft.key !== s.prompt || this.draft.picks.length !== s.gaps.length) this.draft = { key: s.prompt, picks: s.gaps.map(() => null), last: null };
+    const draft = this.draft;
+    const first = (c: Character) => c.name.split(' ')[0]!;
+    const cast = [s.sides[0], s.reader, s.sides[1]];
+    const parts = s.goal.split('___');
+    const body = `<div class="goalpage scroll" aria-label="The goal">
+        <p class="goal" role="status" aria-live="polite"></p>
+        <div class="said">${cast.map((c, i) => `<figure data-w="${i}" class="${i === 1 ? 'reader' : 'side'}"><span class="face" aria-hidden="true"></span><figcaption><b style="color:${c.color}">${esc(first(c))}</b> <span class="ln"></span></figcaption></figure>`).join('')}<p class="other"></p></div>
+        <div class="gaps">${s.gaps.map((g, i) => `<div class="gap" role="radiogroup" aria-label="Gap ${i + 1}: ${esc(g.label)}"><span class="lab" aria-hidden="true">${i + 1}. ${esc(g.label)}</span>${g.options.map((o, j) => `<button type="button" class="phrase" role="radio" data-g="${i}" data-o="${j}">${esc(o.text)}</button>`).join('')}</div>`).join('')}</div>
+      </div>
+      <div class="foot"><span class="status" role="status" aria-live="polite"></span><button type="button" class="hintb">💡 Hint</button><button type="button" class="go" disabled>${esc(s.give)} ▶</button></div>`;
+    return this.puzzle(s.asker, s.spot, 'Intent · fill in the goal, then hand it over', s.prompt, body, (ov, done) => {
+      ov.classList.add('intent');
+      const go = ov.querySelector('.go') as HTMLButtonElement;
+      const status = ov.querySelector('.foot .status') as HTMLElement;
+      const refresh = () => {
+        (ov.querySelector('.goal') as HTMLElement).innerHTML = parts.map((p, i) => esc(p) + (i < s.gaps.length ? (draft.picks[i] == null ? `<span class="blank">${i + 1}<span class="sr-only"> (empty gap)</span></span>` : `<mark>${esc(s.gaps[i]!.options[draft.picks[i]!]!.text)}</mark>`) : '')).join('');
+        ov.querySelectorAll<HTMLElement>('.phrase').forEach((b) => {
+          const on = draft.picks[Number(b.dataset.g)] === Number(b.dataset.o);
+          b.classList.toggle('on', on);
+          b.setAttribute('aria-checked', String(on));
+        });
+        const says = draft.last ? s.gaps[draft.last[0]]!.options[draft.last[1]]!.says : [];
+        cast.forEach((c, i) => {
+          const fig = ov.querySelector(`figure[data-w="${i}"]`) as HTMLElement;
+          const mine = says.filter((x) => x.who.id === c.id);
+          const pose = mine[mine.length - 1]?.pose ?? 'normal';
+          const a = artFor(c, pose);
+          const face = fig.querySelector('.face') as HTMLElement;
+          face.innerHTML = a ? `<img src="${a.still}" alt="">` : portraitSVG(c.look, pose);
+          (fig.querySelector('.ln') as HTMLElement).textContent = mine.length ? mine.map((x) => x.text).join(' ') : i === 1 ? (says.length ? '' : 'I will do exactly what it says!') : '';
+          fig.classList.toggle('talks', !!mine.length);
+        });
+        const rest = says.filter((x) => !cast.some((c) => c.id === x.who.id));
+        (ov.querySelector('.other') as HTMLElement).textContent = rest.map((x) => `${first(x.who)}: ${x.text}`).join(' ');
+        const left = draft.picks.filter((p) => p == null).length;
+        const again = !left && s.tried.includes(draft.picks.join('|'));
+        go.disabled = left > 0;
+        go.textContent = again ? 'Already tried this goal ▶' : `${s.give} ▶`;
+        go.classList.toggle('tried', again);
+        // What was said is repeated over the buttons: read out for a screen reader, and shown on a phone, where the faces may be off screen.
+        const echo = says.map((x) => `${first(x.who)}: ${x.text}`).join(' ');
+        const count = left ? `${left} gap${left === 1 ? '' : 's'} left. Swapping a phrase is free.` : again ? 'You handed over this goal already: it would cost nothing, and still be wrong.' : 'Every gap is filled. Swapping a phrase is still free.';
+        status.innerHTML = `${echo ? `<span class="echo">${esc(echo)}</span> ` : ''}<span class="count">${esc(count)}</span>`;
+      };
+      refresh();
+      ov.addEventListener('click', (e) => {
+        const t = e.target as HTMLElement;
+        const b = t.closest<HTMLElement>('.phrase');
+        if (b) {
+          draft.picks[Number(b.dataset.g)] = Number(b.dataset.o);
+          draft.last = [Number(b.dataset.g), Number(b.dataset.o)];
+          play('tick');
+          refresh();
+        } else if (t.closest('.hintb')) done({ kind: 'hint' });
+        else if (t.closest('.go') && draft.picks.every((p) => p != null)) done({ kind: 'goal', picks: [...draft.picks] as number[] });
+      });
+    });
+  }
+
   /** Two definitions of one word, side by side, stamped. */
   versus(word: string, a: { who: Character; text: string }, b: { who: Character; text: string }, stamp: string): Promise<void> {
     this.checkQuit();
@@ -1006,7 +1233,7 @@ export class View {
     ov.setAttribute('role', 'group');
     ov.setAttribute('aria-label', `Two definitions of "${word}"`);
     play('stamp');
-    const card = (d: { who: Character; text: string }) => `<figure class="def"><figcaption><span class="who" style="color:${d.who.color}">${esc(d.who.name)}</span> defines “${esc(word)}”</figcaption><blockquote>${esc(d.text)}</blockquote></figure>`;
+    const card = (d: { who: Character; text: string }) => `<figure class="def"><figcaption><span class="who" style="--who:${d.who.color}">${esc(d.who.name)}</span> defines “${esc(word)}”</figcaption><blockquote>${esc(d.text)}</blockquote></figure>`;
     ov.innerHTML = `<div class="q"><span class="kicker">Define “${esc(word)}”</span><p>One word. Two witnesses. Two answers.</p></div>
       <div class="vs-row">${card(a)}<span class="vs" aria-hidden="true">≠</span>${card(b)}<span class="stamp">${esc(stamp)}</span></div>
       <div class="foot"><span class="status" role="status" aria-live="polite">${esc(stamp)}</span><button type="button" class="go">Continue ▶</button></div>`;
@@ -2525,7 +2752,8 @@ export class View {
     // On a phone the line-up is below the menu and mostly off screen, so the sign goes in the menu's last cell
     // when that cell is free: an odd number of small buttons. With a game to continue there is none, and no sign.
     const small = (canContinue ? 1 : 0) + (plus ? 1 : 0) + (orgCount ? 1 : 0) + (memory ? 1 : 0) + (endorsed ? 1 : 0) + (galleryCount ? 1 : 0) + 2;
-    const cell = small % 2 ? wall : '';
+    // The cell holds one sign: the newest expansion's, which is the last in the list.
+    const cell = small % 2 ? wall.slice(wall.lastIndexOf('<div class="daysign"')) : '';
     const hero = key ? `<div class="hero key"><img src="${key}" alt="">${wall}</div>` : `<div class="hero group n${people.length}">${[...stage.cast].reverse().map(figure).join('')}${wall}</div>`;
     const room = backgroundArt(stage.backdrop);
     // The first visit gets the motto. After that, a different line each time.
@@ -2674,7 +2902,7 @@ export class View {
    *   B:  the Data Room NDA, with one clause that should not be there.
    *   X:  a "How was Series B?" survey where only 9 and 10 can be picked.
    */
-  async seasonGag(season: 'AI' | 'B' | 'X' | 'C', people: Record<string, Character>) {
+  async seasonGag(season: 'AI' | 'B' | 'X' | 'C' | 'D', people: Record<string, Character>) {
     const faceOf = (c: Character | undefined, pose: Pose) => {
       if (!c) return '';
       const a = artFor(c, pose) ?? artFor(c, 'normal');
@@ -2829,6 +3057,37 @@ export class View {
         }
         if (go === 'ok') {
           await hold('You blamed attribution.', 'The form had its answer before anyone looked at a number, and every other choice was attribution too. Evidence attached: none.\n\nObject to the answer that was filled in for you.', 'Back to the form');
+          continue;
+        }
+        picked = go;
+        play('select');
+      }
+    }
+    if (season === 'D') {
+      // The Hunch 2.0 setup form. Every answer to every question is the same answer, and one is already picked.
+      const asks: [string, string][] = [['q1', 'What does "customer" mean here?'], ['q2', 'Which of your tables are dead?'], ['q3', 'What should Hunch never do?']];
+      let picked = 'q1';
+      for (;;) {
+        const go = await this.screenWith(`
+          <div class="captcha-screen gag-screen">
+            <div class="kicker">Before the launch</div>
+            <div class="captcha blame" role="group" aria-label="A setup form">
+              <div class="cap-head"><small>Hunch 2.0 · Setup · 1 of 1</small><h1 tabindex="-1" data-autofocus>What should Hunch know about your company?</h1></div>
+              <div class="cap-bot">${faceOf(people.hunch_2, 'happy')}<p><b>Hunch 2.0</b> is ready to replace your warehouse, your definitions and this form.</p></div>
+              <div class="cap-body">
+                <p>Fill in anything it needs to be told. <span class="req">Required</span></p>
+                <div class="opts">${asks.map(([k, t]) => `<button type="button" data-go="${k}" class="opt${picked === k ? ' picked' : ''}" aria-pressed="${picked === k}"><b aria-hidden="true">${picked === k ? '●' : '○'}</b> ${esc(t)} <i>It will figure it out.</i></button>`).join('')}</div>
+              </div>
+              <div class="cap-foot"><span>Setup time: 0 minutes. Questions answered: 0.</span><button type="button" data-go="ok" class="verify">Finish</button></div>
+            </div>
+            <button type="button" data-go="alt" class="object">OBJECTION! Nobody has told it anything</button>
+          </div>`);
+        if (go === 'alt') {
+          await this.message('SUSTAINED', 'Setup is not finished.', 'The answers are blank now. Somebody has to say what the words mean, and which tables are dead, and what nobody wants.\n\nThe launch goes ahead at noon anyway. The Agent Floor is open.', 'Enter the Agent Floor');
+          return;
+        }
+        if (go === 'ok') {
+          await hold('Setup complete!', 'Hunch 2.0 now knows everything about your company, except what the words mean.\n\nObject to the form. Every answer on it is "It will figure it out."', 'Back to the form');
           continue;
         }
         picked = go;

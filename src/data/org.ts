@@ -8,6 +8,8 @@ export interface OrgPerson {
   looks: [id: string, label: string][];
   /** One line. Light, never mean. */
   reports: string;
+  /** What the line says instead once a case is closed (its id). */
+  later?: { after: string; reports: string };
 }
 
 export interface OrgTeam {
@@ -21,13 +23,14 @@ export const ORG: OrgTeam[] = [
     team: 'Synergyly',
     note: 'The company. The QBR Tribunal meets at noon. Reorgs survived: three.',
     people: [
-      { looks: [['ada', 'Data Analyst'], ['ada_c', 'Fleece vest, 2028'], ['ada_holiday', 'Holiday party 2028']], reports: 'Reports to: the evidence.' },
+      { looks: [['ada', 'Data Analyst'], ['ada_c', 'Fleece vest, 2028'], ['ada_holiday', 'Holiday party 2028']], reports: 'Reports to: the evidence.', later: { after: 'analyst-after', reports: 'Data Analyst (still). Reports to: the evidence.' } },
       { looks: [['skyler', 'CEO'], ['skyler14', 'Junior PM, 2014'], ['skyler_mm', 'Week one, 2013'], ['skyler13', 'Halloween 2013'], ['skyler_lodge', 'Offsite, 2014'], ['skyler_c', 'Reading glasses, 2028'], ['skyler28', 'Halloween 2028'], ['skyler_holiday', 'Holiday party 2028']], reports: 'Reports to: the board. Has not read their pre-read either.' },
       { looks: [['brad', 'VP of Growth'], ['brad_navy', 'Sample coat'], ['brad_coat', 'Chore coat'], ['brad_c', 'Board meeting sweater'], ['brad_pod', 'Podcasting'], ['brad28', 'Halloween 2028'], ['brad_holiday', 'Holiday party 2028']], reports: 'Reports to: Skyler. Dotted line to his own LinkedIn.' },
       { looks: [['hunch', 'AI Analyst'], ['hunch_slack', 'In Slack'], ['hunch_app', 'In the app'], ['hunch_email', 'By email'], ['hunch_dash', 'In the dashboard'], ['hunch_attr', 'Hunch Attribution™']], reports: 'Reports to: executives, directly. Source: itself.' },
       { looks: [['elliot', 'Analytics Engineer'], ['elliot_c', 'Elbow patches, 2028'], ['elliot_night', 'After hours'], ['elliot28', 'Halloween 2028'], ['elliot_holiday', 'Holiday party 2028']], reports: 'Reports to: the data team. Has already graded this chart. In red.' },
       { looks: [['priya', 'Product Manager'], ['priya_pod', 'With a microphone']], reports: 'Reports to: Skyler. Will answer in S.T.A.R. format.' },
       { looks: [['sam', 'Senior Engineer']], reports: 'Reports to: the standup. Is not on mute. Probably.' },
+      { looks: [['evie', 'Evals Lead']], reports: 'Reports to: the answer key. She wrote it.' },
       { looks: [['wren', 'Data Engineer'], ['wren_night', 'On call'], ['wren_holiday', 'Holiday party 2028']], reports: 'Reports to: the 3 a.m. pager.' },
       { looks: [['astrid', 'Data Architect']], reports: 'Reports to: the diagram. Dotted line to the other diagram.' },
       { looks: [['chip', 'Sales Lead']], reports: 'Reports to: a customer who said so.' },
@@ -46,6 +49,26 @@ export const ORG: OrgTeam[] = [
       { looks: [['omar', 'RevOps Lead']], reports: 'Reports to: fourteen tabs of the same report. Wears nine badges.' },
       { looks: [['yuki', 'Finance Analyst']], reports: 'Reports to: Lena. Eight months in. Having a feeling about it.' },
       { looks: [['kofi', 'BizOps Analyst']], reports: 'Reports to: a model in which this chart goes well.' },
+    ],
+  },
+  {
+    team: 'Agents',
+    note: 'They do the work now. Nobody told them what the words mean.',
+    people: [
+      { looks: [['hunch_2', 'AI Platform, 2029']], reports: 'Reports to: the future. Source: itself.' },
+      { looks: [['dispo', 'Disposable reports']], reports: 'Reports to: nobody twice.' },
+      { looks: [['aplus', 'Checks the agents']], reports: 'Reports to: itself. Excellent manager.' },
+      { looks: [['hunchlet', '600 of them']], reports: 'Reports to: the other 599.' },
+      { looks: [['sudo', 'Acts on your behalf']], reports: 'Reports to: whoever is asking.' },
+      { looks: [['max', 'Growth agent']], reports: 'Reports to: whoever prompted last.' },
+      { looks: [['echo', 'Writing agent']], reports: "Reports to: you, and you're right." },
+      { looks: [['dewey', 'Files what the team knows']], reports: 'Reports to: the card catalog. Quietly.' },
+      { looks: [['wobble', 'Shakes every finding']], reports: 'Reports to: whatever is still standing.' },
+      { looks: [['rewind', 'Showed tables as they were']], reports: 'Reported to: Wren.' },
+      { looks: [['tracey', "Reads everybody's logs"]], reports: 'Reports to: everyone, by lunch.' },
+      { looks: [['clarity', 'Asks what you mean']], reports: 'Reports to: could you say more about "reports"?' },
+      { looks: [['penny', 'Finance agent']], reports: 'Reports to: Lena.\u00b9' },
+      { looks: [['novak7', 'Diligence agent']], reports: 'Reports to: Bea. See Request 412c.' },
     ],
   },
   {

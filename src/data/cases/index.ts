@@ -31,6 +31,10 @@ import { c5 } from './c5';
 import { c6 } from './c6';
 import { c7 } from './c7';
 import { c8 } from './c8';
+import { d1 } from './d1';
+import { d2 } from './d2';
+import { d3 } from './d3';
+import { d4 } from './d4';
 import { plusCase } from '../plus';
 
 export { PLUS_INTRO } from '../plus';
@@ -67,8 +71,12 @@ export interface Expansion {
  * what an expansion is: `src/engine/progress.ts` works everything out from this list.
  *
  * Series C is set in 2028: eight cases, and a sign that hangs on the title screen once the last one is closed.
+ * Series D is set in 2029: four cases, a sign of its own, and no need to have played Series C.
  */
-export const EXPANSIONS: Expansion[] = [{ season: 'C', name: 'Series C', cases: [c1, c2, c3, c4, c5, c6, c7, c8], sign: 'DAYS SINCE SOMEONE BLAMED ATTRIBUTION' }];
+export const EXPANSIONS: Expansion[] = [
+  { season: 'C', name: 'Series C', cases: [c1, c2, c3, c4, c5, c6, c7, c8], sign: 'DAYS SINCE SOMEONE BLAMED ATTRIBUTION' },
+  { season: 'D', name: 'Series D', cases: [d1, d2, d3, d4], sign: 'DAYS SINCE SOMEONE REPLACED THE DATA TEAM' },
+];
 
 /** Every case: the main story, then each expansion. */
 export const CASES: Case[] = [...MAIN_CASES, ...EXPANSIONS.flatMap((e) => e.cases)];
@@ -91,4 +99,6 @@ export const SEASONS = {
   X: 'Pre-Seed · Beyond a Reasonable Count',
   // The expansion: Synergyly, 2028. Everyone blames attribution; it is never the model.
   C: 'Series C · The Model Did Nothing Wrong',
+  // The second expansion: Synergyly, 2029. The agents do the work, and nobody told them what the words mean.
+  D: 'Series D · Contempt of Context',
 } as const;

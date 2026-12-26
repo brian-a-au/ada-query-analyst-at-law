@@ -36,4 +36,8 @@ export const CULPRITS: Record<string, string> = {
   'agency-180': 'four platforms, one sale',
   'holdout-early': 'a dashboard checked every morning',
   'hunch-attribution': 'a button only buyers could see',
+  'three-reports': 'a file everyone knew to ignore',
+  'overnight-insights': 'a table read halfway through',
+  'six-month-trial': 'a goal with no "but"',
+  'analyst-after': 'six memos, one source',
 };

@@ -231,6 +231,42 @@ Check before keeping anything:
 
 After packing, nothing in the game needs changing: every seat, person, costume and evidence picture is found by name. The Series C title line-up changes by itself from its stand-in to `TITLE_CAST_NEXT.C` in `src/data/titles.ts` (Ada in the fleece vest, Hunter clean-shaven, Wren, Skyler in the turtleneck, Hunch) once all four people have the pose it names, and its backdrop changes to `warroom_judge` once that picture exists. Run `npm test`, `npm run build` and `npm run play:browser` (then with `--phone`) afterwards.
 
+## Series D
+
+The prompts for Series D are in `config.mjs`: one new person (Evie), Hunch 2.0, thirteen agents, the Agent Floor (`agentfloor`), three farm rooms, the season card and ten evidence pictures. The regulars keep their 2028 looks, and they already have every pose the scripts use. About 140 images in all, with the candidates.
+
+1. Candidates (36 images, and one for Hunch 2.0, which is edited from Hunch and needs no pick). Pick one of each before going on:
+
+```bash
+npm run art -- refs evie dispo aplus hunchlet sudo max echo novak7
+npm run art -- refs dewey wobble rewind tracey clarity penny --n 2
+npm run art -- personas hunch_2
+npm run art:review
+npm run art -- pick evie 1              # repeat for each character
+```
+
+2. Poses (30 images), breakdown faces (7) and talking frames (45). Run at most two of these at once:
+
+```bash
+npm run art -- poses evie hunch_2 dispo aplus hunchlet sudo max echo dewey wobble rewind tracey clarity penny
+npm run art -- poses hunch_2 dispo aplus hunchlet sudo max echo --pose broken
+npm run art -- talk evie hunch_2 dispo aplus hunchlet sudo max echo novak7 dewey wobble rewind tracey clarity penny
+```
+
+3. Rooms (13 images) and evidence pictures (10), then pack:
+
+```bash
+npm run art -- scenes agentfloor_judge agentfloor_prosecution agentfloor_witness agentfloor_defense agentfloor_overview paddock farmkitchen signalspot card_D
+npm run art -- props report_sign bucket_listing dewey_card table_note sure_thread change_request six_memos brads_plan lunch_notebook post_collar
+npm run art:pack
+```
+
+Check before keeping anything:
+
+- **Nothing pink or bright violet on an agent.** Packing removes magenta, and it cuts a pink face out with it. The first Dispo had pink eyes, and they came out as holes.
+- **Words and numbers.** The sign's counter is always spinning and shows no digits, because the number is different in every case. The words allowed are in each prompt.
+- **Pins.** In the paddock the post with the collar is on the left, the herd in the centre and the ledger on the right. In the kitchen the notebook is on the left, the six memos in the centre and the kettle on the right. On the hill the duck and its phone are on the left and the laptop on the stump is in the centre.
+
 ## Smaller downloads
 
 Sprites are most of the game's download. `npm run art:pack` writes them at WebP quality 78 with the slowest, best encoder effort (it looks the same as 86 even zoomed in, at about three quarters of the bytes), and writes each talking frame as the open mouth alone, on a transparent canvas the size of the sprite. The game lays it over the still. A character's whole set of sprites went from about 950 KB to about 390 KB this way. Packing takes a few minutes longer than it used to.

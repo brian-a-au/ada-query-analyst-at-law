@@ -21,7 +21,7 @@ import { readFile, writeFile, mkdir, readdir, copyFile, access } from 'node:fs/p
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { STYLE, CHARACTERS, POSES, ROBOT_POSES, SCENES, DESKS, POSE_NOTES, PERSONAS, CALLER_POSES, DUCK_POSES, POSE_SETS, EXTRA_POSES, PROPS } from './config.mjs';
+import { STYLE, CHARACTERS, POSES, ROBOT_POSES, SCENES, DESKS, POSE_NOTES, PERSONAS, CALLER_POSES, DUCK_POSES, POSE_SETS, EXTRA_POSES, PROPS, AGENTS, AGENT_POSES } from './config.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const RAW = path.join(ROOT, 'art-src');
@@ -154,7 +154,9 @@ async function save(file, buf) {
 const isRobot = (id) => id === 'hunch' || PERSONAS[id]?.from === 'hunch';
 /** Everything that can have poses: picked characters plus personas. */
 const ALL = { ...CHARACTERS, ...PERSONAS };
-const tableFor = (id) => ({ ...(isRobot(id) ? ROBOT_POSES : id === 'caller' ? CALLER_POSES : id === 'duck' || id === 'duck13' ? DUCK_POSES : POSES), ...(EXTRA_POSES[id] ?? {}) });
+// The Series D agents: screen faces too, each in its own glow colour.
+const isAgent = (id) => AGENTS.includes(id);
+const tableFor = (id) => ({ ...(isRobot(id) ? ROBOT_POSES : isAgent(id) ? AGENT_POSES : id === 'caller' ? CALLER_POSES : id === 'duck' || id === 'duck13' ? DUCK_POSES : POSES), ...(EXTRA_POSES[id] ?? {}) });
 const posesFor = (id) => POSE_SETS[id] ?? Object.keys(tableFor(id)).filter((p) => p !== 'normal');
 const styleFor = (id) => PERSONAS[id]?.style ?? STYLE;
 const refFile = (id) => path.join(RAW, 'ref', `${id}.png`);
@@ -173,7 +175,7 @@ async function cmdRefs() {
     for (let i = 1; i <= n; i++) {
       const file = path.join(RAW, 'candidates', id, `${i}.png`);
       if (!flags.force && (await exists(file))) continue;
-      const face = isRobot(id) ? ROBOT_POSES.normal : POSES.normal;
+      const face = isRobot(id) ? ROBOT_POSES.normal : isAgent(id) ? AGENT_POSES.normal : POSES.normal;
       await save(file, await generate(`${STYLE} ${CHARACTERS[id]} ${face} This is the official reference design for this character.`));
     }
   }

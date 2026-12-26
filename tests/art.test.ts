@@ -71,7 +71,11 @@ describe('art prompts', () => {
       if (Array.isArray(node)) return node.forEach((n) => visit(c, n));
       if (!node || typeof node !== 'object') return;
       const { who, pose } = node as { who?: unknown; pose?: unknown };
-      if (typeof who === 'string' && typeof pose === 'string' && c.cast[who]) used.add(`${c.cast[who]!.id}/${pose}`);
+      if (typeof who === 'string' && typeof pose === 'string' && c.cast[who]) {
+        used.add(`${c.cast[who]!.id}/${pose}`);
+        // A copy of someone (Hunchlet #212) is drawn from their pictures.
+        if (c.cast[who]!.art) used.add(`${c.cast[who]!.art}/${pose}`);
+      }
       for (const v of Object.values(node)) if (v && typeof v === 'object') visit(c, v);
     };
     for (const c of CASES) visit(c, c.steps);

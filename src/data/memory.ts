@@ -37,6 +37,10 @@ export const MEMORIES: Record<string, { text: string; true?: boolean }> = {
   'agency-180': { text: 'We made 180% of our revenue last quarter. I rounded down to be safe.' },
   'holdout-early': { text: 'Ads tripled sales on day 9. I stopped reading on day 10.' },
   'hunch-attribution': { text: 'The model did nothing wrong. Eight times. My share is 2%.', true: true },
+  'three-reports': { text: 'We have between 8,940 and 31,200 customers. I am confident in the word "between".' },
+  'overnight-insights': { text: 'We lost 83% of our customers for seven minutes. I sent flowers.' },
+  'six-month-trial': { text: 'Growth was free. That was the problem, apparently.' },
+  'analyst-after': { text: 'I was asked who stands behind the number. I looked behind it. It was Ada.', true: true },
 };
 
 /** Memories that come from how the player plays rather than from one case. */

@@ -3,7 +3,7 @@
 export type Pose = 'normal' | 'sweat' | 'shock' | 'smug' | 'happy' | 'think' | 'point' | 'glitch' | 'sorry' | 'stitched' | 'broken';
 
 /** Camera positions in the tribunal room. Each has its own background and desk. */
-export type Spot = 'defense' | 'prosecution' | 'witness' | 'judge' | 'cocounsel' | 'overview' | 'slack' | 'farmcall' | 'analyst' | 'zoom' | 'dataroom' | 'bullpen' | 'closet' | 'glassoffice' | 'kitchen' | 'finance' | 'lodge' | 'lodgekitchen' | 'dock' | 'manor' | 'library' | 'manorkitchen' | 'wrendesk' | 'scheduler' | 'whiteboard' | 'olddesk' | 'mldesk' | 'stagingapp' | 'boardroom';
+export type Spot = 'defense' | 'prosecution' | 'witness' | 'judge' | 'cocounsel' | 'overview' | 'slack' | 'farmcall' | 'analyst' | 'zoom' | 'dataroom' | 'bullpen' | 'closet' | 'glassoffice' | 'kitchen' | 'finance' | 'lodge' | 'lodgekitchen' | 'dock' | 'manor' | 'library' | 'manorkitchen' | 'wrendesk' | 'scheduler' | 'whiteboard' | 'olddesk' | 'mldesk' | 'stagingapp' | 'boardroom' | 'paddock' | 'farmkitchen' | 'signalspot';
 
 /** How a character is drawn. Portraits are generated SVG (see src/ui/portraits.ts). */
 export interface Look {
@@ -105,6 +105,8 @@ export type Step =
   | Vote
   | Accuse
   | Journey
+  | Triage
+  | Intent
   /** Two definitions of one word, side by side (after a definition is presented against another witness's). */
   | { t: 'versus'; word: string; a: { who: string; text: string }; b: { who: string; text: string }; stamp?: string }
   /** A closing roll, styled as a sprint retro. `{closed}`, `{perfect}` and `{total}` in a line are filled from the save. */
@@ -544,6 +546,82 @@ export interface Journey {
   stakes?: number;
 }
 
+/**
+ * One card of a triage: a claim that one number is higher than another, with both numbers worked out over all the
+ * days and again with each single day taken away.
+ */
+export interface Insight {
+  claim: string;
+  /** The small print: what it is based on. */
+  basis: string;
+  /** What the two bars are, the one the claim says is higher first. */
+  bars: [string, string];
+  /** Appended to both values: "%". */
+  unit?: string;
+  /** Both values over all the days. */
+  all: [number, number];
+  /** Both values with one day taken away, day by day, in the order of `days`. */
+  without: [number, number][];
+  keep: boolean;
+  /** For a killed card that no single day knocks over: the evidence that breaks it. */
+  brokenBy?: string;
+  /** The reason, shown on the card once the pile is right. */
+  why: string;
+}
+
+/**
+ * Sort a pile of findings into Keep and Kill. A slider takes one day away at a time (free), and a card whose claim
+ * no longer holds falls over. The player hands in the whole pile at once: a wrong pile costs Credibility once and
+ * marks the cards that were sorted wrong.
+ */
+export interface Triage {
+  t: 'triage';
+  who: string;
+  prompt: string;
+  /** The days the slider can take away: "Thu, May 17". */
+  days: string[];
+  /** The first bar must be at least this many times the second for a claim to stand: 1.05 is "5% higher". */
+  holds: number;
+  insights: Insight[];
+  objection?: string;
+  onCorrect: Step[];
+  wrong: Step[];
+  hints?: string[];
+  stakes?: number;
+}
+
+/** A phrase for one gap of a goal. `says` is what the reader and the others say about it, shown on the screen the moment it is picked. */
+export interface Phrase {
+  text: string;
+  ok?: boolean;
+  says: Extract<Step, { t: 'say' }>[];
+}
+
+/**
+ * Write a goal with gaps in it. Every phrase the player tries is free: the reader says what it would do with it,
+ * and the two people beside the page react. Handing in a goal with a wrong phrase costs Credibility once.
+ */
+export interface Intent {
+  t: 'intent';
+  who: string;
+  prompt: string;
+  /** The goal, with one `___` for each gap. */
+  goal: string;
+  /** Who the goal is for, by cast key: it reads each phrase and takes it literally. */
+  reader: string;
+  /** The two people who have to agree, by cast key. Their faces follow the phrases. */
+  sides: [string, string];
+  /** `evidence` is the item that shows why the gap is needed. Each gap has exactly one right phrase. */
+  gaps: { label: string; evidence: string; options: Phrase[] }[];
+  /** The button that hands the goal in: "Give it to Max". */
+  give: string;
+  objection?: string;
+  onCorrect: Step[];
+  wrong: Step[];
+  hints?: string[];
+  stakes?: number;
+}
+
 export interface Case {
   id: string;
   number: number;
@@ -554,7 +632,7 @@ export interface Case {
   /** Character id of the hint giver. */
   sidekick: string;
   /** Which season the case belongs to, and its label on the case select screen (defaults to the number). */
-  season: 'A' | 'AI' | 'B' | 'X' | 'C';
+  season: 'A' | 'AI' | 'B' | 'X' | 'C' | 'D';
   label?: string;
   /** The light in the room for this case: a late-night blue, or dusk. Room sets have their own (see `ROOM_MOOD`). */
   mood?: 'night' | 'dusk';

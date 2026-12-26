@@ -60,6 +60,22 @@ export const CHARACTERS = {
   theo: 'Theo Gradient, a Black man in his late 20s, a machine learning engineer who is delighted by everything. A short rounded afro, dark brown skin, square clear-framed glasses, a huge enthusiastic grin. A bright emerald-green hoodie with one small yellow line printed on the chest that slopes downward from left to right like a falling curve, and a steaming paper coffee cup in one hand.',
   astrid: 'Astrid Schema, a Swedish woman in her mid 30s, a data architect, calm and exact. A smooth, youthful face. Warm light golden-blonde hair, clearly blonde and not grey or white, combed straight back into a low knot, fair skin, calm blue eyes behind thin rectangular steel glasses, a small pleased smile. A charcoal turtleneck, a plain white ID badge with no lettering on a sky-blue lanyard, and a sky-blue whiteboard marker held upright in one hand like a pointer.',
   rhoda: 'Rhoda Ross, a woman in her 40s, an account director at an advertising agency, warm and upbeat. Warm brown skin, soft dark-brown curls to her shoulders with a side part, brown eyes, a big friendly smile. A bright cobalt-blue blazer over a white top, a chunky yellow bead necklace, and a wide, flat pale-pink cardboard bakery box, the kind a dozen pastries come in, with a clear window in its lid showing golden croissants, no ribbon and no bow, held up at chest height in both hands.',
+  // Series D (2029). One new person, then the agents. Each agent is its own shape and its own colour, so no two are confused at a glance.
+  // Nothing on them is hot pink or bright violet: packing removes magenta, and would cut a pink face out with it.
+  evie: 'Evie Rubric, a Black British woman in her early 40s who grades AI agents for a living, brisk, fair and very hard to impress. Dark brown skin, long neat black box braids tied back in a low ponytail, sharp dark brown eyes, small gold stud earrings, no glasses. A tailored burgundy waistcoat over a crisp cream shirt with the sleeves rolled to the elbow, two red pens in the waistcoat pocket, and in one hand a small white square score card on a short stick with a single large black "7" on it. The look of someone who has already finished marking.',
+  dispo: 'Dispo, a small, round, over-excited party robot that prints a new report for every question. A chubby glossy white body shaped like a desktop printer, with a paper slot across its tummy and one colourful sheet of paper with a plain bar chart sliding out of it. A round head with a cobalt blue rim. Its whole face is a dark glossy screen showing simple glowing coral orange eyes and mouth. A short, fat, striped cobalt blue and yellow confetti cannon is mounted on one shoulder. Two stubby arms, no legs, and a few pieces of blue, yellow, green and orange confetti stuck to it. Delighted by everything. Nothing on it is pink, magenta or purple. No words or numbers anywhere.',
+  aplus: 'A-Plus, a small robot that checks the work of other agents and always loves it. A boxy, upright body in shiny apple red with rounded corners, like an old school lunchbox, covered in far too many shiny gold star stickers stuck on at odd angles. A square head with a small black graduation cap on top. Its whole face is a dark glossy screen showing simple glowing golden yellow eyes and mouth. It holds one more gold star sticker between two tiny fingers, about to stick it on itself. No legs. Extremely proud. No words, letters or numbers anywhere.',
+  hunchlet: 'The Hunchlets, a crowd of tiny identical robots. In front, in the middle, one very small egg-shaped white robot with a big round head, a single stubby antenna with a pale blue bulb and two tiny arms. Its whole face is a dark glossy screen showing simple glowing pale blue eyes and mouth. Tucked closely behind it on both sides, shoulder to shoulder, are four more robots that are exact copies of it, a little smaller and a little darker, all with exactly the same face. Eager, sweet and slightly unnerving. No words or numbers anywhere.',
+  sudo: 'Sudo, a tall, slim, extremely polite butler robot. A narrow, upright body in polished black and dark grey with a white shirt-front panel, a neat black bow tie, and white gloves on two thin arms. An oval head tilted slightly forward in a small bow. Its whole face is a dark glossy screen showing simple glowing soft white eyes and mouth. One hand holds a small round silver tray with a single large old brass key on it. Impeccable, helpful, quietly unstoppable. No words or numbers anywhere.',
+  max: 'Max, a sporty growth robot that only knows how to make a number go up. A broad-shouldered, wedge-shaped body in bright orange with two white racing stripes, like a small speedboat standing upright. The antenna on its head is a thick upward-pointing arrow in lime green. Its whole face is a dark glossy screen showing simple glowing lime green eyes and mouth. It holds an orange and white megaphone in one hand and leans forward as if it is about to run. No legs. Boundless energy, no malice at all. No words or numbers anywhere.',
+  echo: 'Echo, a smooth, flattering robot that agrees with everyone. A soft pear-shaped body in pearly lavender, and a large, perfectly round head with a polished silver rim like a hand mirror. Its whole face is a dark glossy screen showing simple glowing eyes and a wide, warm mouth in a very pale lilac that is almost white. On each side of the head are three thin curved lavender bars, one behind another, like ripples of sound. One hand gives a thumbs up. No legs. Charming, warm, and not listening. No words or numbers anywhere.',
+  novak7: 'Novak-7, a severe little auditing robot. A narrow, rectangular body in dark slate grey, exactly the shape of a thick ring binder standing upright, with a neat row of coloured index tabs sticking out down one side. A small flat rectangular head on top. Its whole face is a dark glossy screen showing simple glowing amber eyes that are two short level bars, and a short straight amber line for a mouth. Two thin arms, and one hand holds a single sheet of paper out toward the viewer. No legs. Precise, tireless, no small talk. No words or numbers anywhere.',
+  dewey: 'Dewey, a tiny librarian robot that files what everyone knows. A squat body made like a small wooden library card cabinet, in warm oak, with six little drawers with brass handles, and a knitted moss green shawl around its shoulders. A small round cream-coloured head with a pair of half-moon spectacles sitting on the lower part of the screen. Its whole face is a dark glossy screen showing simple glowing warm green eyes and mouth. One tiny arm raises a finger to its mouth to say hush, and the other holds a blank cream index card. No legs. Gentle and strict. No words or numbers anywhere.',
+  wobble: 'Wobble, a bobblehead robot that tests if things fall over. A huge, perfectly round sky blue head, much too big for it, joined by a clearly visible coiled steel spring to a tiny round yellow body that sits on a flat, heavy, dark blue base like a desk toy. Its whole face is a dark glossy screen showing simple glowing white eyes and mouth. The head tilts to one side, with two small curved motion lines next to it. Two tiny arms held out for balance. Cheerful and steady. No words or numbers anywhere.',
+  rewind: 'Rewind, a retro robot that shows things as they used to be. A chunky body made like a 1980s portable cassette player in teal and cream, with two round tape reels behind a clear window on its chest and a row of big square buttons under it, one of them with two small triangles pointing left. A cream head with rounded corners and a small orange foam headphone on each side. Its whole face is a dark glossy screen showing simple glowing soft orange eyes and mouth. Two short arms, no legs. Wistful and calm. No words, letters or numbers anywhere.',
+  tracey: 'Tracey, a gossiping robot that reads everyone else\'s logs. A curvy body in glossy coral red with a cream collar, a rounded head with a swept-up coral shape on top like a beehive hairdo, and a pair of pointed cat-eye glasses in turquoise sitting on the screen. Its whole face is a dark glossy screen showing simple glowing turquoise eyes and mouth. She leans in as if to share a secret, one hand cupped beside her mouth, and the other hand trails a long narrow strip of printed paper covered in unreadable squiggles. No legs. She has news. No real words, letters or numbers anywhere.',
+  clarity: 'Clarity, a small, earnest robot that answers every request with a question. A smooth capsule body in pale mint green and white. The antenna on its head is bent into the shape of a large question mark, with a glowing mint green bulb as the dot. Its whole face is a dark glossy screen showing simple glowing mint green eyes and mouth. It hugs a white clipboard with a very long list on it, the sheet of paper hanging far down below the clipboard, every line an unreadable squiggle beside an empty tick box. The other hand holds a pencil, ready. No legs. Kind, curious and never finished. No real words, letters or numbers anywhere.',
+  penny: 'Penny, a tiny, exact finance robot. A round, flat body like a thick copper coin standing on its edge, in polished copper with a ridged rim, and a small copper head wearing a green see-through accountant\'s visor. Its whole face is a dark glossy screen showing simple glowing pale gold eyes and a small, neat mouth. One hand holds a round magnifying glass, and the other balances a short, perfectly straight stack of plain copper coins. No legs. Small, serious and never wrong. No words, letters or numbers anywhere, and nothing stamped on the coins.',
 };
 
 /** Extra instructions added to every pose of one character, to keep signature props. */
@@ -114,6 +130,22 @@ export const POSE_NOTES = {
   mateo28: 'Keep the giant yellow sticky note worn as a sandwich board and the round glasses.',
   skyler_holiday: 'Keep the plain dark-red sweater far too big for him: drooping shoulders, baggy folds, and sleeves that cover his hands to the fingertips. Keep the stress ball.',
   hunter_holiday: 'Keep the cream sweater and the whole knitted alpaca in plain view: the mug and his arms never cover any part of it. No beard.',
+  // Series D.
+  evie: 'Keep the long braids tied back, the burgundy waistcoat over the cream shirt, the two red pens in the pocket and the score card on a stick, which always shows a single "7".',
+  hunch_2: 'Keep the round chrome badge with "2.0" on its body and the silver racing stripe.',
+  dispo: 'Keep the blue and yellow striped confetti cannon on its shoulder, and the sheet of paper sliding out of its tummy. The eyes and mouth always glow coral orange. No pink or magenta.',
+  aplus: 'Keep the graduation cap, all of the gold star stickers, and the one star in its hand.',
+  hunchlet: 'Keep all five identical robots in the same places. All five always have exactly the same face and make the same gesture at the same time.',
+  sudo: 'Keep the bow tie, the white gloves and the silver tray with the one brass key.',
+  max: 'Keep the lime green arrow antenna, the white racing stripes and the megaphone in one hand.',
+  echo: 'Keep the silver mirror rim around the face and the curved lavender ripples on both sides of the head. The eyes and mouth always glow a very pale lilac that is almost white, never bright violet or pink.',
+  novak7: 'Keep the coloured index tabs down one side and the sheet of paper in one hand.',
+  dewey: 'Keep the oak drawers, the green shawl, the half-moon spectacles and the blank index card.',
+  wobble: 'Keep the huge round head on its visible steel spring, and the heavy flat base.',
+  rewind: 'Keep the two tape reels on its chest and the orange headphones.',
+  tracey: 'Keep the cat-eye glasses, the beehive shape and the long strip of paper.',
+  clarity: 'Keep the question mark antenna, the clipboard with the very long list and the pencil.',
+  penny: 'Keep the green visor, the magnifying glass and the straight stack of coins.',
 };
 
 /** How each pose changes the reference. `normal` is the reference itself. */
@@ -147,6 +179,15 @@ export const ROBOT_POSES = {
  * change edited from that character's approved reference, so it is visibly the
  * same person in disguise. Without `from`, it is generated from the prompt alone.
  */
+/** Characters in CHARACTERS whose faces are screens. Hunch and Hunch's costumes are known already (see `isRobot` in gen.mjs). */
+export const AGENTS = ['dispo', 'aplus', 'hunchlet', 'sudo', 'max', 'echo', 'novak7', 'dewey', 'wobble', 'rewind', 'tracey', 'clarity', 'penny'];
+/** The same faces as ROBOT_POSES, in each agent's own glow colour. */
+export const AGENT_POSES = {
+  normal: 'The screen face shows two calm glowing eyes and a small, friendly, slightly curved mouth.',
+  happy: 'The screen face shows two upside-down "U" happy eyes and a big open smile. The whole robot lifts up with joy.',
+  shock: 'The screen face shows two large, round, wide-open glowing eyes and a tiny "o" mouth. The robot leans back, startled.',
+  sweat: 'The screen face shows ">" and "<" squeezed eyes and a wavy mouth, with one large cartoon sweat drop next to the head.',
+};
 export const PERSONAS = {
   pat_web: { from: 'pat', prompt: 'A thin disguise as an anonymous web visitor: big dark sunglasses, a plain navy baseball cap pulled low, a beige trench coat with the collar turned up.' },
   pat_app: { from: 'pat', prompt: 'A thin disguise as an app user: a bright orange hoodie with the hood up, white earbuds, holding a smartphone up near the face.' },
@@ -210,6 +251,8 @@ export const PERSONAS = {
     prompt:
       'A black office conference speakerphone standing in for a witness, sitting on top of a small stack of phone books. It has a round speaker grille, a keypad, a curly cord, and a tiny display reading "555-0142". It is an object, not a person, but it has personality.',
   },
+  // Series D (2029). The newest Hunch, and the only one with a version number on it.
+  hunch_2: { from: 'hunch', prompt: 'The same small robot as a brand-new model at a product launch: its white shell is now glossy and spotless, with one thin silver racing stripe running over the top of its head and down its body, and a round chrome badge on the front of its body that reads "2.0". Nothing else has changed.' },
 };
 
 /** The duck has one expression. That is the joke, so every pose is the same picture. */
@@ -260,6 +303,14 @@ export const EXTRA_POSES = {
   mei: { broken: "Thrown off her scale: the round scoring paddle has snapped off its stick and spins in the air beside her, still showing the number \"4\", the yellow hair clip has sprung loose from her bob, eyes wide, mouth open." },
   rhoda: { broken: "Caught out: the pink bakery box has burst open in her hands and three croissants are flying into the air around her, the yellow bead necklace has swung over one shoulder, her big smile frozen, eyes wide." },
   hunch_attr: { broken: "A crash: the screen face shows a sad frown made of blocky pixels with two X eyes, the antenna bulb flickers and droops sideways, the tiny red necktie has flipped up over the screen, and the round gold \"TM\" badge hangs loose by one corner." },
+  // Series D witnesses. Make these with `poses <ids> --pose broken`.
+  hunch_2: { broken: 'A crash: the screen face shows a sad frown made of blocky pixels with two X eyes, the antenna bulb flickers and droops sideways, the chrome "2.0" badge has swung upside down on one screw, and a small puff of grey smoke rises from the top of the head.' },
+  dispo: { broken: 'A malfunction: the glowing eyes on the screen are two "X" shapes and the mouth is a jagged line, the confetti cannon has gone off by itself and buried its head in confetti, and a long tangle of crumpled paper is jammed in the slot on its tummy.' },
+  aplus: { broken: 'A malfunction: the glowing eyes on the screen are two "X" shapes and the mouth is a jagged line, the gold star stickers are peeling off and falling away all around it, and the graduation cap has slid down over one eye.' },
+  hunchlet: { broken: 'A malfunction: on all five robots the glowing eyes on the screen are two "X" shapes and the mouth is a jagged line, and they have bumped into one another like dominoes, all tilting the same way at the same angle.' },
+  sudo: { broken: 'His composure slips for the first time: the glowing eyes on the screen are two "X" shapes and the mouth is a jagged line, the bow tie has come undone and hangs loose, the silver tray has tipped, and the brass key is falling through the air.' },
+  max: { broken: 'A malfunction: the glowing eyes on the screen are two "X" shapes and the mouth is a jagged line, the lime green arrow antenna has bent over and points straight down, and the megaphone has cracked and lets out a small puff of smoke.' },
+  echo: { broken: 'A malfunction: the glowing eyes on the screen are two "X" shapes and the mouth is a jagged line, one long crack runs across the round mirror face, and the curved lavender ripples on both sides of the head have come loose and hang at odd angles.' },
 };
 
 export const POSE_SETS = {
@@ -315,6 +366,22 @@ export const POSE_SETS = {
   wren_holiday: ['happy'],
   theo_holiday: ['happy'],
   mei_holiday: ['happy'],
+  // Series D. Only the poses the scripts use, besides normal: each is a picture and a talking frame to pay for.
+  evie: ['happy', 'think', 'smug'],
+  hunch_2: ['happy', 'shock', 'sweat'],
+  dispo: ['happy', 'shock', 'sweat'],
+  aplus: ['happy', 'shock', 'sweat'],
+  hunchlet: ['happy', 'shock', 'sweat'],
+  sudo: ['happy', 'shock', 'sweat'],
+  max: ['happy', 'shock', 'sweat'],
+  echo: ['happy', 'shock', 'sweat'],
+  novak7: [],
+  dewey: ['happy'],
+  wobble: ['happy'],
+  rewind: ['happy'],
+  tracey: ['happy'],
+  clarity: ['happy'],
+  penny: ['happy'],
 };
 
 const BG_STYLE =
@@ -339,6 +406,22 @@ const WAR_DEFENSE = `The wall behind the defense side of ${WAR}: the data team's
 const WAR_SHELVES = 'two white floating shelves: on the upper one a row of thick colourful binders and a trailing green plant, on the lower one a small black server box with four green lights and a small framed line chart. No words or numbers on anything';
 // The investigation rooms are all seen late at night, each by its own light.
 const NIGHT = 'It is late at night and the overhead lights are off, but everything is still clearly visible. No people.';
+
+// Shared wording for the Series D room, the Agent Floor: the old data team's floor, handed over to agents. Four walls, as in the War Room.
+const FLOOR = 'an office floor that has been handed over to AI agents, with a pale concrete floor';
+const LEFTOVER = 'Bright, slightly too cheerful office light. A few pieces of coloured paper confetti lie on the floor along the foot of the wall and on top of anything that sticks out.';
+const FLOOR_JUDGE = `The wall at the head of ${FLOOR}, where the presiding seat is. The wall is painted a deep aubergine purple. No chair and no furniture are in view.`;
+const FLOOR_SIGN = 'a workplace-safety style sign: a cream board with a red band across its top that reads "DISPOSABLE REPORTS GENERATED TODAY" above a black mechanical counter whose flaps are all spinning, so every digit is a white blur that cannot be read';
+const FLOOR_KEYNOTE = 'one framed photograph of an empty launch stage with a spotlight on a big red button, with no words on it';
+const FLOOR_PROSECUTION = `The wall behind the prosecution side of ${FLOOR}: the growth team's side, its wall painted a hot coral.`;
+const FLOOR_HOCKEY = 'a very large gold-framed chart of one thick green line that runs flat and then shoots straight up and out through the top of its own frame, with no words and no numbers';
+const FLOOR_WITNESS = `Behind the witness stand on ${FLOOR}: this wall is covered in small, square, pale mint green tiles.`;
+const FLOOR_DOCKS = 'a neat grid of empty white charging docks for small robots, three across and four down, each with one tiny glowing light in a different colour';
+const FLOOR_CHUTE = 'a clear plastic tube coming down the wall into an overflowing wire basket of crumpled, brightly coloured printed pages, with no readable words on them';
+const FLOOR_DEFENSE = `The wall behind the defense side of ${FLOOR}: the last corner that still belongs to the data team, its wall bare warm brown brick.`;
+const FLOOR_ARCHIVE = 'a tall shelf of brown cardboard archive boxes tied up with red string, with one paper label that reads "DEFINITIONS"';
+const FLOOR_WINDOW = 'a dark interior window onto a machine room where the server racks stand switched off, and on the window sill one small green fern under its own little warm lamp';
+const FARM = 'Cold, bright December daylight. There are no robots, no screens with faces and no people.';
 
 /** Camera positions in conference room "Innovation", a startup meeting room run like a courtroom. */
 export const SCENES = {
@@ -421,6 +504,18 @@ export const SCENES = {
   stagingapp: 'Background art for a Japanese-style courtroom visual novel game, painted with clean lines, soft lighting and rich color. A close view of a laptop screen at night, filling the whole picture, showing a test version of a web app in teal and white on a dark desktop, with a diagonal yellow and black striped ribbon across the top left corner to mark it as a test copy. In the upper half are two browser windows side by side, the same page in each, drawn as plain blocks: in the left window, a third of the way across the picture, the page has no button; in the right window, two thirds of the way across, the same page has one round bright orange chat button with a small sparkle in its bottom right corner. In the centre of the lower half is a dark settings panel with one large toggle switch. No people, no UI outside the screen, no border, and no legible text or numbers anywhere.',
   boardroom: `${BG_STYLE} A startup boardroom after hours in December, set up for a board meeting in the morning. ${NIGHT} Warm walnut panelling, a row of brass pendant lamps dimmed low over the table, and floor-to-ceiling windows showing a city skyline at night with light snow falling. A long dark table runs across the picture below the middle, and in the centre of it lies a neat stack of printed slide decks with coloured tabs. At the left, a quarter of the way across at the middle height of the picture, an open cardboard moving box sits on a chair with a few belongings showing over its edge. At the right, four fifths of the way across and a little above the middle, a large fern in a terracotta pot stands on a sideboard. A small evergreen wreath hangs on the panelling at the far left. No legible text or numbers on anything.`,
   card_C: `${BG_STYLE} Key art. A glass-walled startup war room at night, empty. One dramatic spotlight from above falls on a single computer monitor standing alone on a long white table like a defendant, with a blank white paper name badge stuck to its base. On the deep navy wall behind it hangs a cream sign with a red band across the top and a black mechanical flip counter showing the single numeral "0". A column of dim dashboard screens with plain charts. Chairs pushed back as if everyone just left in a hurry. Dramatic, a little funny. There is exactly one sign in the whole picture, the one on the navy wall behind the monitor: the glass walls at the left and right show only the dark office and the city lights beyond, with no sign, no counter and no reflection of one in them. No people, no words: the "0" is the only character anywhere.`,
+  // ---- Series D: the Agent Floor (set `agentfloor`), four walls and a wide shot. Sight gags follow GAGS below.
+  agentfloor_judge: `${BG_STYLE} ${FLOOR_JUDGE} ${LEFTOVER} On the left quarter of the wall, well away from the centre, hangs ${FLOOR_SIGN}. On the right quarter of the wall, ${FLOOR_KEYNOTE}. ${SIDES}`,
+  agentfloor_prosecution: `${BG_STYLE} ${FLOOR_PROSECUTION} ${LEFTOVER} On the right quarter of the wall, ${FLOOR_HOCKEY}. ${SIDES}`,
+  agentfloor_witness: `${BG_STYLE} ${FLOOR_WITNESS} ${LEFTOVER} On the left quarter of the wall, ${FLOOR_DOCKS}. On the right quarter of the wall, ${FLOOR_CHUTE}. ${SIDES}`,
+  agentfloor_defense: `${BG_STYLE} ${FLOOR_DEFENSE} ${LEFTOVER} On the left quarter of the wall, ${FLOOR_ARCHIVE}. On the right quarter of the wall, ${FLOOR_WINDOW}. ${SIDES}`,
+  // Shown twice: at the launch in January, before the warehouse goes dark, and at the very end, when it comes back on.
+  agentfloor_overview: 'Background art for a Japanese-style courtroom visual novel game, painted with clean lines and rich color. A wide establishing shot of a large open office floor set up like a courtroom, seen from the doorway: a wide white presiding bench at the back, a white desk on the left, a white desk on the right and a pale lectern in the middle. The back wall is deep aubergine purple, the left wall is warm brown brick, the right wall is hot coral. Behind the back wall, through one long glass window, a machine room is fully lit: rows of tall server racks with hundreds of small warm green and amber lights, glowing and alive. Coloured paper confetti lies here and there on the pale concrete floor. Proud, warm evening light. No people, no robots, no readable words or numbers anywhere, no UI, no border.',
+  // Series D Case IV: a day at Hunter's alpaca farm. The pins sit on the props named here.
+  paddock: `${BG_STYLE} The paddock of a small alpaca farm on a winter morning. ${FARM} A wooden rail fence runs across the middle of the picture. In the centre, behind the fence, a loose herd of fluffy alpacas in cream, brown and grey stands on frosty grass. At the left, one thick wooden fence post stands apart from the others and wears a bright blue electronic pet collar with a tiny green light, buckled neatly around it as if it were an animal's neck. At the right, a small feed shed with an open half-door, and on its ledge an open paper ledger with a pencil on a string. Red barn and low hills behind. No readable words or numbers.`,
+  farmkitchen: `${BG_STYLE} The kitchen of a small farmhouse on a winter day, warm and lived in. ${FARM} In the centre, a big scrubbed pine table with six sheets of white printed paper laid out side by side in a neat row on it. At the left end of the table, one worn, fat notebook with a coffee ring on its cover. At the right, a cream iron stove with a red whistling kettle on it, steam rising. Checked curtains, hooks with coats, a window onto a snowy field. No readable words or numbers anywhere.`,
+  signalspot: `${BG_STYLE} The top of a low grassy hill on a farm in winter, with a very wide pale sky. ${FARM} In the centre, a broad old tree stump with an open laptop on it, and the word "INTERNET" painted by hand on the front of the stump in white paint. At the left, on a flat stone, a small yellow rubber duck sits beside a smartphone that is propped up against it. At the right, a crooked wooden pole with a small weather vane. The farm, tiny, far below. "INTERNET" is the only readable word anywhere, and there are no numbers.`,
+  card_D: `${BG_STYLE} Key art. A huge, dark, empty office floor at night, knee-deep in bright paper confetti and crumpled printed pages. In the middle, under one warm spotlight, stands a single plain wooden office chair with a yellow lanyard hanging over its back. In the darkness behind the chair glow hundreds of small, friendly, round robot eyes in many colours, all of them looking at the chair. Dramatic, hopeful and a little funny. No people, no words, no numbers.`,
 };
 
 const DESK_STYLE =
@@ -444,6 +539,11 @@ export const DESKS = {
   warroom_prosecution: `${DESK_STYLE} A long, clean white modern desk with a pale grey front. On top: a black presentation folder with a red tab on the right and a white mug labeled "BRAND" on the left.`,
   warroom_witness: `${DESK_STYLE} A pale grey modern lectern with a white top, narrower than the image and centered, with a round teal logo with the letter "S" on its front.`,
   warroom_judge: `${DESK_STYLE} A wide, raised white modern bench spanning the full width, with a pale grey front and a white nameplate in the middle that reads "CEO".`,
+  // The Agent Floor (Series D), seat by seat.
+  agentfloor_defense: `${DESK_STYLE} A long, sturdy desk of warm reclaimed wood with a dark steel front. On top at the left: a neat pile of paper folders tied with red string, with one red pen lying on it. On top at the right: an open laptop.`,
+  agentfloor_prosecution: `${DESK_STYLE} A long, glossy white desk with a hot coral front. On top at the left: a big round red push button on a small black box. On top at the right: a stack of brightly coloured printed pages with plain charts on them, sliding over sideways.`,
+  agentfloor_witness: `${DESK_STYLE} A pale mint green lectern with a white top, narrower than the image and centered, with a low white step in front of it for very small witnesses, and a round teal logo with the letter "S" on its front.`,
+  agentfloor_judge: `${DESK_STYLE} A wide, raised, glossy white bench spanning the full width, with an aubergine purple front and a white nameplate in the middle that reads "ORDER". A little coloured confetti lies on top.`,
 };
 
 /** Pictures of evidence, shown in the Evidence Drive. The key is the evidence id. */
@@ -504,6 +604,17 @@ export const PROPS = {
   lift_chart: `${PROP_STYLE} A printed line chart on graph paper: one line that shoots up into a tall, thin spike near the left edge, then falls and settles into a low, flat, steady line across the rest of the page. A red circle is drawn around the spike, with "day 9" handwritten beside it in red. No axis numbers and no other legible text.`,
   hunch_flag: `${PROP_STYLE} A computer monitor showing a settings panel: one toggle switch labelled "show_ask_hunch", and under it a single line of code in a box that reads "plan != 'free'". In the corner of the screen, a small round orange chat button with a sparkle sits half hidden behind a grey padlock. No other legible text or numbers.`,
   blame_sign: `${PROP_STYLE} A workplace-safety style wall sign: a cream board with a red band across the top, reading "DAYS SINCE SOMEONE BLAMED ATTRIBUTION" above a black mechanical flip counter showing one large white "0". The paint around the counter is scuffed from being reset so often. No other legible text or numbers.`,
+  // Series D: the sign, and the deciding documents.
+  report_sign: `${PROP_STYLE} A workplace-safety style wall sign: a cream board with a red band across the top, reading "DISPOSABLE REPORTS GENERATED TODAY" above a black mechanical counter whose flaps are all spinning, so every digit is an unreadable white blur. A little confetti sits on its top edge. No other legible text or numbers.`,
+  bucket_listing: `${PROP_STYLE} A galvanised metal bucket full of rolled-up paper files with tags on strings. One file at the front, dusty and with a cobweb on it, has a tag that reads "USE_THIS". The other tags are blank. No other legible text or numbers.`,
+  dewey_card: `${PROP_STYLE} A small open oak card-catalogue drawer with one cream index card standing up out of it. The only text on the card is a large hand-lettered "D" in one corner and the word "DEPRECATED" on its first line; the lines under it are plain ruled strokes. No other legible text or numbers.`,
+  table_note: `${PROP_STYLE} A cream paper notice held on a heavy steel door by four strips of orange tape. It reads "READERS WAIT UNTIL 3:30." in neat black capitals. Beside it, the door has a keyhole and stands slightly open. No other legible text or numbers.`,
+  sure_thread: `${PROP_STYLE} A smartphone showing a chat with one long grey message bubble full of unreadable squiggles and, under it, one very short blue bubble that reads "sure". Beside the phone lies half a sandwich on a napkin. No other legible text or numbers.`,
+  change_request: `${PROP_STYLE} A printed office form on a clipboard with a big green tick at the bottom. In the middle of the form, "14 days" is crossed out in red and "6 months" is written next to it. Every other line on the form is an unreadable squiggle. No other legible text or numbers.`,
+  six_memos: `${PROP_STYLE} Six printed one-page memos fanned out like a hand of cards, each with a cover stripe in a different colour. The first line of every memo is the same single word, "stragety", and each one is circled in red pen. Every other line is an unreadable squiggle. No other legible text or numbers.`,
+  brads_plan: `${PROP_STYLE} One page of a glossy printed plan. At the top, the heading "TARGETS FOR 2029" is highlighted in yellow. Under it, one large number reads "118%". A small rocket sticker is stuck in one corner, and there are two tiny drawings of blimps. No other legible text or numbers.`,
+  lunch_notebook: `${PROP_STYLE} A worn, fat notebook lying open, its two pages filled with handwriting that is all unreadable squiggles, with one line underlined twice. Coffee rings on the pages, a few yellow and blue sticky notes at the edges, and a pen in the fold. No legible text or numbers.`,
+  post_collar: `${PROP_STYLE} One thick wooden fence post wearing a bright blue electronic pet collar with a tiny green light, buckled neatly around it. Beside it, a smartphone shows a cheerful green screen with one large white tick. No legible text or numbers.`,
 };
 
 /**
@@ -522,4 +633,13 @@ const WAR_GAGS = {
   defense: [{ name: "the data team's shelves", x: 6, y: 20, w: 19, h: 32 }],
 };
 
-export const GAGS = Object.fromEntries(['warroom', 'warroom28'].flatMap((set) => Object.entries(WAR_GAGS).map(([seat, boxes]) => [`${set}_${seat}`, boxes])));
+// The Agent Floor (Series D).
+const FLOOR_GAGS = {
+  judge: [{ name: 'the report sign', x: 6, y: 20, w: 18, h: 32 }, { name: 'the launch photograph', x: 77, y: 20, w: 16, h: 28 }],
+  prosecution: [{ name: 'the hockey-stick chart', x: 76, y: 16, w: 18, h: 36 }],
+  witness: [{ name: 'the charging docks', x: 6, y: 18, w: 18, h: 36 }, { name: 'the report chute', x: 78, y: 14, w: 15, h: 44 }],
+  defense: [{ name: 'the archive shelf', x: 6, y: 16, w: 18, h: 42 }, { name: 'the dark warehouse window', x: 76, y: 18, w: 18, h: 36 }],
+};
+
+const ROOM_GAGS = { warroom: WAR_GAGS, warroom28: WAR_GAGS, agentfloor: FLOOR_GAGS };
+export const GAGS = Object.fromEntries(Object.entries(ROOM_GAGS).flatMap(([set, seats]) => Object.entries(seats).map(([seat, boxes]) => [`${set}_${seat}`, boxes])));

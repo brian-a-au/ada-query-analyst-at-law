@@ -39,6 +39,12 @@ export const SEASON_TIPS: Partial<Record<Case['season'], string[]>> = {
     "A test's answer is on the day you planned to read it. Every other day is a preview.",
     'Before you credit a touch, check that it happened before the sale.',
   ],
+  D: [
+    'Two reports can disagree and both be sure. Read which file each one used, and what it counted.',
+    'Before you believe a pattern, take one day away and look again.',
+    'If two reports use the same word for different numbers, ask each one what it counted.',
+    'Count the sources, then check if they read each other.',
+  ],
 };
 
 /** The tips a case can show: the main list, and its own season's. */

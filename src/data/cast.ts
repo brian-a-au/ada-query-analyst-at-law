@@ -388,6 +388,68 @@ export const cast = {
     id: 'hunch', name: 'Hunch', title: 'Internal AI assistant', color: '#3bc9db', spot: 'cocounsel',
     look: { kind: 'robot', skin: '#e9ecef', hair: '#000000', eyes: '#000000', outfit: '#ced4da', accent: '#3bc9db', hairStyle: 'bob', outfitStyle: 'blazer' },
   },
+  // Series D, 2029. Evie, and the agents. The agents that testify have four poses, the ones passing through have two,
+  // and Novak-7 has one: it is a laptop with its lid open.
+  evie: {
+    id: 'evie', name: 'Evie Rubric', title: 'Evals Lead', color: '#d9480f', spot: 'cocounsel', poses: ['happy', 'think', 'smug'],
+    look: { skin: '#a86b45', hair: '#241a17', eyes: '#3b2314', outfit: '#6a1f33', accent: '#e03131', hairStyle: 'bun', outfitStyle: 'cardigan' },
+  },
+  hunch_2: {
+    id: 'hunch_2', name: 'Hunch 2.0', title: 'AI Platform (formerly Analyst)', color: '#15aabf', spot: 'prosecution', poses: ['happy', 'shock', 'sweat'],
+    look: { kind: 'robot', skin: '#e9ecef', hair: '#000000', eyes: '#000000', outfit: '#ced4da', accent: '#15aabf', hairStyle: 'bob', outfitStyle: 'blazer' },
+  },
+  dispo: {
+    id: 'dispo', name: 'Dispo', title: 'Agent, disposable reports', color: '#4c6ef5', spot: 'witness', poses: ['happy', 'shock', 'sweat'],
+    look: { kind: 'robot', skin: '#e9ecef', hair: '#000000', eyes: '#000000', outfit: '#4c6ef5', accent: '#ff8787', hairStyle: 'bob', outfitStyle: 'blazer' },
+  },
+  aplus: {
+    id: 'aplus', name: 'A-Plus', title: 'Agent, checks the other agents', color: '#fab005', spot: 'witness', poses: ['happy', 'shock', 'sweat'],
+    look: { kind: 'robot', skin: '#e9ecef', hair: '#000000', eyes: '#000000', outfit: '#e03131', accent: '#ffd43b', hairStyle: 'bob', outfitStyle: 'blazer' },
+  },
+  hunchlet: {
+    id: 'hunchlet', name: 'The Hunchlets', title: 'Hunch 2.0 Lite (600 of them)', color: '#3bc9db', spot: 'witness', poses: ['happy', 'shock', 'sweat'],
+    look: { kind: 'robot', skin: '#e9ecef', hair: '#000000', eyes: '#000000', outfit: '#a5d8ff', accent: '#15aabf', hairStyle: 'bob', outfitStyle: 'blazer' },
+  },
+  sudo: {
+    id: 'sudo', name: 'Sudo', title: 'Agent, acts on your behalf', color: '#868e96', spot: 'witness', poses: ['happy', 'shock', 'sweat'],
+    look: { kind: 'robot', skin: '#e9ecef', hair: '#000000', eyes: '#000000', outfit: '#343a40', accent: '#d0ebff', hairStyle: 'bob', outfitStyle: 'blazer' },
+  },
+  max: {
+    id: 'max', name: 'Max', title: 'Growth agent', color: '#f76707', spot: 'witness', poses: ['happy', 'shock', 'sweat'],
+    look: { kind: 'robot', skin: '#e9ecef', hair: '#000000', eyes: '#000000', outfit: '#f76707', accent: '#94d82d', hairStyle: 'bob', outfitStyle: 'blazer' },
+  },
+  echo: {
+    id: 'echo', name: 'Echo', title: 'Writing agent', color: '#9775fa', spot: 'witness', poses: ['happy', 'shock', 'sweat'],
+    look: { kind: 'robot', skin: '#e9ecef', hair: '#000000', eyes: '#000000', outfit: '#d0bfff', accent: '#b197fc', hairStyle: 'bob', outfitStyle: 'blazer' },
+  },
+  novak7: {
+    id: 'novak7', name: 'Novak-7', title: 'Diligence agent, Vance Capital', color: '#5f6b7a', spot: 'prosecution', poses: [],
+    look: { kind: 'robot', skin: '#e9ecef', hair: '#000000', eyes: '#000000', outfit: '#3f4a56', accent: '#ffa94d', hairStyle: 'bob', outfitStyle: 'blazer' },
+  },
+  dewey: {
+    id: 'dewey', name: 'Dewey', title: 'Agent, files what the team knows', color: '#5c940d', spot: 'witness', poses: ['happy'],
+    look: { kind: 'robot', skin: '#e9ecef', hair: '#000000', eyes: '#000000', outfit: '#5c7c3a', accent: '#8ce99a', hairStyle: 'bob', outfitStyle: 'blazer' },
+  },
+  wobble: {
+    id: 'wobble', name: 'Wobble', title: 'Agent, shakes every finding', color: '#74b816', spot: 'witness', poses: ['happy'],
+    look: { kind: 'robot', skin: '#e9ecef', hair: '#000000', eyes: '#000000', outfit: '#ffd43b', accent: '#1c7ed6', hairStyle: 'bob', outfitStyle: 'blazer' },
+  },
+  rewind: {
+    id: 'rewind', name: 'Rewind', title: 'Agent, shows tables as they were', color: '#20c997', spot: 'witness', poses: ['happy'],
+    look: { kind: 'robot', skin: '#e9ecef', hair: '#000000', eyes: '#000000', outfit: '#3a8f8f', accent: '#ffc078', hairStyle: 'bob', outfitStyle: 'blazer' },
+  },
+  tracey: {
+    id: 'tracey', name: 'Tracey', title: 'Agent, reads everybody\'s logs', color: '#f06595', spot: 'witness', poses: ['happy'],
+    look: { kind: 'robot', skin: '#e9ecef', hair: '#000000', eyes: '#000000', outfit: '#e8594f', accent: '#3bc9db', hairStyle: 'bob', outfitStyle: 'blazer' },
+  },
+  clarity: {
+    id: 'clarity', name: 'Clarity', title: 'Agent, asks what you mean', color: '#4dabf7', spot: 'cocounsel', poses: ['happy'],
+    look: { kind: 'robot', skin: '#e9ecef', hair: '#000000', eyes: '#000000', outfit: '#c3e6db', accent: '#38d9a9', hairStyle: 'bob', outfitStyle: 'blazer' },
+  },
+  penny: {
+    id: 'penny', name: 'Penny', title: 'Finance agent', color: '#2f9e44', spot: 'prosecution', poses: ['happy'],
+    look: { kind: 'robot', skin: '#e9ecef', hair: '#000000', eyes: '#000000', outfit: '#c97b4a', accent: '#2f9e44', hairStyle: 'bob', outfitStyle: 'blazer' },
+  },
 } satisfies Record<string, Character>;
 
 /** From Series AI on, Brad has added two characters to his title. Nothing else about Brad has changed. */
@@ -411,3 +473,6 @@ export const cCast: Record<string, Character> = {
   brad: cast.brad_c,
   ingrid: cast.ingrid_c,
 };
+
+/** The cast of Series D (2029): the 2028 wardrobe, Evie, and the agents. */
+export const dCast: Record<string, Character> = { ...cCast };

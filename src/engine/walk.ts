@@ -1,4 +1,4 @@
-import type { Case, Character, Investigate, Journey, JourneyModel, Pose, Recap, RecapCard, RecapModel, Statement, Step, Touch } from './types';
+import type { Case, Character, Insight, Intent, Investigate, Journey, JourneyModel, Pose, Recap, RecapCard, RecapModel, Statement, Step, Touch, Triage } from './types';
 
 /** The callout used when a script does not name its own. */
 export const SHOUTS = {
@@ -15,6 +15,8 @@ export const SHOUTS = {
   recount: 'RECOUNT!',
   accuse: 'I ACCUSE!',
   journey: 'DOES NOT COUNT!',
+  triage: 'STILL STANDING!',
+  intent: 'PUT IT IN WRITING!',
 } as const;
 
 /**
@@ -166,6 +168,50 @@ export function journeyProblems(j: Journey, held: string[], known: (id: string) 
   return bad;
 }
 
+/** Whether an insight's claim holds: over all the days (no `day`), or with one day taken away. */
+export function insightHolds(x: Insight, holds: number, day?: number): boolean {
+  const [a, b] = day === undefined ? x.all : (x.without[day] ?? x.all);
+  return a >= b * holds && a > 0;
+}
+
+/** A sorted pile as one string, K for keep and X for kill: how a triage's tried answers are remembered. */
+export const pileKey = (keep: boolean[]): string => keep.map((k) => (k ? 'K' : 'X')).join('');
+
+/** The rules a triage must keep, as a list of what is wrong with it (the validator runs this). `held` is the ids of the evidence the player can hold by then. */
+export function triageProblems(t: Triage, held: string[]): string[] {
+  const bad: string[] = [];
+  if (t.days.length < 2) bad.push('needs two days or more to take away');
+  if (t.insights.filter((x) => x.keep).length < 2) bad.push('fewer than two cards to keep');
+  if (t.insights.filter((x) => !x.keep).length < 2) bad.push('fewer than two cards to kill');
+  t.insights.forEach((x, i) => {
+    const at = `insights[${i}]`;
+    if (x.without.length !== t.days.length) bad.push(`${at}: ${x.without.length} values for ${t.days.length} days`);
+    if (!insightHolds(x, t.holds)) bad.push(`${at}: the claim does not hold even with every day in`);
+    const falls = t.days.map((_, d) => d).filter((d) => !insightHolds(x, t.holds, d));
+    if (x.keep && falls.length) bad.push(`${at}: kept, but it falls over without ${falls.map((d) => t.days[d]).join(', ')}`);
+    if (x.keep && x.brokenBy) bad.push(`${at}: kept, but "${x.brokenBy}" breaks it`);
+    if (!x.keep && !falls.length && !x.brokenBy) bad.push(`${at}: killed, but it holds without any one day and names no evidence that breaks it`);
+    if (x.brokenBy && !held.includes(x.brokenBy)) bad.push(`${at}: "${x.brokenBy}" is not held yet`);
+  });
+  return bad;
+}
+
+/** The rules an intent must keep, as a list of what is wrong with it (the validator runs this). */
+export function intentProblems(t: Intent, held: string[], known: (id: string) => boolean = () => true): string[] {
+  const bad: string[] = [];
+  const gaps = t.goal.split('___').length - 1;
+  if (gaps !== t.gaps.length) bad.push(`the goal has ${gaps} gaps, and ${t.gaps.length} are filled in`);
+  for (const id of [t.reader, ...t.sides]) if (!known(id)) bad.push(`"${id}" is not in the cast`);
+  t.gaps.forEach((g, i) => {
+    if (g.options.filter((o) => o.ok).length !== 1) bad.push(`gaps[${i}]: needs exactly one right phrase`);
+    if (g.options.length < 2) bad.push(`gaps[${i}]: needs two phrases or more`);
+    if (new Set(g.options.map((o) => o.text)).size !== g.options.length) bad.push(`gaps[${i}]: a phrase is listed twice`);
+    if (g.options.some((o) => !o.says.some((s) => s.who === t.reader))) bad.push(`gaps[${i}]: ${t.reader} has nothing to say about a phrase`);
+    if (!held.includes(g.evidence)) bad.push(`gaps[${i}]: "${g.evidence}" is not held yet`);
+  });
+  return bad;
+}
+
 /** One answer as a string: the evidence, and the chart cut when there is one ("dashboard?metric=all"). */
 export const answerKey = (p: { evidence: string; view?: Record<string, string> }): string =>
   p.evidence +
@@ -224,7 +270,11 @@ export function walkSteps(steps: Step[], onStep: (s: Step) => void, onStatement?
       case 'join':
       case 'vote':
       case 'journey':
+      case 'triage':
         walkSteps([...s.onCorrect, ...s.wrong], onStep, onStatement);
+        break;
+      case 'intent':
+        walkSteps([...s.gaps.flatMap((g) => g.options.flatMap((o) => o.says)), ...s.onCorrect, ...s.wrong], onStep, onStatement);
         break;
       case 'accuse':
         walkSteps([...s.onCorrect, ...s.wrong, ...(s.person ?? [])], onStep, onStatement);
@@ -456,6 +506,8 @@ export function shoutsOf(c: Case): { who: string; text: string; key: string }[] 
       else if (s.t === 'vote') add(c.player, s.objection ?? SHOUTS.recount);
       else if (s.t === 'accuse') add(c.player, s.objection ?? SHOUTS.accuse);
       else if (s.t === 'journey') add(c.player, s.objection ?? SHOUTS.journey);
+      else if (s.t === 'triage') add(c.player, s.objection ?? SHOUTS.triage);
+      else if (s.t === 'intent') add(c.player, s.objection ?? SHOUTS.intent);
       else if (s.t === 'locks') add(c.player, s.objection ?? (s.style === 'whys' ? SHOUTS.whys : SHOUTS.locks));
     },
     (st) => {
@@ -478,7 +530,7 @@ export function peopleIn(c: Case): Set<string> {
   people.set(c, out);
   JSON.stringify(c.steps, (k, v) => {
     // A season's wardrobe sits under the wearer's name (`cCast`): the look that was really seen is the character's own id.
-    if ((k === 'who' || k === 'as' || k === 'witness' || k === 'teller') && typeof v === 'string' && c.cast[v]) out.add(v).add(c.cast[v]!.id);
+    if ((k === 'who' || k === 'as' || k === 'witness' || k === 'teller' || k === 'reader') && typeof v === 'string' && c.cast[v]) out.add(v).add(c.cast[v]!.id);
     return v;
   });
   return out;

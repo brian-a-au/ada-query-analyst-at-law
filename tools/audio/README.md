@@ -18,6 +18,7 @@ Every sound effect in the game is synthesised in the browser by `src/ui/audio.ts
 | `tick`, `stamp` | Reconcile and Chart Crimes: a number or part is picked; the crime is stamped. |
 | `select`, `confirm`, `cancel`, `nav`, `open`, `pop`, `slack` | Buttons, statement arrows, the Evidence Drive, emoji reactions, Slack messages. |
 | `gong`, `squeak`, `static`, `clack` | Triggered by the script itself: a line containing `*GONG*` or `*rings gong*`, `(Squeak.)`, `*crackle*`, or `*clack*` (the War Room's sign flipping back to 0). |
+| `cannon`, `boing`, `rewind`, `racks`, `goodnight` | The same, for Series D: a line containing `*fwoomp*` (Dispo's confetti cannon), `*boing*` (Wobble), `*whirr*` (Rewind), `*clunk*` (the warehouse coming back on) or `*click*` (Old Cron's last job). |
 
 ## Mixing
 
