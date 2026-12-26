@@ -86,7 +86,7 @@ const BG: Record<Spot, () => string> = {
       `<circle cx="${x}" cy="${y}" r="26" fill="${s}" stroke="${INK}" stroke-width="4"/><path d="M${Number(x) - 26},${Number(y) - 4} Q${x},${Number(y) - 42} ${Number(x) + 26},${Number(y) - 4}" fill="${h}" stroke="${INK}" stroke-width="4"/>`).join('')}
     ${[60, 120, 880, 940].map((x) => `<circle cx="${x}" cy="300" r="20" fill="#000" opacity=".35"/><rect x="${x - 24}" y="318" width="48" height="60" rx="14" fill="#000" opacity=".35"/>`).join('')}`,
   slack: () => `<rect width="1000" height="600" fill="#1a1d21"/>`,
-  // Data Hunter's video call from the alpaca farm.
+  // Hunter's video call from the alpaca farm.
   farmcall: () => `
     <rect width="1000" height="600" fill="#9bd4ff"/>
     <path d="M0,360 Q250,280 500,340 T1000,320 L1000,600 L0,600 Z" fill="#69b34c"/>

@@ -557,3 +557,12 @@ describe('people and poses', () => {
     expect(bad, bad.join('\n')).toEqual([]);
   });
 });
+
+describe('names', () => {
+  it('calls Hunter "Hunter Legacy" on his cards ("Hunter" at Potluckr), and never "Data Hunter"', () => {
+    for (const c of [...CASES, ...PLUS_CASES]) {
+      for (const who of Object.values(c.cast)) if (/^hunter/.test(who.id)) expect(who.name, `${c.id}: ${who.id}`).toBe(/^hunter(14|13|_mm|_lodge)$/.test(who.id) ? 'Hunter' : 'Hunter Legacy');
+      expect(JSON.stringify(c), c.id).not.toMatch(/data hunter/i);
+    }
+  });
+});

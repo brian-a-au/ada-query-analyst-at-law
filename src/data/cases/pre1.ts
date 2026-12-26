@@ -102,7 +102,7 @@ export const pre1: Case = {
   startingEvidence: ['potlucks', 'release', 'button', 'ledger', 'ballot'],
   steps: [
     { t: 'scene', spot: 'overview', set: 'party' },
-    { t: 'narrate', text: 'The Series B closing party, a little later. Data Hunter is in from the alpaca farm for the evening, and Brad has asked him whether it was always like this.' },
+    { t: 'narrate', text: 'The Series B closing party, a little later. Hunter is in from the alpaca farm for the evening, and Brad has asked him whether it was always like this.' },
     { t: 'narrate', text: '"Like this?" says Hunter. "There was no mug yet. We did dishes. Sit down. It is Halloween, 2013. Well. The Monday after."' },
 
     // The 2013 office's own picture: the plain bullpen picture is 2014, with the gong and the wall counter.

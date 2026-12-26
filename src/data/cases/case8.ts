@@ -36,7 +36,7 @@ function history(v: ChartView) {
       rows: [
         ['Mar 2, 11:58 PM', 'Skyler Vision', 'Q47: =P47+Q45+Q46  →  12000'],
         ['', '', 'Comment: "make it pop"'],
-        ['Jan 9, 2024', 'Data Hunter', 'Q47: created as =P47+Q45+Q46'],
+        ['Jan 9, 2024', 'Hunter Legacy', 'Q47: created as =P47+Q45+Q46'],
       ],
       hi: [[0, 1], [0, 2], [1, 2]] as [number, number][],
     };
@@ -48,8 +48,8 @@ function history(v: ChartView) {
       ['Mar 2, 11:58 PM', 'Skyler Vision', 'Edited 1 cell'],
       ['Mar 2, 11:57 PM', 'Skyler Vision', 'Unlocked sheet "Board"'],
       ['Feb 27, 4:02 PM', 'Brad Upward', 'Changed font to Comic Sans (reverted)'],
-      ['Jan 9, 2024', 'Data Hunter', 'Locked sheet "Board". Comment: "do NOT type over these"'],
-      ['Jan 9, 2024', 'Data Hunter', 'Created file'],
+      ['Jan 9, 2024', 'Hunter Legacy', 'Locked sheet "Board". Comment: "do NOT type over these"'],
+      ['Jan 9, 2024', 'Hunter Legacy', 'Created file'],
     ],
     hi: [] as [number, number][],
   };
@@ -205,7 +205,7 @@ export const case8: Case = {
         { t: 'say', who: 'ada', pose: 'point', text: 'Every Ending ARR cell is a formula: last month, plus new ARR, minus churn. Every cell except one.' },
         { t: 'say', who: 'ada', text: 'Q47 is just the number 12000, typed in by hand. The formula would have said 10,230. Exactly what billing says.' },
         { t: 'say', who: 'brad', pose: 'shock', text: 'Someone typed over a FORMULA?! Who does that?!' },
-        { t: 'say', who: 'brad', pose: 'point', text: 'Wait. I know who built this sheet. Data Hunter! And he left us a Loom!' },
+        { t: 'say', who: 'brad', pose: 'point', text: 'Wait. I know who built this sheet. Hunter Legacy! And he left us a Loom!' },
         { t: 'say', who: 'sam', pose: 'sweat', text: "I'll queue it up. I also pulled the file's version history, in case it helps. It's very long. Mostly Brad changing fonts." },
         { t: 'gain', evidence: 'history', text: '🕓 Version History added to your Evidence Drive.' },
       ],
@@ -224,7 +224,7 @@ export const case8: Case = {
 
     {
       t: 'cross',
-      title: 'A Message from Data Hunter',
+      title: 'A Message from Hunter',
       witness: 'hunter',
       statements: [
         {

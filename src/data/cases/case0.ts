@@ -4,7 +4,7 @@ import { cast } from '../cast';
 /**
  * Bonus, Case 0: The Case of the Number That Only Went Up. The hidden ending.
  * A flashback to 2014 and the only case with an investigation. You play a
- * young Data Hunter at Potluckr, defending a junior PM called Skyler.
+ * young Hunter at Potluckr, defending a junior PM called Skyler.
  *
  * Layer 1 (investigation): the wall counter counts every account ever made,
  * 400,112 deactivated ones included, so it cannot go down.

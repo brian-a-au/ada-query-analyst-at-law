@@ -35,7 +35,7 @@ export const case1: Case = {
       name: 'Signups Dashboard',
       icon: '📉',
       summary: 'Daily signups. Brad says they fell 40% on Tuesday.',
-      detail: 'Dashboard: "Growth KPIs (DO NOT EDIT)"\nLast edited by Data Hunter, 2024.\n\nYou can re-cut this chart: change what it counts and how it splits.',
+      detail: 'Dashboard: "Growth KPIs (DO NOT EDIT)"\nLast edited by Hunter Legacy, 2024.\n\nYou can re-cut this chart: change what it counts and how it splits.',
       chart: {
         labels: DAYS,
         controls: [

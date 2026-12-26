@@ -36,7 +36,7 @@ export const cast = {
     look: { skin: '#f1c9a5', hair: '#b197fc', eyes: '#5c7cfa', outfit: '#f59f00', accent: '#7048e8', hairStyle: 'bob', outfitStyle: 'cardigan' },
   },
   hunter: {
-    id: 'hunter', name: 'Data Hunter', title: 'Former data engineer (on a 2024 Loom)', color: '#94d82d', spot: 'witness',
+    id: 'hunter', name: 'Hunter Legacy', title: 'Former data engineer (on a 2024 Loom)', color: '#94d82d', spot: 'witness',
     look: { skin: '#e8b48a', hair: '#8d5524', eyes: '#2f9e44', outfit: '#a61e4d', accent: '#94d82d', hairStyle: 'messy', outfitStyle: 'hoodie' },
   },
   sade: {
@@ -234,7 +234,7 @@ export const cast = {
   // Series C, 2028. Hunter is back in person as a consultant, clean-shaven for the first time since 2014.
   // No fallback: his other sprites would bring the beard back, so until this look has art he is drawn from `look`.
   hunter_consult: {
-    id: 'hunter_consult', name: 'Data Hunter', title: 'Attribution consultant (in person)', color: '#94d82d', spot: 'witness',
+    id: 'hunter_consult', name: 'Hunter Legacy', title: 'Attribution consultant (in person)', color: '#94d82d', spot: 'witness',
     look: { skin: '#e8b48a', hair: '#8d5524', eyes: '#2f9e44', outfit: '#26306a', accent: '#f8f9fa', hairStyle: 'slick', outfitStyle: 'blazer' },
   },
   // New in Series C. Drawn from `look` until each has art. `poses` are the ones each will have art for (POSE_SETS in tools/art/config.mjs).
@@ -301,7 +301,7 @@ export const cast = {
     look: { skin: '#e9c4a0', hair: '#4a4a52', eyes: '#3b2314', outfit: '#e03131', accent: '#f8f9fa', hairStyle: 'messy', outfitStyle: 'turtleneck', glasses: true },
   },
   hunter28: {
-    id: 'hunter28', name: 'Data Hunter', title: 'Attribution consultant (as an alpaca)', color: '#94d82d', spot: 'witness', art: 'hunter28', fallbackArt: 'hunter_consult', poses: ['happy', 'shock', 'sweat'],
+    id: 'hunter28', name: 'Hunter Legacy', title: 'Attribution consultant (as an alpaca)', color: '#94d82d', spot: 'witness', art: 'hunter28', fallbackArt: 'hunter_consult', poses: ['happy', 'shock', 'sweat'],
     look: { skin: '#e8b48a', hair: '#f1e9da', eyes: '#2f9e44', outfit: '#f1e9da', accent: '#c9a26b', hairStyle: 'messy', outfitStyle: 'hoodie' },
   },
   mateo28: {
@@ -331,7 +331,7 @@ export const cast = {
     look: { skin: '#f0c09a', hair: '#f2c14e', eyes: '#4a90e2', outfit: '#1c7ed6', accent: '#ffd43b', hairStyle: 'quiff', outfitStyle: 'cardigan' },
   },
   hunter_holiday: {
-    id: 'hunter_holiday', name: 'Data Hunter', title: 'Attribution consultant, last day (alpaca sweater)', color: '#94d82d', spot: 'witness', art: 'hunter_holiday', fallbackArt: 'hunter_consult', poses: ['happy'],
+    id: 'hunter_holiday', name: 'Hunter Legacy', title: 'Attribution consultant, last day (alpaca sweater)', color: '#94d82d', spot: 'witness', art: 'hunter_holiday', fallbackArt: 'hunter_consult', poses: ['happy'],
     look: { skin: '#e8b48a', hair: '#8d5524', eyes: '#2f9e44', outfit: '#2b8a3e', accent: '#f1e9da', hairStyle: 'slick', outfitStyle: 'cardigan' },
   },
   wren_holiday: {

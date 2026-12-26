@@ -67,7 +67,7 @@ export const case2: Case = {
       icon: '🗄️',
       pic: 'warehouse_readme',
       summary: 'How the data warehouse stores time.',
-      detail: 'README.md  (last edited by Data Hunter, 2024)\n\n## Timestamps\nAll timestamps are stored in UTC.\nConvert to Pacific before reporting!!!\n\n## Known issues\nThe Sales Leaderboard does not convert. TODO: fix (Hunter)',
+      detail: 'README.md  (last edited by Hunter Legacy, 2024)\n\n## Timestamps\nAll timestamps are stored in UTC.\nConvert to Pacific before reporting!!!\n\n## Known issues\nThe Sales Leaderboard does not convert. TODO: fix (Hunter)',
     },
     mug: {
       id: 'mug',

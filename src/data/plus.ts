@@ -69,7 +69,7 @@ export const PLUS: Record<string, PlusNotes> = {
       evidence: 'dashboard',
       press: [{ t: 'say', who: 'brad', pose: 'smug', text: 'It says DO NOT EDIT right in the title. That is how you know somebody cares.' }],
       catch: [
-        { t: 'say', who: 'ada', pose: 'point', text: 'The dashboard itself. "Last edited by Data Hunter, 2024." Hunter left for an alpaca farm two years ago.' },
+        { t: 'say', who: 'ada', pose: 'point', text: 'The dashboard itself. "Last edited by Hunter Legacy, 2024." Hunter left for an alpaca farm two years ago.' },
         { t: 'say', who: 'brad', pose: 'sweat', text: 'Then it has been solid for two years! Unsupervised!' },
       ],
       hint: 'Brad says the dashboard was tuned up this quarter. The dashboard says who touched it last, and when.',
