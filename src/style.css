@@ -45,6 +45,8 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 #box, #hud, #goal, #toast, #gallery, #locks, #slack .win, #shout, #banner .bar, #banner .txt, #puzzle, #invest .pin, #invest .panel,
 #modal .panel, #sheet .panel, #stage > .slam, #stage > .case-tip, #stage > .intro-card, #app > .season-card > * { zoom: var(--ui); }
 #screen > * { zoom: var(--menu); }
+/* These two are laid out for a laptop's height, so they grow as much as a case does. */
+#screen > .review, #screen > .msg-screen.closed { zoom: var(--ui); }
 
 /* ================================================================ stage */
 
@@ -302,6 +304,12 @@ body.no-shake #stage, body.no-shake #portrait.jolt { animation: none !important;
 #slack .body, #modal .doc, #puzzle .doc, .credits li { overflow-wrap: anywhere; }
 #text.narration { color: #d7def0; font-style: italic; }
 #text.thought { color: var(--thought); }
+/* The part of a line that has not been said yet holds its place, unseen. */
+#text .ahead { visibility: hidden; }
+#text em { font-style: inherit; }
+#text .loud { display: inline-block; font-weight: 800; letter-spacing: .02em; }
+#text .loud:not(.said) { animation: loud .32s ease-out; }
+@keyframes loud { 0% { transform: scale(1.12) rotate(-2deg); } 40% { transform: translateX(-2px) rotate(1.5deg); } 70% { transform: translateX(2px) rotate(-1deg); } }
 #text.testimony { color: var(--testimony); }
 #text.prompt { color: var(--prompt); }
 /* "Next line": a real button, so a keyboard player who has tabbed into the HUD can Tab on to it. Hidden (not just
@@ -378,6 +386,10 @@ body.no-shake #stage, body.no-shake #portrait.jolt { animation: none !important;
 }
 #modal .list .sel button { background: #1b2766; border-color: var(--gold); }
 #modal .icon { grid-row: span 2; font-size: 26px; }
+/* A painted item shows its picture in the list, and the rest their emoji, on the same tile. */
+#modal .list .icon { display: grid; place-items: center; align-self: start; width: 38px; height: 38px; font-size: 22px; line-height: 1; overflow: hidden; border-radius: 6px; background: #0b1030; box-shadow: 0 0 0 1px #2b3570; }
+#modal .list .icon img { display: block; width: 100%; height: 100%; object-fit: cover; }
+#modal .list button { overflow-wrap: anywhere; }
 #modal .nm { font-weight: 800; }
 #modal .sm { font-size: 13px; color: var(--muted); }
 .tag { margin-left: 6px; font-size: 10px; font-weight: 800; padding: 1px 5px; border-radius: 4px; vertical-align: 2px; color: #111; white-space: nowrap; display: inline-block; }
@@ -663,7 +675,21 @@ body.no-shake #stage, body.no-shake #portrait.jolt { animation: none !important;
   #screen .menu button small.more { margin-left: 6px; }
 }
 
-.msg-screen.closed h1 { font-size: clamp(48px, 9vw, 96px); }
+.msg-screen.closed h1 { font-size: clamp(52px, calc(9vw / var(--ui)), 100px); }
+.msg-screen.closed h1 small { display: block; margin-top: 10px; font-family: Nunito, system-ui, sans-serif; font-weight: 800; font-size: clamp(18px, 2.2vw, 26px); line-height: 1.2; letter-spacing: 0; color: #fff; -webkit-text-stroke: 0; text-shadow: none; }
+/* The verdict on the left and what follows from it on the right, so the choice to ship is on screen without scrolling. On a narrow screen it is one column. */
+.msg-screen.closed { max-width: 1120px; }
+.msg-screen.closed .ruling, .msg-screen.closed .next { display: grid; justify-items: center; align-content: center; gap: 10px; min-width: 0; }
+@media (min-width: 900px) {
+  .msg-screen.closed { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); column-gap: 40px; width: 100%; }
+}
+@media (max-width: 899px) {
+  .msg-screen.closed .ruling, .msg-screen.closed .next { display: contents; }
+  .msg-screen.closed .actions { order: 1; }
+  .msg-screen.closed :is(.ship, .menu) { order: 2; }
+  .msg-screen.closed :is(.unlock, .extras) { order: 3; }
+  .msg-screen.closed .share-verdict { order: 4; }
+}
 .msg-screen .grade { display: grid; justify-items: center; gap: 4px; margin: 4px 0 2px; }
 .msg-screen .grade .bars { display: flex; gap: 4px; }
 .msg-screen .grade .bars i { width: 30px; height: 12px; border-radius: 3px; background: #2b3354; border: 2px solid var(--ink); transform: skewX(-12deg); }
@@ -691,6 +717,57 @@ body.no-shake #stage, body.no-shake #portrait.jolt { animation: none !important;
 .dict .entry.locked dt small { color: #8a93b8; }
 #screen .title-screen .menu { gap: 8px; }
 #screen .title-screen .menu button[data-go] { min-height: 46px; font-size: 23px; }
+
+/* The Monday Slide Review. */
+#screen .review-card { display: grid; grid-template-columns: auto 1fr; gap: 0 14px; align-items: center; width: 100%; margin: 4px 0 6px; padding: 12px 18px; border: 3px solid var(--gold); border-radius: 12px; background: linear-gradient(100deg, #1b2766, #3b1d6b); box-shadow: 0 5px 0 var(--ink); color: #fff; text-align: left; font-family: Nunito, system-ui, sans-serif; letter-spacing: 0; }
+.review-card .ic { grid-row: span 2; font-size: 34px; }
+.review-card .t { font-family: var(--shout); font-size: 24px; letter-spacing: .03em; line-height: 1.1; }
+#screen .review-card .d { font-family: Nunito, system-ui, sans-serif; font-size: 14px; font-weight: 700; letter-spacing: 0; text-transform: none; line-height: 1.35; color: #dbe4ff; }
+.review { display: grid; align-content: center; justify-items: center; gap: 10px; min-height: 100%; max-width: 760px; margin: 0 auto; padding: 14px 16px; text-align: center; }
+.review .top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 14px; width: 100%; }
+.review .kicker { margin: 0; }
+.review .marks { display: flex; gap: 4px; }
+.review .marks i { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 6px; border: 2px solid #46518c; color: #aeb7d6; font: 800 12px/1 Nunito, system-ui, sans-serif; }
+.review .marks .now { border-color: var(--gold); color: var(--gold); }
+.review .marks .yes { background: #2b8a3e; border-color: #69f08b; color: #fff; }
+.review .marks .no { background: #a61e2b; border-color: #ff8787; color: #fff; }
+.review .by { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; }
+.review .by p { margin: 0; font-size: 17px; font-weight: 700; line-height: 1.35; color: #fff; }
+.review .by b { color: var(--gold); margin-right: 4px; }
+.review .face { flex: none; width: 60px; height: 60px; overflow: hidden; border-radius: 50%; border: 3px solid var(--gold); background: #2b3570; }
+.review .face :is(img, svg) { display: block; width: 210%; max-width: none; margin: -4% 0 0 -55%; }
+.review .slide { width: 100%; display: grid; place-items: center; }
+.review .frame { position: relative; width: min(100%, calc(46dvh / var(--ui) * 1.6)); aspect-ratio: 640 / 400; border: 4px solid var(--ink); border-radius: 8px; overflow: hidden; background: #fffdf6; box-shadow: 0 6px 0 rgb(0 0 0 / .4); }
+.review .frame svg { display: block; width: 100%; height: 100%; }
+.review .part { position: absolute; padding: 0; border: 2px dashed transparent; border-radius: 6px; background: transparent; cursor: pointer; }
+.review .part:is(:hover, :focus-visible) { border-color: #1c7ed6; background: rgb(28 126 214 / .1); outline: none; }
+.review .part.on { border: 3px solid #d6262f; background: rgb(255 212 59 / .3); }
+.review .found { position: absolute; border: 4px solid #d6262f; border-radius: 6px; background: rgb(255 212 59 / .25); }
+.review .stampit { position: relative; margin: -14px 0 0; max-width: 96%; rotate: -2deg; padding: 5px 14px; border: 4px solid #d6262f; border-radius: 8px; background: rgb(255 253 246 / .93); color: #c01f2b; font-family: var(--shout); font-size: clamp(20px, 3.4vw, 30px); line-height: 1.05; letter-spacing: .03em; animation: ruling .3s cubic-bezier(.2, 1.5, .4, 1); }
+.review.right .stampit { border-color: #2b8a3e; color: #237032; }
+.review .status { min-height: 2.7em; margin: 0; font-size: 16px; font-weight: 700; line-height: 1.35; color: #e3e8f5; max-width: 62ch; }
+.review .menu { display: flex !important; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.review .menu .copy { min-height: 52px; padding: 8px 26px; border-radius: 10px; background: #162154; border: 3px solid var(--box-edge); box-shadow: 0 4px 0 var(--ink); font-family: var(--shout); font-size: 26px; letter-spacing: .04em; color: #fff; }
+#screen .review button.leave[data-go] { min-height: 32px; padding: 4px 12px; border: 0; background: none; box-shadow: none; color: #b9c3e6; font: 700 14px/1.2 Nunito, system-ui, sans-serif; letter-spacing: 0; text-decoration: underline; }
+.review.end h1 { font-size: clamp(90px, calc(16vw / var(--ui)), 150px); line-height: .9; color: #69f08b; -webkit-text-stroke: 5px var(--ink); paint-order: stroke fill; text-shadow: 6px 7px 0 var(--ink); animation: stamp .5s cubic-bezier(.2, 1.6, .4, 1); }
+.review.end h1 small { font-size: .45em; color: #fff; }
+.review.end .by { width: auto; max-width: 520px; }
+@media (max-width: 520px) {
+  .review { gap: 8px; padding: 10px 10px; }
+  .review .marks i { width: 22px; height: 22px; }
+  .review .by p { font-size: 15px; }
+  .review .face { width: 48px; height: 48px; }
+  #screen .review .menu button:not(.leave) { padding: 6px 14px; font-size: 21px; min-height: 46px; }
+}
+
+/* The verdict, over the room: the words land one at a time. */
+#app > .verdict { position: absolute; inset: 0; z-index: 12; overflow: hidden; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 24px; text-align: center; cursor: pointer; background: radial-gradient(ellipse at 50% 42%, rgb(5 5 14 / .35), rgb(5 5 14 / .86)); animation: fadeIn .6s ease-out; }
+.verdict .words { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 .28em; transform: rotate(-3deg); font-family: var(--shout); font-size: clamp(64px, calc(15vw / var(--ui)), 190px); line-height: .95; letter-spacing: .02em; zoom: var(--ui); }
+.verdict .words b { font-weight: 400; color: #69f08b; -webkit-text-stroke: 6px var(--ink); paint-order: stroke fill; text-shadow: 7px 8px 0 var(--ink); visibility: hidden; text-transform: uppercase; }
+.verdict .words b.on { visibility: visible; animation: ruling .3s cubic-bezier(.2, 1.5, .4, 1); }
+@keyframes ruling { from { transform: scale(3); opacity: 0; } }
+.verdict .aside { padding: 6px 18px; border-radius: 999px; background: rgb(5 5 14 / .8); font-weight: 800; font-size: clamp(17px, 2.2vw, 28px); color: #fff; opacity: 0; }
+.verdict.cheer .aside { opacity: 1; animation: fadeIn .35s ease-out; }
 
 /* Verdict confetti. Paper falls once, then stays out of the way. */
 .confetti { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }

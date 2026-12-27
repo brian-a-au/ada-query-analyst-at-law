@@ -396,6 +396,7 @@ export class Game {
         this.view.setGoal(null);
         const found = this.store.foundOf(this.baseId);
         const missed = this.extras.list.filter((e) => !found.includes(e.id)).map((e) => e.label);
+        await this.view.verdict(s.title);
         // Already-closed cases have their dictionary entry, so only a first verdict announces one.
         const pick = await this.view.caseClosed(s.title, s.text, this.credibility, this.max, this.c.plusOf || this.store.isCompleted(this.baseId) ? null : (DICTIONARY[this.baseId] ?? null), {
           extras: this.extras.list.length ? { found: this.extras.list.length - missed.length, total: this.extras.list.length, missed } : null,

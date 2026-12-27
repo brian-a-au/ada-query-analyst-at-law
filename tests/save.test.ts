@@ -102,6 +102,8 @@ describe('Store', () => {
     a.markGag('intro:skyler');
     a.setSettings({ textSpeed: 'slow', unlockAll: true });
     a.setCheckpoint({ caseId: 'nine-am-midnight', step: 3, credibility: 4, owned: ['deck'], seen: [], spot: 'judge', retry: { step: 2, owned: ['deck'], spot: 'judge' }, tried: { 'p:brad#Show me "the" chart.': ['deck?a=b'] } });
+    a.setReview(9, '2026-12-27');
+    a.setReview(4, '2026-12-27');
     a.markRead('abc123');
     const text = a.copy();
     browser();
@@ -118,6 +120,8 @@ describe('Store', () => {
     expect(again.gagSeen('intro:skyler')).toBe(true);
     expect(again.checkpoint).toEqual(a.checkpoint);
     expect(again.isRead('abc123')).toBe(true);
+    // The best score, and the first one of the day.
+    expect(again.review).toEqual({ best: 9, decks: 2, day: '2026-12-27', dayScore: 9 });
     expect(again.settings.textSpeed).toBe('fast');
     expect(again.settings.unlockAll).toBe(true);
     expect(again.fresh).toBe(false);

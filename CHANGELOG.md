@@ -8,6 +8,18 @@ The version numbers follow [Semantic Versioning](https://semver.org/). In this g
 - The second number changes when a release adds cases or features.
 - The third number changes when a release only fixes bugs or wording.
 
+## 1.7.0 (2026-12-27)
+
+This release adds a short game to come back to, and it changes how lines and verdicts are shown. Your saved game still works, and no case starts again.
+
+- The Monday Slide Review is new. You see ten slides and tap the part that misleads, or you say that the slide is fine. Some of them are honest. There is a new deck every day, it is the same for everybody, and you can play as many other decks as you like. It is on the case list once Series A is closed.
+- People now pause when they speak. A line waits a moment at a comma, at the end of a sentence and at "...", and the speaker's mouth closes. Shouted words are bigger and louder.
+- Words no longer jump to the next row while a line is typed.
+- The verdict is now said in the room, one word at a time with the gavel, before the results page. A tap or a key skips it.
+- On a wide window the results page has two columns, so you can see the action items you must choose from without scrolling. On a phone they come before the extras.
+- The list in the Evidence Drive shows an item's picture when it has one.
+- Footnotes on slides are larger, so you can read them on a phone.
+
 ## 1.6.0 (2026-12-27)
 
 This release adds season scenes, more puzzles and music that builds. Your saved game still works. Series A Cases 7 and 8, Series AI Case II, Series B Cases 5 and 6, Pre-Seed Cases −2 and −1, Series C Case 5 and Series D Case I have new steps, so a game in progress in one of them starts that case again.

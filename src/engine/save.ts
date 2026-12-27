@@ -61,8 +61,17 @@ interface SaveData {
   gags?: string[];
   /** When each case was first closed, in milliseconds. Kept from the Series C update on, so older closings have none. */
   closedAt?: Record<string, number>;
+  /** The Monday Slide Review: best score, decks finished, and the score on the deck of a day (`YYYY-MM-DD`). */
+  review?: Review;
   checkpoint: Checkpoint | null;
   settings: Settings;
+}
+
+export interface Review {
+  best: number;
+  decks: number;
+  day?: string;
+  dayScore?: number;
 }
 
 const KEY = 'objection-handling.save.v1';
@@ -103,6 +112,12 @@ function readCheckpoint(v: unknown): Checkpoint | null {
   };
 }
 
+function readReview(v: unknown): Review | undefined {
+  if (!isObject(v) || !isNumber(v.best) || !isNumber(v.decks)) return undefined;
+  const day = typeof v.day === 'string' && /^\d{4}-\d\d-\d\d$/.test(v.day) && isNumber(v.dayScore) ? { day: v.day, dayScore: v.dayScore } : {};
+  return { best: v.best, decks: v.decks, ...day };
+}
+
 /** Reads a saved copy. Null when the file is not one. */
 export function readCopy(text: string): SaveCopy | null {
   let file: unknown;
@@ -124,6 +139,7 @@ export function readCopy(text: string): SaveCopy | null {
       found: Object.fromEntries(Object.entries(isObject(s.found) ? s.found : {}).filter(([k]) => isId(k)).map(([k, v]) => [k, ids(v)])),
       gags: ids(s.gags),
       closedAt: table(s.closedAt, isNumber),
+      ...(readReview(s.review) ? { review: readReview(s.review)! } : {}),
       checkpoint: readCheckpoint(s.checkpoint),
       settings: { ...DEFAULTS.settings, ...(settings.unlockAll === true ? { unlockAll: true } : {}), ...(settings.plusTest === true ? { plusTest: true } : {}) },
     },
@@ -305,6 +321,15 @@ export class Store {
     this.data.best = { ...this.data.best, [caseId]: credibility };
     this.write();
     return true;
+  }
+  get review(): Review {
+    return this.data.review ?? { best: 0, decks: 0 };
+  }
+  /** A finished deck. Only the first score on a day's deck is kept for that day. */
+  setReview(score: number, day: string | null) {
+    const r = this.review;
+    this.data.review = { ...r, best: Math.max(r.best, score), decks: r.decks + 1, ...(day && r.day !== day ? { day, dayScore: score } : {}) };
+    this.write();
   }
   gagSeen(id: string): boolean {
     return !!this.data.gags?.includes(id);

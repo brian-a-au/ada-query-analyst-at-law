@@ -93,6 +93,7 @@ function player(c: Case, mode: Mode, opts: { quitAt?: number; fix?: number; wron
     async say(_w: unknown, text: string) { tick('say', true); log.push(text); },
     async slack() { tick('slack'); },
     async seasonCard() { tick('seasonCard'); },
+    async verdict() { tick('verdict'); },
     async film() { tick('film'); return true; }, endFilm: quiet,
     async shout() { tick('shout'); },
     async react() { tick('react'); },

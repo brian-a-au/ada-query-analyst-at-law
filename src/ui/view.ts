@@ -12,6 +12,8 @@ import { fit, watchFit } from './fit';
 import { askInstall, forgetAll, installBy, offlineState, saveAll } from './offline';
 import { REACTION_GAP, REACTION_REST, cryFor, reactionFor, reactionKeys } from '../data/reactions';
 import { LEVELS, blip, cuesInText, play, playVoice, preloadVoices, setAmbience, preloadMusic, setHeartbeat, setHeat, setMusic, setMusicEnabled, setVolume, filmCue, stopFilmCue, unlockAudio, type Cue, type Track, type Voice } from './audio';
+import type { ReviewSlide } from '../data/review';
+import { breath, pieces } from './delivery';
 import { backgroundArt, coverArt, filmArt, deskArt, exactPose, propArt, spriteArt, titleArt } from './art';
 import { RATINGS, type DictEntry } from '../data/dictionary';
 import { BIOS } from '../data/bios';
@@ -265,6 +267,15 @@ const SCREEN_TAP_GUARD = 350;
 
 /** How long auto-play leaves a finished line up, in milliseconds: a breath, and then time for every character. */
 export const readingTime = (text: string, speed: AutoSpeed): number => (700 + text.length * 42) * { slow: 1.5, normal: 1, fast: 0.6 }[speed];
+
+/** A verdict's title in two: the ruling, and the remark in brackets after it. */
+const ruling = (title: string): [string, string] => {
+  const m = /^([^(]*?)\s*(\(.*\))?$/.exec(title);
+  return [m?.[1] || title, m?.[2] ?? ''];
+};
+
+/** Falling paper for a verdict, always the same. */
+const confetti = (n: number) => Array.from({ length: n }, (_, i) => `<i style="left:${(i * 37) % 100}%;animation-delay:${(i % 7) * 0.18}s;background:${['#ffd43b', '#ff6b6b', '#69f08b', '#22b8cf', '#da77f2'][i % 5]}"></i>`).join('');
 
 /** A case's cover picture, or nothing until it has one. The title beside it says what a screen reader needs. */
 const coverImg = (id: string): string => {
@@ -1697,6 +1708,98 @@ export class View {
     });
   }
 
+  /**
+   * The Monday Slide Review: a deck of slides, one at a time. The player taps the part that misleads, or says the slide
+   * is fine, and sees at once what was wrong with it. There is no clock. Resolves with the marks, one per slide, or null
+   * when the player left before the end.
+   */
+  async slideReview(cards: ReviewSlide[], people: Record<string, Character>, name: string): Promise<boolean[] | null> {
+    const marks: boolean[] = [];
+    const row = (at: number) => `<div class="marks" role="img" aria-label="Slide ${at + 1} of ${cards.length}. ${marks.filter(Boolean).length} right so far.">${cards.map((_, i) => `<i class="${i < marks.length ? (marks[i] ? 'yes' : 'no') : i === at ? 'now' : ''}">${i < marks.length ? (marks[i] ? '✓' : '✗') : i + 1}</i>`).join('')}</div>`;
+    const face = (who: string, pose: Pose) => {
+      const c = people[who]!;
+      const a = artFor(c, pose);
+      return `<div class="face">${a ? `<img src="${a.still}" alt="">` : portraitSVG(c.look, pose)}</div>`;
+    };
+    for (const [i, c] of cards.entries()) {
+      const parts = slideParts(c.slide);
+      const who = people[c.who]!;
+      let picked: string | null = null;
+      play(i ? 'page' : 'open');
+      const go = await this.screenWith(`
+        <div class="review">
+          <div class="top"><span class="kicker">${esc(name)}</span>${row(i)}</div>
+          <div class="by">${face(c.who, 'happy')}<p><b>${esc(who.name)}</b> ${esc(c.line)}</p></div>
+          <div class="slide"><div class="frame">${slideSVG(c.slide)}${parts.map((p) => `<button type="button" class="part" data-part="${esc(p.id)}" aria-pressed="false" aria-label="${esc(p.label)}" style="left:${p.box[0]}%;top:${p.box[1]}%;width:${p.box[2]}%;height:${p.box[3]}%"></button>`).join('')}</div></div>
+          <p class="status" role="status">Tap the part that misleads, or let the slide stand.</p>
+          <div class="menu"><button type="button" data-go="fine">This slide is fine</button><button type="button" data-go="object" class="primary" disabled>Object ▶</button></div>
+          <button type="button" data-go="leave" class="leave">Leave the meeting</button>
+        </div>`, (root) => {
+        const status = root.querySelector('.status')!;
+        const object = root.querySelector<HTMLButtonElement>('[data-go=object]')!;
+        root.querySelector('.frame')!.addEventListener('click', (e) => {
+          const b = (e.target as HTMLElement).closest<HTMLElement>('.part');
+          if (!b) return;
+          for (const p of root.querySelectorAll('.part')) {
+            p.classList.toggle('on', p === b);
+            p.setAttribute('aria-pressed', String(p === b));
+          }
+          picked = b.dataset.part!;
+          play('tick');
+          status.textContent = parts.find((p) => p.id === picked)!.label;
+          object.disabled = false;
+        });
+      });
+      if (go === 'leave') return null;
+      const said = go === 'fine' ? null : picked;
+      const right = said === null ? !c.answer.length : c.answer.includes(said);
+      marks.push(right);
+      play(right ? (c.answer.length ? 'stamp' : 'lead') : 'bounce');
+      const missed = right ? '' : c.answer.length ? (said === null ? 'You let it stand.' : 'Not that part.') : 'You objected to an honest slide.';
+      const box = c.answer.length && !c.fixed ? parts.find((p) => p.id === c.answer[0])!.box : null;
+      const on = await this.screenWith(`
+        <div class="review ${right ? 'right' : 'missed'}">
+          <div class="top"><span class="kicker">${c.fixed ? 'The same data, drawn honestly' : c.answer.length ? 'The part that misleads' : 'An honest slide'}</span>${row(i + 1)}</div>
+          <div class="by">${face(c.who, c.answer.length ? 'sweat' : 'smug')}<p><b>${right ? 'Sustained!' : 'Overruled.'}</b> ${esc(missed)}</p></div>
+          <div class="slide"><div class="frame">${slideSVG(c.fixed ?? c.slide)}${box ? `<span class="found" style="left:${box[0]}%;top:${box[1]}%;width:${box[2]}%;height:${box[3]}%"></span>` : ''}</div></div>
+          <p class="stampit">${esc(c.stamp)}</p>
+          <p class="status why" role="status">${esc(c.why)}</p>
+          <div class="menu"><button type="button" data-go="next" class="primary" data-autofocus>${i + 1 < cards.length ? 'Next slide ▶' : 'See the result ▶'}</button></div>
+        </div>`);
+      if (on !== 'next') return null;
+    }
+    return marks;
+  }
+
+  /** The end of a deck: the score, what somebody makes of it, and a result to copy that gives no slide away. */
+  async reviewResult(r: { name: string; marks: boolean[]; best: number; note: string; who: Character; text: string; copy: string }): Promise<string> {
+    const score = r.marks.filter(Boolean).length;
+    setMusic('verdict');
+    play(score === r.marks.length ? 'perfect' : 'verdict');
+    if (score >= 8) window.setTimeout(() => play('applause'), 500);
+    const a = artFor(r.who, score >= 5 ? 'happy' : 'smug');
+    const go = await this.screenWith(`
+      <div class="review end">
+        <span class="kicker">${esc(r.name)}</span>
+        <h1 tabindex="-1">${score}<small>/${r.marks.length}</small></h1>
+        <div class="marks" role="img" aria-label="${score} of ${r.marks.length} right">${r.marks.map((m) => `<i class="${m ? 'yes' : 'no'}">${m ? '✓' : '✗'}</i>`).join('')}</div>
+        <div class="by"><div class="face">${a ? `<img src="${a.still}" alt="">` : portraitSVG(r.who.look, 'happy')}</div><p><b>${esc(r.who.name)}</b> ${esc(r.text)}</p></div>
+        <p class="status">Best score: ${r.best} of ${r.marks.length}. ${esc(r.note)}</p>
+        <div class="menu"><button type="button" data-go="again" class="primary" data-autofocus>Another deck</button><button type="button" class="copy">Copy my result</button><button type="button" data-go="back">Back to the cases</button></div>
+        ${score >= 8 ? `<div class="confetti" aria-hidden="true">${confetti(28)}</div>` : ''}
+      </div>`, (root) => {
+      const copy = root.querySelector<HTMLButtonElement>('.copy')!;
+      copy.addEventListener('click', () => {
+        void (navigator.clipboard?.writeText(r.copy) ?? Promise.reject(new Error('no clipboard'))).then(
+          () => (copy.textContent = 'Copied ✓'),
+          () => (copy.textContent = 'Could not copy'),
+        );
+      });
+    });
+    setMusic('title');
+    return go;
+  }
+
   /** After a catch: the name of the trick, and the same chart drawn honestly. */
   slideReveal(crime: string, slide: Slide, note: string | null, redrawn: boolean): Promise<void> {
     this.checkQuit();
@@ -1851,8 +1954,8 @@ export class View {
     const at = word ? text.toLowerCase().indexOf(word.toLowerCase()) : -1;
     let caught = false;
     for (let i = 0; i <= text.length; i = i < text.length ? nextCut(text, i) : i + 1) {
-      if (caught) this.text.innerHTML = `${esc(text.slice(0, at))}<mark>${esc(text.slice(at, at + word!.length))}</mark>${esc(text.slice(at + word!.length, i))}`;
-      else this.text.textContent = text.slice(0, i);
+      if (caught) this.text.innerHTML = `${esc(text.slice(0, at))}<mark>${esc(text.slice(at, at + word!.length))}</mark>${esc(text.slice(at + word!.length, i))}<span class="ahead">${esc(text.slice(i))}</span>`;
+      else this.text.innerHTML = `${esc(text.slice(0, i))}<span class="ahead">${esc(text.slice(i))}</span>`;
       if (at >= 0 && i >= at + word!.length && !caught) {
         caught = true;
         // The tell has its own pose when the art exists; otherwise the witness just sweats.
@@ -1861,7 +1964,7 @@ export class View {
         // The exact picture, never a fall back to the normal pose: that would leave the witness looking calm.
         this.show(who, exactPose(who.art ?? who.id, tell) ? tell : 'sweat', 'witness');
         this.doFlash();
-        this.text.innerHTML = `${esc(text.slice(0, at))}<mark>${esc(text.slice(at, at + word!.length))}</mark>`;
+        this.text.innerHTML = `${esc(text.slice(0, at))}<mark>${esc(text.slice(at, at + word!.length))}</mark><span class="ahead">${esc(text.slice(at + word!.length))}</span>`;
         await this.wait(1100);
       }
       await this.wait(55);
@@ -2355,8 +2458,9 @@ export class View {
       const finish = () => {
         if (done) return;
         done = true;
-        clearInterval(timer);
-        this.text.textContent = text;
+        clearTimeout(timer);
+        // Shouted words keep their look once the line is out, however it got there.
+        this.text.replaceChildren(...(cls === 'testimony' ? [text] : pieces(text).map((p) => (p.loud ? Object.assign(document.createElement('em'), { className: 'loud said', textContent: p.text }) : p.text))));
         this.portrait.classList.remove('talking');
         this.advanceHandler = null;
         this.finishTyping = null;
@@ -2365,19 +2469,49 @@ export class View {
       };
       this.rejectCurrent = (e) => {
         done = true;
-        clearInterval(timer);
+        clearTimeout(timer);
         this.portrait.classList.remove('talking');
         reject(e);
       };
       this.finishTyping = finish;
       this.advanceHandler = finish;
       if (ms === 0) return finish();
-      timer = window.setInterval(() => {
-        i = nextCut(text, i);
-        this.text.textContent = text.slice(0, i);
-        if (voice && /[\p{L}\p{N}]/u.test(text[i - 1] ?? '')) blip(voice);
-        if (i >= text.length) finish();
-      }, ms);
+      // The whole line is laid out from the start, with the part still to come unseen, so a word never begins at
+      // the end of one row and jumps to the next.
+      const parts = (cls === 'testimony' ? [{ text, loud: false }] : pieces(text)).map((p) => {
+        const box = document.createElement(p.loud ? 'em' : 'span');
+        const said = document.createTextNode('');
+        const ahead = document.createElement('span');
+        ahead.className = 'ahead';
+        ahead.textContent = p.text;
+        box.append(said, ahead);
+        return { ...p, box, said, ahead };
+      });
+      this.text.replaceChildren(...parts.map((p) => p.box));
+      let at = 0; // the piece being said, and where it starts
+      let from = 0;
+      const mouth = this.portrait.classList.contains('talking');
+      const step = () => {
+        i = Math.min(nextCut(text, i), text.length);
+        while (i > from + parts[at]!.text.length) {
+          const p = parts[at]!;
+          p.said.data = p.text;
+          p.ahead.textContent = '';
+          from += p.text.length;
+          at++;
+        }
+        const p = parts[at]!;
+        if (p.loud && !p.said.data) p.box.className = 'loud';
+        p.said.data = p.text.slice(0, i - from);
+        p.ahead.textContent = p.text.slice(i - from);
+        if (voice && /[\p{L}\p{N}]/u.test(text[i - 1] ?? '')) blip(voice, p.loud);
+        if (i >= text.length) return finish();
+        const rest = breath(text, i);
+        // The mouth closes while the speaker takes a breath.
+        if (mouth) this.portrait.classList.toggle('talking', rest < 5);
+        timer = window.setTimeout(step, ms * rest);
+      };
+      timer = window.setTimeout(step, ms);
     });
   }
 
@@ -2647,7 +2781,10 @@ export class View {
       const li = document.createElement('li');
       li.dataset.id = ev.id;
       li.innerHTML = `<button type="button"><span class="icon"></span><span class="nm"></span><span class="sm"></span></button>`;
-      (li.querySelector('.icon') as HTMLElement).textContent = ev.icon;
+      const thumb = propArt(ev.pic ?? ev.id);
+      const icon = li.querySelector('.icon') as HTMLElement;
+      if (thumb) icon.innerHTML = `<img src="${thumb}" alt="" loading="lazy">`;
+      else icon.textContent = ev.icon;
       const nm = li.querySelector('.nm') as HTMLElement;
       nm.textContent = ev.name;
       if (ev.chart) nm.insertAdjacentHTML('beforeend', `<span class="tag chart">${ev.chart.table ? 'TABLE' : 'CHART'}</span>`);
@@ -3602,7 +3739,7 @@ export class View {
     if (go === 'appendix') await run([appendix], () => `A-1 / A-${pages - deck.length}`, 'appendix');
   }
 
-  caseSelect(cards: CaseCard[], head: { title: string; note?: string } = { title: 'Case select' }): Promise<string> {
+  caseSelect(cards: CaseCard[], head: { title: string; note?: string; /** The Monday Slide Review, once it is open: one line about it. */ review?: string } = { title: 'Case select' }): Promise<string> {
     // A case that ends without a verdict screen (the New Game+ opening scene) comes straight here: its room tone and Skip stop too.
     setAmbience(null);
     setMusic('title');
@@ -3626,6 +3763,7 @@ export class View {
       <div class="select-screen">
         <h2${head.note ? ' class="long"' : ''}>${esc(head.title)}</h2>
         ${head.note ? `<p class="note">${esc(head.note)}</p>` : ''}
+        ${head.review ? `<button type="button" data-go="review" class="review-card"><span class="ic" aria-hidden="true">📊</span><span class="t">The Monday Slide Review</span><span class="d">${esc(head.review)}</span></button>` : ''}
         ${seasons.map((sn) => `<div class="kicker">${esc(sn)} <span class="prog">${cards.filter((c) => c.season === sn && c.status === 'done').length} of ${cards.filter((c) => c.season === sn).length} closed</span></div><div class="cases">${cards.filter((c) => c.season === sn).map(card).join('')}</div>`).join('')}
         <button type="button" data-go="back" class="back">← Back</button>
       </div>`);
@@ -3778,6 +3916,79 @@ export class View {
    * The verdict screen. With `choices`, the player must pick one action item to really ship;
    * the promise resolves with its id (otherwise null).
    */
+  /**
+   * The verdict, said out loud in the room: the words land one at a time with the gavel, and then the gallery is on its
+   * feet. A tap goes straight on. The results page comes next (`caseClosed`).
+   */
+  async verdict(title: string) {
+    this.checkQuit();
+    if (this.skipping) return;
+    const [main, aside] = ruling(title);
+    const words = main.split(' ');
+    const box = document.createElement('div');
+    box.className = 'verdict';
+    // The results page has the same words as its heading, where a screen reader finds them.
+    box.setAttribute('aria-hidden', 'true');
+    box.innerHTML = `<div class="words">${words.map((w) => `<b>${esc(w)}</b>`).join(' ')}</div>${aside ? `<div class="aside">${esc(aside)}</div>` : ''}<div class="confetti"></div>`;
+    el('#app').appendChild(box);
+    let over = false;
+    const pause = (ms: number) => new Promise<void>((resolve, reject) => {
+      if (over) return resolve();
+      const off = () => {
+        clearTimeout(t);
+        box.removeEventListener('click', tap);
+        window.removeEventListener('keydown', key, true);
+        this.waits.delete(stop);
+      };
+      const done = () => {
+        off();
+        resolve();
+      };
+      const tap = () => {
+        over = true;
+        done();
+      };
+      const key = (e: KeyboardEvent) => {
+        if (e.ctrlKey || e.metaKey || e.altKey || e.key === 'Tab') return;
+        e.preventDefault();
+        e.stopPropagation();
+        if (!e.repeat) tap();
+      };
+      const stop = () => {
+        off();
+        reject(new Quit());
+      };
+      const t = window.setTimeout(done, ms);
+      box.addEventListener('click', tap);
+      window.addEventListener('keydown', key, true);
+      this.waits.add(stop);
+    });
+    try {
+      setMusic(null);
+      this.camera.move(0.9, 0.8);
+      await pause(650);
+      for (const [i, b] of [...box.querySelectorAll('b')].entries()) {
+        if (over) break;
+        b.classList.add('on');
+        play('gavel');
+        this.shake();
+        this.buzz(40);
+        if (i === words.length - 1) {
+          this.doFlash('white');
+          play('verdict');
+        }
+        await pause(i === words.length - 1 ? 420 : 460);
+      }
+      if (over) return;
+      play('applause');
+      box.classList.add('cheer');
+      box.querySelector('.confetti')!.innerHTML = confetti(44);
+      await pause(1700);
+    } finally {
+      box.remove();
+    }
+  }
+
   async caseClosed(
     title: string,
     text: string,
@@ -3800,10 +4011,9 @@ export class View {
     // The case list comes next, not the title: room tone and Skip stop here, or they would carry over to it.
     setAmbience(null);
     this.setSkip(false);
-    play('verdict');
-    // The gallery is on its feet once the stamp has landed, and a verdict without a scratch gets its bells.
-    window.setTimeout(() => play('applause'), 650);
-    if (credibility === max && !more.part) window.setTimeout(() => play('perfect'), 1500);
+    // A verdict without a scratch gets its bells, once the gallery has had its say (`verdict`).
+    if (credibility === max && !more.part) window.setTimeout(() => play('perfect'), 700);
+    const [main, aside] = ruling(title);
     const x = more.extras;
     const extras = x ? `<p class="extras">★ Extras found: <b>${x.found} of ${x.total}</b>${x.missed.length ? `. Still out there: ${esc([...new Set(x.missed)].map((m) => (x.missed.filter((y) => y === m).length > 1 ? `${x.missed.filter((y) => y === m).length} × ${m}` : m)).join(', '))}.` : ' ✓'}</p>` : '';
     const menu = more.choices
@@ -3813,15 +4023,19 @@ export class View {
     const items = text.replace(/^Action items:\s*/i, '').split(/(?<=\))\.\s*/).map((s) => s.trim().replace(/\.$/, '')).filter(Boolean);
     const go = await this.screenWith(`
       <div class="msg-screen win closed">
+        <div class="ruling">
         <div class="kicker">Case closed</div>
-        <h1 tabindex="-1" data-autofocus>${esc(title)}</h1>
+        <h1 tabindex="-1" data-autofocus>${esc(main)}${aside ? ` <small>${esc(aside)}</small>` : ''}</h1>
         <div class="grade"><span class="bars">${'<i class="on"></i>'.repeat(credibility)}${'<i></i>'.repeat(max - credibility)}</span><b>${esc(RATINGS[Math.round((credibility / max) * 5)] ?? '')}</b><small>${more.part ? 'Played from a part of the case, so your grade stays as it was' : `Credibility ${credibility} of ${max}`}</small></div>
-        <ul class="actions"><li class="head">Action items</li>${items.map((it, i) => `<li class="${i === items.length - 1 ? 'open' : ''}">${esc(it)}</li>`).join('')}</ul>
         ${entry ? `<p class="unlock">📖 New in your Data Dictionary: <b>${esc(entry.term)}</b></p>` : ''}
         ${extras}
         ${more.share && !more.part ? '<button type="button" class="share-verdict">📸 Share this verdict</button>' : ''}
+        </div>
+        <div class="next">
+        <ul class="actions"><li class="head">Action items</li>${items.map((it, i) => `<li class="${i === items.length - 1 ? 'open' : ''}">${esc(it)}</li>`).join('')}</ul>
         ${menu}
-        <div class="confetti" aria-hidden="true">${Array.from({ length: 28 }, (_, i) => `<i style="left:${(i * 37) % 100}%;animation-delay:${(i % 7) * 0.18}s;background:${['#ffd43b', '#ff6b6b', '#69f08b', '#22b8cf', '#da77f2'][i % 5]}"></i>`).join('')}</div>
+        </div>
+        <div class="confetti" aria-hidden="true">${confetti(28)}</div>
       </div>`, (root) => {
       const btn = root.querySelector<HTMLButtonElement>('.share-verdict');
       if (!btn || !more.share) return;

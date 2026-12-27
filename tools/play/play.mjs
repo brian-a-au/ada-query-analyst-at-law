@@ -721,6 +721,76 @@ async function caseFile() {
   return bad;
 }
 
+// ---------------------------------------------------------------- the Monday Slide Review
+// The deck of the day, from the case list to the result: every slide has to fit, every part has to be big enough to tap,
+// one answer is wrong on purpose, and the score, the save and the line on the case list have to agree.
+async function slideReview() {
+  const bad = [];
+  const size = phone ? { width: 360, height: 640 } : DESK;
+  const ctx = await browser.newContext({ viewport: size, ...(phone ? PHONE : {}) });
+  const page = await ctx.newPage();
+  page.on('console', (m) => m.type() === 'error' && bad.push(m.text().slice(0, 300)));
+  page.on('pageerror', (e) => bad.push(e.message));
+  const axe = async (where) => {
+    const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+    for (const v of r.violations) bad.push(`${where}: axe ${v.id}: ${v.help} (${v.nodes.slice(0, 2).map((n) => n.target.join(' ')).join(', ')})`);
+  };
+  await page.goto(url);
+  await page.waitForSelector('#screen [data-go=select]');
+  await page.evaluate((ids) => localStorage.setItem('objection-handling.save.v1', JSON.stringify({ version: 1, completed: ids, best: {}, checkpoint: null, settings: { textSpeed: 'instant', shake: true } })), MAIN.slice(0, 8));
+  await page.reload();
+  await page.waitForSelector('#screen [data-go=select]');
+  await page.waitForTimeout(700); // a screen takes no tap in its first moments
+  await page.click('#screen [data-go=select]');
+  const cards = await page.evaluate(async () => {
+    const d = new Date();
+    const day = [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
+    return (await import('/src/data/review.ts')).deck(day).map((c) => ({ id: c.id, answer: c.answer }));
+  });
+  await page.click('.review-card');
+  for (const [i, c] of cards.entries()) {
+    await page.waitForSelector('.review [data-go=fine]');
+    for (const x of await page.evaluate(() => {
+      const out = [];
+      for (const el of document.querySelectorAll('.review .part')) {
+        const r = el.getBoundingClientRect();
+        if (r.width < 23.5 || r.height < 23.5) out.push(`${el.dataset.part} is ${Math.round(r.width)}x${Math.round(r.height)}`);
+      }
+      const last = document.querySelector('.review .leave').getBoundingClientRect();
+      if (last.bottom > innerHeight) out.push(`the buttons end at ${Math.round(last.bottom)} of ${innerHeight}`);
+      return out;
+    })) bad.push(`slide ${c.id}: ${x}`);
+    if (!i) {
+      await page.screenshot({ path: `${out}/review.png` });
+      await axe('slide review');
+    }
+    // The second slide is answered wrongly, whichever kind it is.
+    const tap = i === 1 ? (c.answer.length ? null : 'title') : c.answer[0];
+    if (tap) await page.click(`.review .part[data-part="${tap}"]`);
+    await page.click(`.review [data-go=${tap ? 'object' : 'fine'}]`);
+    await page.waitForSelector('.review [data-go=next]');
+    const low = await page.evaluate(() => Math.round(document.querySelector('.review [data-go=next]').getBoundingClientRect().bottom - innerHeight));
+    if (low > 0) bad.push(`slide ${c.id}: Next is ${low}px under the edge`);
+    if (!i) {
+      await page.waitForTimeout(400);
+      await page.screenshot({ path: `${out}/review-answer.png` });
+      await axe('slide review, answered');
+    }
+    await page.click('.review [data-go=next]');
+  }
+  await page.waitForSelector('.review.end');
+  await page.waitForTimeout(700);
+  await page.screenshot({ path: `${out}/review-end.png` });
+  await axe('slide review, result');
+  const score = await page.textContent('.review.end h1');
+  if (score !== '9/10') bad.push(`nine right answers and a wrong one scored ${score}`);
+  await page.click('.review [data-go=back]');
+  const line = await page.textContent('.review-card .d');
+  if (!line.includes('9 of 10')) bad.push(`the case list says "${line}"`);
+  await ctx.close();
+  return bad;
+}
+
 // ---------------------------------------------------------------- run
 const report = {};
 let failed = 0;
@@ -745,6 +815,13 @@ if (phone && engine !== firefox) {
   report.caseFile = { result: bad.length ? 'failed' : 'ok', layout: bad };
   if (bad.length) failed++;
   console.log(`${bad.length ? 'FAIL' : 'ok  '} a closed case's file, one of its parts, and auto-play`);
+  for (const x of bad) console.log(`       ${x}`);
+}
+{
+  const bad = await slideReview().catch((e) => [`crash: ${String(e).split('\n')[0].slice(0, 200)}`]);
+  report.slideReview = { result: bad.length ? 'failed' : 'ok', layout: bad };
+  if (bad.length) failed++;
+  console.log(`${bad.length ? 'FAIL' : 'ok  '} the Monday Slide Review, one deck`);
   for (const x of bad) console.log(`       ${x}`);
 }
 for (const c of cases) {
