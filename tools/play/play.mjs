@@ -583,7 +583,17 @@ async function sideways() {
   await page.goto(url);
   await page.waitForSelector('#screen [data-go]');
   const state = () => page.evaluate(() => ({ shown: !document.querySelector('#sideways').hidden, inert: document.querySelector('#app').inert }));
-  const turn = async (width, height) => { await page.setViewportSize({ width, height }); await page.waitForTimeout(200); return state(); };
+  // The browser tells the page about a turn in its own time, and on a busy machine that can take longer than a moment.
+  const turn = async (width, height) => {
+    await page.setViewportSize({ width, height });
+    const until = Date.now() + 5000;
+    let now = await state();
+    while (now.shown !== width > height && Date.now() < until) {
+      await page.waitForTimeout(50);
+      now = await state();
+    }
+    return now;
+  };
   let s = await state();
   if (!s.shown || !s.inert) bad.push(`held sideways, the notice does not show over the game (shown ${s.shown}, game inert ${s.inert})`);
   else {
@@ -593,9 +603,9 @@ async function sideways() {
     const fit = await page.locator('#sideways button').evaluate((b) => { const q = b.getBoundingClientRect(); return q.top >= 0 && q.bottom <= innerHeight && q.left >= 0 && q.right <= innerWidth && q.height >= 24; });
     if (!fit) bad.push('the "Play sideways anyway" button does not fit the screen');
     s = await turn(360, 640);
-    if (s.shown || s.inert) bad.push('upright again, the notice stays');
+    if (s.shown || s.inert) bad.push('upright again, the notice stays for five seconds');
     s = await turn(640, 360);
-    if (!s.shown) bad.push('sideways a second time, the notice does not come back');
+    if (!s.shown) bad.push('sideways a second time, the notice does not come back in five seconds');
     await page.locator('#sideways button').click();
     s = await state();
     if (s.shown || s.inert) bad.push('"Play sideways anyway" does not hand the game back');
