@@ -8,7 +8,7 @@ The version numbers follow [Semantic Versioning](https://semver.org/). In this g
 - The second number changes when a release adds cases or features.
 - The third number changes when a release only fixes bugs or wording.
 
-## 1.2.0 (unreleased)
+## 1.2.0 (2026-12-26)
 
 This release adds recorded music, more voices and saved copies. Saved games are not affected.
 
