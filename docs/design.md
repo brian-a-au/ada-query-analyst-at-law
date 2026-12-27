@@ -370,6 +370,7 @@ Fixed in the continuity pass: Case 1 was dated November, after Case 2's October;
 ## Feel
 
 - **The breakdown.** The genre's best moment is the witness falling apart, so every broken lie gets it: the evidence slams onto the desk, the callout, then the witness reels in their shock pose with a flash, speed lines and a falling sting. Wrong evidence bounces off the desk instead.
+- **The camera.** The room, the witness and the desk move at different speeds, so a flat picture has depth. The camera drifts in on a calm line, closes in on a nervous one, and holds its breath with the music off just before a lie breaks.
 - **Music.** Recorded loops: one for each season's testimonies, and one each for the title, an investigation, a puzzle, the moment a lie breaks and the verdict. Plain dialogue has room tone only. On the last bar of Credibility the loop drops out and the heartbeat takes over. Every room has a low tone of its own: a clock in the Data Room, a fire at the lodge and the manor, wind on the dock.
 - **Summarize with Hunch.** The Log can be summarized by Hunch. The summary agrees with the first witness, confirms their first statement, records no action items and is 94% positive. It read the first 20 lines.
 - **Endorsements.** Achievements as profile endorsements: Bea for Tabs, Omar for Integrity ("Field: integrity. Value: high."), the duck for Thoroughness (it did not say anything). Brad endorses everyone for Orthogonal.

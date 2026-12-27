@@ -6,8 +6,10 @@ import { backgroundSVG, deskSVG, EMPTY, MIRRORED, ROOM_BASE, ROOM_DESK, ROOM_MOO
 import { chartSVG, defaultView, tableHTML } from './chart';
 import { slideParts, slideSVG } from './slide';
 import { lidsFor } from './blink';
-import { REACTION_GAP, reactionFor, reactionKeys } from '../data/reactions';
-import { blip, cuesInText, play, playVoice, preloadVoices, setAmbience, preloadMusic, setHeartbeat, setMusic, setMusicEnabled, setVolume, unlockAudio, type Cue, type Track, type Voice } from './audio';
+import { Camera } from './camera';
+import { fit, watchFit } from './fit';
+import { REACTION_GAP, REACTION_REST, reactionFor, reactionKeys } from '../data/reactions';
+import { LEVELS, blip, cuesInText, play, playVoice, preloadVoices, setAmbience, preloadMusic, setHeartbeat, setMusic, setMusicEnabled, setVolume, unlockAudio, type Cue, type Track, type Voice } from './audio';
 import { backgroundArt, deskArt, exactPose, propArt, spriteArt, titleArt } from './art';
 import { RATINGS, type DictEntry } from '../data/dictionary';
 import { BIOS } from '../data/bios';
@@ -262,6 +264,7 @@ function lineKey(who: string, text: string): string {
 
 export class View {
   private scene = el('#scene');
+  private camera = new Camera(this.scene);
   private bg = el('#bg');
   private portrait = el('#portrait');
   private desk = el('#desk');
@@ -328,6 +331,7 @@ export class View {
   constructor(private store: Store) {
     el('#shout .bubble path').setAttribute('d', bubblePath());
     this.applySettings();
+    watchFit();
     // Any input counts as not stalling.
     for (const t of ['pointerdown', 'keydown'] as const) window.addEventListener(t, () => this.idle && this.armIdle(), { capture: true });
     // Which the player used last: the keyboard (not a modifier on its own) or a pointer.
@@ -469,6 +473,7 @@ export class View {
   /** While the player is looking around a room there is no desk in front of it: the pins are on the room itself. */
   setLooking(on: boolean) {
     this.scene.classList.toggle('looking', on);
+    this.camera.cut();
   }
 
   /** The background and desk a seat gets from the current room set, if it has any. */
@@ -548,6 +553,8 @@ export class View {
       this.portrait.innerHTML = '';
       this.shown = null;
     }
+    this.scene.classList.toggle('screen', spot === 'slack' || spot === 'zoom' || spot === 'farmcall');
+    this.camera.cut();
     this.scene.classList.remove('pan-l', 'pan-r', 'fade');
     void this.scene.offsetWidth;
     const a = prev ? ROOM_ORDER.indexOf(prev) : -1, b = ROOM_ORDER.indexOf(spot);
@@ -586,6 +593,7 @@ export class View {
     this.portrait.classList.toggle('mirrored', MIRRORED.includes(spot));
     this.portrait.classList.toggle('robot', who.look.kind === 'robot');
     this.portrait.classList.toggle('pointing', !art && pose === 'point' && who.look.kind !== 'robot');
+    if (same) this.camera.follow(pose);
     if (!same) {
       this.portrait.classList.remove('enter');
       void this.portrait.offsetWidth;
@@ -1611,6 +1619,8 @@ export class View {
     // On a tall, narrow screen the crop would hide half the room, so the whole picture is shown
     // under the HUD instead (#scene.whole) and every pin sits on its prop.
     const place = () => {
+      // The panel and the pins are drawn larger in a big window: their own sizes are measured before that.
+      const { ui } = fit();
       const st = el('#stage').getBoundingClientRect();
       const img = this.bg.querySelector<HTMLImageElement>('img.bg-art');
       // A room with no picture yet is a drawing: it is shown whole the same way.
@@ -1621,26 +1631,26 @@ export class View {
       const k = whole ? st.width / bw : Math.max(st.width / bw, st.height / bh);
       const ox = (st.width - bw * k) / 2;
       // A whole room sits in the middle of the space between the HUD and the panel.
-      const room = st.height - ov.querySelector<HTMLElement>('.panel')!.offsetHeight - 16 - WHOLE_TOP;
+      const room = st.height - ov.querySelector<HTMLElement>('.panel')!.offsetHeight * ui - 16 - WHOLE_TOP;
       const oy = whole ? WHOLE_TOP + Math.max(0, (room - bh * k) / 2) : (st.height - bh * k) * anchor;
       if (img) img.style.objectPosition = whole ? `50% ${oy}px` : '';
       if (drawn) {
         drawn.setAttribute('preserveAspectRatio', whole ? 'xMidYMin meet' : 'xMidYMax slice');
         drawn.style.top = whole ? `${oy}px` : '';
       }
-      const floor = st.height - ov.querySelector<HTMLElement>('.panel')!.offsetHeight - 34;
+      const floor = st.height - ov.querySelector<HTMLElement>('.panel')!.offsetHeight * ui - 34 * ui;
       const placed: { x: number; y: number; w: number; pin: HTMLElement }[] = [];
       ov.querySelectorAll<HTMLElement>('.pin').forEach((pin, i) => {
         const p = s.pins[i]!;
-        const half = pin.offsetWidth / 2 + 6;
-        placed.push({ pin, w: half * 2, x: Math.min(Math.max(ox + (p.x / 100) * bw * k, half), st.width - half), y: Math.min(Math.max(oy + (p.y / 100) * bh * k, 76), floor) });
+        const half = (pin.offsetWidth * ui) / 2 + 6;
+        placed.push({ pin, w: half * 2, x: Math.min(Math.max(ox + (p.x / 100) * bw * k, half), st.width - half), y: Math.min(Math.max(oy + (p.y / 100) * bh * k, 76 * ui), floor) });
       });
       // Pins pushed to the same edge of a narrow screen can land on top of each other: nudge the lower one down.
       placed.sort((a, b) => a.y - b.y);
       placed.forEach((a, i) => {
-        for (const b of placed.slice(0, i)) if (Math.abs(a.x - b.x) < (a.w + b.w) / 2 && a.y - b.y < 38) a.y = Math.min(b.y + 38, floor);
-        a.pin.style.left = `${a.x}px`;
-        a.pin.style.top = `${a.y}px`;
+        for (const b of placed.slice(0, i)) if (Math.abs(a.x - b.x) < (a.w + b.w) / 2 && a.y - b.y < 38 * ui) a.y = Math.min(b.y + 38 * ui, floor);
+        a.pin.style.left = `${a.x / ui}px`;
+        a.pin.style.top = `${a.y / ui}px`;
       });
     };
     place();
@@ -1802,12 +1812,29 @@ export class View {
     window.setTimeout(() => card.remove(), 5200);
   }
 
+  /** The right evidence is on the desk, and nobody has said a word yet: the camera closes in and the room goes quiet. */
+  async tension(who: Character) {
+    this.checkQuit();
+    if (this.skipping) return;
+    this.setSpot('witness');
+    if (this.shown?.id !== who.id) this.show(who, 'normal', 'witness');
+    play('tension');
+    this.scene.classList.add('tense');
+    this.camera.move(1, 0.95);
+    try {
+      await this.wait(950);
+    } finally {
+      this.scene.classList.remove('tense');
+    }
+  }
+
   /** A lie breaks: the witness reels, the room flashes, something falls over in the sound. */
   async breakdown(who: Character) {
     this.checkQuit();
     // A witness's own picture of falling apart, if it exists. Never a wearer's: a costume would lose its costume.
     this.show(who, exactPose(who.art ?? who.id, 'broken') ? 'broken' : 'shock', 'witness');
     play('breakdown');
+    if (this.store.settings.shake) this.camera.hit();
     this.buzz([60, 40, 60, 40, 180]);
     this.speedlines.classList.remove('show');
     void this.speedlines.offsetWidth;
@@ -1893,7 +1920,7 @@ export class View {
     if (cutin) this.cutIn(who);
     // The character's own voice if there is a clip for this line, else the sting.
     const voiced = playVoice(shoutKey(who, text));
-    if (voiced === false) play('shout');
+    play(voiced === false ? 'shout' : 'impact');
     this.buzz([40, 30, 70]);
     const word = el('#shout .word');
     word.textContent = text;
@@ -1995,6 +2022,7 @@ export class View {
     this.box.classList.remove('acting', 'waiting');
     this.setDisclaimer(null);
     this.portrait.classList.remove('talking', 'breakdown');
+    this.scene.classList.remove('tense');
     this.shoutEl.classList.remove('show');
     this.speedlines.classList.remove('show');
     this.gallery.innerHTML = '';
@@ -2058,9 +2086,13 @@ export class View {
 
   private sinceReaction = 0;
   private lastFace = '';
+  /** The line at which each sound was last made, counted in lines said. */
+  private lastSaid = new Map<string, number>();
+  private linesSaid = 0;
   /** A short spoken reaction at the start of a line, when somebody's face changes, and Skyler's rulings (`src/data/reactions.ts`). */
   private reactAloud(who: Character | null, text: string, pose: Pose, spot?: Spot) {
     this.sinceReaction++;
+    this.linesSaid++;
     if (!who) return;
     const face = `${who.id}/${pose}`;
     const changed = face !== this.lastFace;
@@ -2068,8 +2100,10 @@ export class View {
     // Nobody is heard in Slack.
     if ((spot ?? this.spot) === 'slack') return;
     const r = reactionFor(callVoice(who), pose, text);
-    if (!r || (!r.ruling && (!changed || this.sinceReaction <= REACTION_GAP))) return;
-    if (playVoice(r.key, r.ruling ? 0.6 : 0.45) !== false) this.sinceReaction = 0;
+    if (!r || (!r.ruling && (!changed || this.sinceReaction <= REACTION_GAP || this.linesSaid - (this.lastSaid.get(r.key) ?? -REACTION_REST) < REACTION_REST))) return;
+    if (playVoice(r.key, r.ruling ? LEVELS.ruling : LEVELS.reaction, r.ruling ? 0.4 : 0.25) === false) return;
+    this.sinceReaction = 0;
+    this.lastSaid.set(r.key, this.linesSaid);
   }
 
   /** Skip mode on or off: the HUD button, or S. */
@@ -2273,6 +2307,8 @@ export class View {
     next.setAttribute('aria-label', last ? 'Back to the first statement' : 'Next statement');
     next.classList.toggle('loop', last);
     this.controls.querySelector<HTMLButtonElement>('[data-act=prev]')!.disabled = index === 0;
+    // The more of this testimony has been pressed, the closer the camera sits.
+    this.camera.move(0.35 + 0.35 * (pressed.size / Math.max(total, 1)), 4);
     this.jolt(this.portrait);
     this.armIdle();
     return this.awaitAction(text, 'testimony', 'cross', () => this.actionHandler?.({ kind: 'next' }));
@@ -2892,9 +2928,10 @@ export class View {
         root.querySelector('.title-screen')!.append(bubble);
         // Over the speaker's head, kept on screen.
         const r = fig.getBoundingClientRect();
-        const w = bubble.offsetWidth;
-        bubble.style.left = `${Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2))}px`;
-        bubble.style.top = `${Math.max(8, r.top + r.height * (m.who.look.kind ? 0.1 : 0.06) - bubble.offsetHeight)}px`;
+        const { menu } = fit();
+        const w = bubble.offsetWidth * menu;
+        bubble.style.left = `${Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) / menu}px`;
+        bubble.style.top = `${Math.max(8, r.top + r.height * (m.who.look.kind ? 0.1 : 0.06) - bubble.offsetHeight * menu) / menu}px`;
         unpoke = () => {
           // Back to their line-up pose.
           const back = artFor(m.who, m.pose);

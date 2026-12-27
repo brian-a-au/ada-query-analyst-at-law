@@ -25,6 +25,7 @@
     "voice": "node tools/audio/gen.mjs",
     "music:make": "node --env-file=.env tools/audio/music.mjs make",
     "music:pack": "node tools/audio/music.mjs pack",
+    "sound:levels": "node tools/audio/levels.mjs",
     "art:eyes": "node --env-file=.env tools/art/eyes.mjs",
     "voice:list": "node tools/audio/gen.mjs list",
     "voice:test": "node tools/audio/gen.mjs test",

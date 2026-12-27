@@ -92,6 +92,7 @@ function player(c: Case, mode: Mode, opts: { quitAt?: number; fix?: number; wron
     async seasonCard() { tick('seasonCard'); },
     async shout() { tick('shout'); },
     async react() { tick('react'); },
+    async tension() { tick('tension'); },
     async breakdown() { tick('breakdown'); },
     async slam() { tick('slam'); },
     async hurt() { tick('hurt'); },

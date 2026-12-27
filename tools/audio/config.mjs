@@ -18,17 +18,22 @@ export const VOICES = {
     voice: 'Kore',
     style:
       'A sharp, confident woman in her late twenties shouting one line across a courtroom to stop the room. Loud, crisp and fast, then a hard stop. No pause before or after, no laughter, no extra words.',
+    // The spoken reactions (src/data/reactions.ts) are not shouted.
+    react: 'A bright, quick-witted woman in her late twenties, talking to herself at her desk. Close to the microphone, natural. Only the one word or sound, nothing before or after.',
   },
   bea: {
     voice: 'Erinome',
     style:
       'A precise, dry woman in her early thirties, an investment analyst, calling out one line across a quiet data room. Firm and clipped, more certain than loud, the way someone reads out a finding. No pause before or after, no laughter, no extra words.',
+    react: 'A precise, dry woman in her early thirties, an investment analyst reading a spreadsheet. Close to the microphone, quiet and natural. Only the one word or sound, nothing before or after.',
   },
-  // The next four only react (src/data/reactions.ts): a gasp, a chuckle, one word. They are spoken, not shouted.
+  // The next six only react (src/data/reactions.ts): a gasp, a chuckle, one word. They are spoken, not shouted.
   skyler: { voice: 'Charon', style: 'A composed, dry-witted man of about forty presiding over a meeting as if it were a courtroom. Close to the microphone, natural and unhurried. Only the one word or sound, nothing before or after.' },
   brad: { voice: 'Fenrir', style: 'A brash, likeable salesman in his thirties, full of confidence. Close to the microphone, natural. Only the one word or sound, nothing before or after.' },
   elliot: { voice: 'Iapetus', style: 'A gentle, patient former teacher in his fifties with a dry sense of humour. Close to the microphone, soft and natural. Only the one word or sound, nothing before or after.' },
   hunch: { voice: 'Leda', style: 'A tiny, relentlessly cheerful robot assistant, high-pitched, bright and a little too eager. Only the one word or sound, nothing before or after.' },
+  ingrid: { voice: 'Gacrux', style: 'A grand, charismatic marketing chief in her sixties who treats every meeting as a stage. Close to the microphone, rich and theatrical. Only the one word or sound, nothing before or after.' },
+  hunter_consult: { voice: 'Puck', style: 'An easygoing, sunny man in his late thirties who left an office job for a farm and is glad of it. Close to the microphone, relaxed and warm. Only the one word or sound, nothing before or after.' },
   hunter14: {
     voice: 'Puck',
     style:
@@ -94,5 +99,8 @@ export const SAY = {
   'THEIR IT CLICKED IT!': 'Their I.T. clicked it!',
 };
 
-/** Loudest sample after packing (1 is full scale), and how much quiet is kept around the shout. */
-export const PACK = { peak: 0.9, headMs: 15, tailMs: 70, maxSeconds: 4 };
+/**
+ * Packing: how loud a callout and a spoken reaction are (LUFS, the loudest 400 milliseconds), the highest a sample may go
+ * (1 is full scale), and how much quiet is kept around the sound. `npm run sound:levels` measures them in the game's mix.
+ */
+export const PACK = { callout: -11.5, reaction: -16, peak: 0.92, headMs: 15, tailMs: 70, maxSeconds: 4 };

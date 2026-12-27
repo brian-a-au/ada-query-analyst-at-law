@@ -48,7 +48,7 @@ This page has three parts. The first part lists what the game does for players w
 
 ### Motion, sound and timing
 
-- When the system asks for reduced motion, the game turns its movement down. This covers the screen shake, the idle movement of the characters, the animation of the credits and the way a recap card and its stamp arrive. The characters do not blink, and one pose changes to the next without a fade. It also turns off phone vibration.
+- When the system asks for reduced motion, the game turns its movement down. This covers the screen shake, the idle movement of the characters, the animation of the credits and the way a recap card and its stamp arrive. The characters do not blink, one pose changes to the next without a fade, and the camera does not move. It also turns off phone vibration.
 - Settings has a switch for screen shake. The same switch covers phone vibration.
 - Settings has a sound level (Off, Quiet, On) and a separate switch for music and room tone. The music gets quieter while a character shouts. No sound plays before your first tap or key press.
 - Settings has four text speeds. The fastest, Instant, shows a whole line at once.
@@ -119,7 +119,7 @@ The aim is for Ada Query: Analyst at Law to meet the Web Content Accessibility G
 ### What was not tested
 
 - The game has not been checked with a screen reader. The markup gives a screen reader the text listed under [Screen readers](#screen-readers), but what a screen reader does with it is not known. The walk-through above is the way to check. If you run it, report what you find.
-- The Safari and Firefox apps were not checked. The browser test plays in WebKit, which is the engine of Safari, but WebKit in a test is not Safari on a phone. In CI the browser test runs in Chromium only.
+- The Safari and Firefox apps were not checked. The browser test plays in WebKit, which is the engine of Safari, but WebKit in a test is not Safari on a phone. In CI the browser test plays a few cases in WebKit and in Firefox, and the rest in Chromium.
 - No test checks colour contrast for every text colour on every background. axe checks the contrast of the screens it scans.
 - Windows High Contrast and other forced colours were not checked.
 - Browser zoom, and a text size set in the browser, were not checked. Only the game's own **Dialogue size** setting was.
@@ -135,7 +135,7 @@ The aim is for Ada Query: Analyst at Law to meet the Web Content Accessibility G
 - A character's pose, e.g., a nervous look, is not described. A tell found with **Watch** is described in the line that follows it.
 - A phone held sideways does not work well. The dialogue box covers the witness. In an investigation some pins sit under the panel, and you cannot tap them. The notice that asks you to turn the phone is the only help.
 - A small window with a high browser zoom has the same problems as a phone held sideways, e.g., 200% zoom on a 1280 by 720 laptop. It gets no notice.
-- Text outside the dialogue box has one size. No setting changes it.
+- No setting changes the size of text outside the dialogue box. In a window larger than a laptop's, all text and all buttons grow with the window.
 - The game needs JavaScript. Without it, the page shows a short notice and nothing else.
 - Sound effects, music and voices have no captions of their own. Every shout and every spoken ruling is also shown as text. Four characters also make a short sound when their mood changes, e.g., a chuckle, and that sound is not described. No puzzle depends on a sound.
 

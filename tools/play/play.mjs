@@ -8,6 +8,7 @@
 //
 //   npm run play:browser                          one case per season and one New Game+ copy, desktop
 //   npm run play:browser -- --phone               the same at 360×640 with touch (the smallest phone the layout is built for)
+//   npm run play:browser -- --wide                the same at 1920×1080, where the text and the panels are drawn larger (src/ui/fit.ts)
 //   npm run play:browser -- four-pats butler-did-it+   just these cases (a "+" id is the New Game+ copy)
 //   npm run play:browser -- --all                 every main-game case
 //   npm run play:browser -- --webkit              in WebKit (Safari's engine) instead of Chromium; --firefox for Firefox
@@ -28,15 +29,17 @@ import { dirname, resolve } from 'node:path';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const args = process.argv.slice(2);
 const phone = args.includes('--phone');
+const wide = args.includes('--wide');
 const all = args.includes('--all');
 const trace = args.includes('--trace');
 const engine = args.includes('--webkit') ? webkit : args.includes('--firefox') ? firefox : chromium;
-const mode = (phone ? 'phone' : 'desktop') + (engine === chromium ? '' : `-${engine.name()}`);
+const mode = (phone ? 'phone' : wide ? 'wide' : 'desktop') + (engine === chromium ? '' : `-${engine.name()}`);
 // --part=<name> gives a run its own report folder, so that several can go at the same time with different cases.
 const part = args.find((a) => a.startsWith('--part='))?.slice(7).replace(/\W/g, '');
 const out = resolve(ROOT, 'play-report', mode + (part ? `-${part}` : ''));
 // Firefox has no phone mode of its own: it gets the size and touch only.
 const PHONE = { hasTouch: true, deviceScaleFactor: 2, ...(engine === firefox ? {} : { isMobile: true }) };
+const DESK = wide ? { width: 1920, height: 1080 } : { width: 1280, height: 800 };
 // A backstop only: a case that stops moving is caught sooner, after four 45-second stalls.
 const MAX_MINUTES = 20;
 
@@ -214,7 +217,7 @@ async function playCase(id) {
   const errors = [], layout = [], axe = {}, timeline = [], recent = [];
   const ctx = await browser.newContext(phone
     ? { viewport: { width: 360, height: 640 }, ...PHONE }
-    : { viewport: { width: 1280, height: 800 } });
+    : { viewport: DESK });
   const page = await ctx.newPage();
   page.setDefaultTimeout(15_000); // no single step may hang a run
   page.on('pageerror', (e) => errors.push(`pageerror: ${e.message.slice(0, 160)}`));
@@ -323,7 +326,12 @@ async function playCase(id) {
   };
   const present = async (answer, why) => {
     await click('#cross-controls [data-act=present]', why);
-    await page.waitForSelector('#modal.presenting:not([hidden])', { timeout: 5000 });
+    const from = Date.now();
+    await page.waitForSelector('#modal.presenting:not([hidden])', { timeout: 5000 }).catch(async (e) => {
+      await page.screenshot({ path: `${out}/${file}-crash.png` }).catch(() => {});
+      const now = await page.evaluate(() => JSON.stringify({ ask: window.__ask?.m, modal: document.querySelector('#modal').className, hidden: document.querySelector('#modal').hidden, controls: document.querySelector('#cross-controls').className, shout: document.querySelector('#shout')?.className, focus: document.activeElement?.outerHTML.slice(0, 120) }));
+      throw new Error(`the drive did not open after Present (${why}, ${Date.now() - from}ms): ${now}. ${String(e).split('\n')[0]}`);
+    });
     await snap('drive');
     await click(`#modal li[data-id="${answer.evidence}"] button`, why);
     for (const [ctl, opt] of Object.entries(answer.view ?? {})) {
@@ -601,7 +609,7 @@ async function sideways() {
 // not the title the cases give. Then a save goes out to a file from Settings, and back into an empty browser.
 async function newPlayer() {
   const bad = [];
-  const ctx = await browser.newContext({ viewport: phone ? { width: 360, height: 640 } : { width: 1280, height: 800 }, acceptDownloads: true, ...(phone ? PHONE : {}) });
+  const ctx = await browser.newContext({ viewport: phone ? { width: 360, height: 640 } : DESK, acceptDownloads: true, ...(phone ? PHONE : {}) });
   const page = await ctx.newPage();
   page.on('console', (m) => m.type() === 'error' && bad.push(m.text().slice(0, 300)));
   page.on('pageerror', (e) => bad.push(e.message));
