@@ -145,7 +145,7 @@ const CRASH_CAUSES = [
 /**
  * A box that scrolls (a wide table, a long list). Sideways, it fades at the edge that has more, so a player on a
  * phone knows to swipe. While anything overflows, either way, it takes focus (a named region), so the arrow keys
- * can scroll it. Both follow the scroll and the box's size, and go away when everything fits.
+ * can scroll it. Both follow the scroll and the size of the box and of what is in it, and go away when everything fits.
  */
 function edgeHint(box: HTMLElement, label?: string) {
   if (!box.hasAttribute('aria-label') && label) {
@@ -162,8 +162,16 @@ function edgeHint(box: HTMLElement, label?: string) {
     else box.removeAttribute('tabindex');
   };
   box.addEventListener('scroll', sync, { passive: true });
-  new ResizeObserver(sync).observe(box);
-  requestAnimationFrame(sync);
+  // What is inside can grow while the box keeps its size (a font that arrives late, a new set of rows): watch that too.
+  const sizes = new ResizeObserver(sync);
+  const watch = () => {
+    sizes.disconnect();
+    for (const e of [box, ...box.children]) sizes.observe(e);
+    sync();
+  };
+  new MutationObserver(watch).observe(box, { childList: true });
+  // At once, not at the next frame: a slow device can take a while to draw one.
+  watch();
 }
 
 /**

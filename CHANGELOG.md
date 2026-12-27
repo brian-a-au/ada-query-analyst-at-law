@@ -16,6 +16,7 @@ This release improves how the game looks and sounds, above all on a large screen
 - The camera moves. It drifts in during a conversation, closes in on a nervous witness, and goes quiet for a moment just before a lie breaks.
 - Ada, Bea, Ingrid and Hunter now have short spoken reactions too.
 - The sound is balanced again. Every voice has the same loudness, the gavel and the impacts are stronger, and the room has a little echo.
+- A list or a table that scrolls can always be scrolled from the keyboard, also on a slow device.
 - All 36 cases were played from start to finish by an automated player in Safari's engine and in Firefox.
 
 ## 1.2.0 (2026-12-26)
