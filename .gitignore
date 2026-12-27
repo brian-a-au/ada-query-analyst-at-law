@@ -12,5 +12,8 @@ art-src/
 # browser smoke test output (npm run play:browser)
 play-report/
 
+# the trailer's working files (npm run trailer)
+trailer-out/
+
 # season outlines and draft case scripts (planning files, kept on this machine only)
 /season-scripts/

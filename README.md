@@ -20,32 +20,16 @@ You are Ada Query, the only data analyst at a SaaS startup. Every time a number 
 
 Every case is a trial. A witness testifies, then you cross-examine them one statement at a time. One statement is contradicted by something in your Evidence Drive: find it, present it, and shout.
 
-<table>
-  <tr>
-    <td width="50%"><img src="docs/img/cross-examine.jpg" alt="Brad testifies; one of his statements is highlighted, with the Press, Watch, Present and Ask Hunch buttons below"></td>
-    <td width="50%"><img src="docs/img/recut.jpg" alt="The Evidence Drive, with a checkout dashboard re-cut to show visits instead of conversion"></td>
-  </tr>
-  <tr>
-    <td><b>Cross-examine.</b> Press a statement for details, or present the evidence that breaks it.</td>
-    <td><b>Re-cut the evidence.</b> Charts and tables have controls. Find the view that proves your point.</td>
-  </tr>
-  <tr>
-    <td><img src="docs/img/chart-crime.jpg" alt="A Chart Crime: Brad's slide with a y-axis that starts at 2.9%, selected as the misleading part"></td>
-    <td><img src="docs/img/objection.jpg" alt="A comic-book shout bubble reading PULL UP THE TRAFFIC!"></td>
-  </tr>
-  <tr>
-    <td><b>Catch the chart crime.</b> Tap the part of a rival's slide that misleads.</td>
-    <td><b>Object!</b> Every catch gets its own callout, and most of them are voiced.</td>
-  </tr>
-  <tr>
-    <td><img src="docs/img/journey.jpg" alt="A customer's path to a signup as five cards, with buttons to switch the model that gives each card its credit"></td>
-    <td><img src="docs/img/triage.jpg" alt="Six findings on cards, each with Keep and Kill buttons, and a slider that takes one day away"></td>
-  </tr>
-  <tr>
-    <td><b>Follow the customer.</b> In Series C, strike the step that should not get the credit.</td>
-    <td><b>Sort the findings.</b> In Series D, take a day away and see which ones fall over.</td>
-  </tr>
-</table>
+<a href="https://brian-a-au.github.io/ada-query-analyst-at-law/trailer.html"><img src="docs/img/trailer.webp" width="100%" alt="A silent preview of the trailer: Brad blames somebody, Ada presents the Billing Report and shouts OBJECTION!, a chart crime is caught, bad findings fall over, and everybody is stamped Not guilty"></a>
+
+**[▶ Watch the trailer with sound](https://brian-a-au.github.io/ada-query-analyst-at-law/trailer.html)** (1 minute 13 seconds)
+
+- **Cross-examine.** Press a statement for details, or present the evidence that breaks it.
+- **Re-cut the evidence.** Charts and tables have controls. Find the view that proves your point.
+- **Catch the chart crime.** Tap the part of a rival's slide that misleads.
+- **Object!** Every catch gets its own callout, and most of them are voiced.
+- **Follow the customer.** In Series C, strike the step that should not get the credit.
+- **Sort the findings.** In Series D, take a day away and see which ones fall over.
 
 **New here?** Case 1 is the tutorial. It walks you through every move and opens with a practice round where wrong answers cost nothing. [Start playing](https://brian-a-au.github.io/ada-query-analyst-at-law/).
 
