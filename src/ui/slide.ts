@@ -106,6 +106,6 @@ export function slideSVG(s: Slide): string {
     <line x1="${LEFT}" x2="${LEFT}" y1="${TOP - 6}" y2="${BOTTOM}" stroke="${INK}" stroke-width="3"/><line x1="${LEFT}" x2="${right}" y1="${BOTTOM}" y2="${BOTTOM}" stroke="${INK}" stroke-width="3"/>
     ${arrow}${main}${second}${values}
     ${s.x.map((x, i) => `<text x="${cx(i)}" y="${BOTTOM + 26}" text-anchor="middle" font-size="14" font-weight="800" fill="${INK}">${esc(x)}</text>`).join('')}
-    ${s.foot ? `<text x="${W / 2}" y="${H - 22}" text-anchor="middle" font-size="12" font-style="italic" fill="#5c5470">${esc(s.foot)}</text>` : ''}
+    ${s.foot ? `<text x="${W / 2}" y="${H - 19}" text-anchor="middle" font-size="${Math.min(17, 1180 / s.foot.length).toFixed(1)}" font-weight="600" font-style="italic" fill="#5c5470">${esc(s.foot)}</text>` : ''}
   </svg>`;
 }

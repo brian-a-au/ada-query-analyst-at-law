@@ -271,7 +271,7 @@ Opens on the title screen once all 21 cases are closed, Case 0 included. The rou
 - **Reward:** a "+" on the title logo when all 21 case studies are shipped.
 - **For testing:** poke the title logo ten times (or add `?plus` to the address) to open New Game+ early; ten more pokes close it again. The button says "test" until it is earned.
 
-Ideas not built yet: remixed testimony (the lie moves), a timed lightning round, new Chart crimes per case study.
+Ideas not built yet: new Chart Crimes per case study. The lightning round was built as the Monday Slide Review, without a clock (see [Fairness and replays](#fairness-and-replays)).
 
 ## Built after the pattern review
 
@@ -294,8 +294,11 @@ Series A Case 1 teaches the game outright. Before Brad testifies, Hunch names th
 ## Fairness and replays
 
 - **Tried answers are marked, and a repeat is free.** Games in this genre usually charge for the same wrong evidence every time. This game charges once. Anything already tried at a statement or question is marked TRIED HERE in the Evidence Drive (charts show how many cuts were tried), tried Reconcile pairs and slide parts are marked too, and showing one again costs nothing. The memory lasts the whole case, through a game over and a quit. It does not make guessing cheaper: each new wrong answer still costs a bar.
+- **Lines are spoken, not printed.** Typing pauses at commas, at the end of a sentence and at an ellipsis, and the mouth closes for the pause. It does not pause inside a number, a time, an initial or a file name. Words in capitals are drawn larger and sound louder, except where capitals are how the thing is written. The whole line is laid out before it is typed, so no word starts on one row and moves to the next.
+- **The verdict is a moment.** The words land in the room one at a time with the gavel, and then the gallery applauds. A tap or a key goes straight to the results, and skipping leaves it out.
 - **Skip read lines.** The ⏩ button (or S) races through every line already read, in any case or run, and stops at the first new one. New Game+ reuses most of the main game's dialogue, so this is mostly for it, and for replays.
 - **A closed case opens on its file.** The file has the verdict, the culprit, the action item, the extras and a list of parts. A part is one question with the scene that leads up to it, and the last part is the verdict. A part starts with full Credibility and the evidence the player would hold by then. Extras found there count. The grade does not change, because the player did not play the whole case, and the verdict says so.
+- **The Monday Slide Review.** A short game for a player who has closed cases and has five minutes. A deck has ten slides, and two to four of them are honest, so "something is wrong here" is never a safe guess. The player taps the part that misleads or lets the slide stand, and then sees why, with the same data drawn honestly where that helps. There is no clock, because reading a chart carefully is the skill. The first deck of a day is the same for everybody, and the result can be copied without giving a slide away. It opens once Series A is closed, because the people of Series A present in it. It costs no Credibility and counts towards nothing else.
 - **Every case has a cover.** One wide illustration tops its card on the case list and its case file. Players see it before they play, so it shows the problem and never the answer. There are no words or numbers in it, because the title is beside it.
 - **Auto-play.** Lines move on after a time that depends on their length, at three speeds. It is in the menu and on the A key, and an AUTO tag on the text box shows that it is on and stops it. There is no button in the top bar, because the bar is full on a phone. It never moves past a statement or a question, and the clock stops while the drive, a panel or another tab is open.
 - **Phones see the whole room while looking around.** Cropping the room picture on a tall screen hid the pins' props, so on a narrow screen the full picture sits between the HUD and the panel.

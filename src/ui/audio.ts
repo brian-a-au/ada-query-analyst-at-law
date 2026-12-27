@@ -616,7 +616,7 @@ function side(pan: number, bus: GainNode): AudioNode {
 }
 
 /** One letter of dialogue. Rate-limited, so fast text does not buzz. */
-export function blip(v: Voice) {
+export function blip(v: Voice, loud = false) {
   if (volume <= 0) return;
   const c = ensure();
   if (!c || c.state !== 'running') return;
@@ -624,8 +624,9 @@ export function blip(v: Voice) {
   if (now - lastBlip < 0.055) return;
   lastBlip = now;
   if (v.kind === 'duck') return;
-  const f = v.pitch * vary();
-  tone(f, { dur: 0.045, gain: 0.3, type: v.wave, bus: voice });
+  // A shouted word is a little higher and a good deal louder.
+  const f = v.pitch * vary() * (loud ? 1.12 : 1);
+  tone(f, { dur: 0.045, gain: loud ? 0.5 : 0.3, type: v.wave, bus: voice });
   if (v.kind === 'robot') tone(f * 1.5, { dur: 0.03, gain: 0.12, type: 'square', bus: voice });
   if (v.kind === 'phone') noise({ dur: 0.03, filter: 'bandpass', freq: 1800, q: 4, gain: 0.08, bus: voice });
 }
@@ -808,7 +809,9 @@ function stopTrack() {
   if (!playing || !ctx) return;
   const { name, src, gain, at, from, drums } = playing;
   const len = (loopLengths as Record<string, number>)[name]!;
-  trackPos.set(name, (from + ctx.currentTime - at) % len);
+  // A track starts a moment after it is asked for (`at`). Stopped before that, it has not moved: a place before the
+  // beginning would be refused the next time it starts, and there would be no music.
+  trackPos.set(name, (from + Math.max(0, ctx.currentTime - at)) % len);
   gain.gain.cancelScheduledValues(ctx.currentTime);
   gain.gain.setTargetAtTime(0, ctx.currentTime, 0.25);
   src.stop(ctx.currentTime + 1.5);

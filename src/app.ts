@@ -1,4 +1,5 @@
 import { FILMS } from './data/films';
+import { DECK_SIZE, deck, remark } from './data/review';
 import { Game } from './engine/game';
 import { definitionsOf, extrasOf, MAX_CREDIBILITY, peopleIn, walkSteps } from './engine/walk';
 import { partCheckpoint, partsOf, type Part } from './engine/parts';
@@ -246,11 +247,48 @@ function fixLabel(c: Case): string | undefined {
  */
 async function caseSelect() {
   for (;;) {
-    const pick = await view.caseSelect(caseCards());
+    const pick = await view.caseSelect(caseCards(), { title: 'Case select', ...(reviewOpen() ? { review: reviewLine() } : {}) });
     if (pick === 'back') return;
+    if (pick === 'review') {
+      await slideReview();
+      continue;
+    }
     const finished = await openCase(pick);
     if (finished === null) continue;
     if (!finished || backToTitle(store, pick)) return;
+  }
+}
+
+/** The Monday Slide Review opens once Series A is closed, whose people present in it. */
+const reviewOpen = () => MAIN_CASES.every((c) => c.season !== 'A' || store.isCompleted(c.id));
+/** The player's own date: the deck of the day changes at their midnight. */
+const today = () => {
+  const d = new Date();
+  return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
+};
+function reviewLine(): string {
+  const r = store.review;
+  if (r.day === today()) return `Today's deck: ${r.dayScore} of ${DECK_SIZE}. Your best score is ${r.best}. Play another deck.`;
+  return `Ten slides. Some of them are honest. ${r.decks ? `Your best score is ${r.best}. Today's deck is waiting.` : 'Find the part that misleads.'}`;
+}
+
+/** The deck of the day first (the same ten slides for everybody that day), and then as many others as they like. */
+async function slideReview() {
+  for (;;) {
+    const day = today();
+    const daily = store.review.day !== day;
+    const name = daily ? "Today's deck" : 'Another deck';
+    const marks = await view.slideReview(deck(daily ? day : `${day} ${store.review.decks}`), aiCast, name);
+    if (!marks) return;
+    const score = marks.filter(Boolean).length;
+    store.setReview(score, daily ? day : null);
+    const say = remark(score);
+    const go = await view.reviewResult({
+      name, marks, best: store.review.best, who: aiCast[say.who]!, text: say.text,
+      note: daily ? 'Everybody gets the same deck today. There is a new one tomorrow.' : `Decks reviewed: ${store.review.decks}.`,
+      copy: `Ada Query: Analyst at Law\nThe Monday Slide Review, ${daily ? day : 'extra deck'}: ${score}/${marks.length}\n${marks.map((m) => (m ? '🟩' : '🟥')).join('')}`,
+    });
+    if (go !== 'again') return;
   }
 }
 

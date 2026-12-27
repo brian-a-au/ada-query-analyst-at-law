@@ -50,6 +50,8 @@ Close a case and you get a grade for the Credibility you kept, from "Vibes-based
 
 Progress saves as you go, in your browser, with no account. [Saved games](docs/SAVED-GAMES.md) says how that works and when your progress does not carry over.
 
+Once Series A is closed, the case list also has **the Monday Slide Review**. It is ten slides at a time, and some of them are honest. Tap the part that misleads, or say that the slide is fine. There is a new deck every day.
+
 ### After the story
 
 The main story is Series A, Series AI, Series B and Pre-Seed. Close its 24 cases to unlock three things.
@@ -215,10 +217,12 @@ src/
   engine/parts.ts       the parts of a closed case, and a saved game at the start of each
   engine/save.ts        autosave, settings, best grades (localStorage)
   ui/view.ts            everything on screen: dialogue, shouts, Evidence Drive, menus
+  ui/delivery.ts        where a speaker pauses, and which words are shouted
   ui/chart.ts           the re-cuttable charts and tables
   ui/art.ts             loads generated art, falls back to drawings in code
   data/cast.ts          the recurring cast
   data/cases/           one file per case
+  data/review.ts        the slides of the Monday Slide Review
   data/dictionary.ts    Data Dictionary entries and verdict grades
   data/org.ts           the Org Chart: everyone, by team, with their outfits
   assets/art/           generated sprites, backgrounds and desks

@@ -22,7 +22,9 @@ This page has three parts. The first part lists what the game does for players w
 
 ### Screen readers
 
-- Each line of dialogue is written into a region that a screen reader announces.
+- Each line of dialogue is written into a region that a screen reader announces. The part of a line that has not been typed yet is hidden from a screen reader.
+- The verdict that is shown over the room is hidden from a screen reader, because the results page has the same words as its heading. Any key goes past it.
+- In the Monday Slide Review, every part of a slide is a button with its text in its name, e.g., the footnote reads out in full. The row of marks has one label with the slide's number and the score so far.
 - A shout such as "OBJECTION!" is announced at once.
 - Credibility has a text form, e.g., "4 of 5".
 - A chart has a label that reads out every value of every line.
@@ -115,6 +117,7 @@ The aim is for Ada Query: Analyst at Law to meet the Web Content Accessibility G
 - The triage and intent screens are played in Series D Cases II and III and through two test cases (`tests/fixtures/triage.ts` and `tests/fixtures/intent.ts`), on both sizes. On each, the browser test runs axe, checks that every control is at least 24 pixels wide and tall, and checks that the question and the buttons are on screen. It moves the slider to every day with the keyboard and checks that the cards that fall over are the ones the numbers say. It tries every phrase, and checks that neither the slider nor a phrase costs Credibility.
 - The recap that ends Series C is played by the browser test at the end of Series C Case 8, on both sizes. On every card it runs axe, checks that the card and the buttons under it are on screen without scrolling, and checks that every button is at least 24 pixels wide and tall. On the last card it chooses each model, checks that the split changes and is written as a sentence, presses the rerun button, and checks that the split changes again and that the stamp appears.
 - The browser test opens a closed case's file and starts one of its parts, on both sizes. It runs axe on the file, on the menu (phone size) and on a line while auto-play is on, checks that the buttons on the file are at least 40 pixels tall, and checks that auto-play waits while the Evidence Drive is open.
+- The browser test plays one deck of the Monday Slide Review, on both sizes. It runs axe on a slide, on an answer and on the result. On every slide it checks that each part is at least 24 pixels wide and tall and that the buttons are on screen without scrolling.
 - With `--phone`, the browser test makes the same checks, axe included, at 360 by 640 with touch. This is the smallest phone that the layout is built for. It also turns the phone sideways and checks the notice.
 - With `--webkit` or `--firefox`, the browser test plays in WebKit or in Firefox. On December 7, 2026 it played every case in WebKit on the phone size and in Firefox on the desktop size. Every case closed, and no check failed.
 - An earlier audit checked keyboard focus and colour contrast on the title screen, the menus and the play screens. Its fixes are in the game. Examples are the "Next line" button, the focus that moves to **Next** or **Present**, and the scrolling boxes that take focus.
