@@ -8,6 +8,10 @@ The version numbers follow [Semantic Versioning](https://semver.org/). In this g
 - The second number changes when a release adds cases or features.
 - The third number changes when a release only fixes bugs or wording.
 
+## 1.5.1 (2026-12-27)
+
+- The title screen has a new theme that sounds like a courtroom drama.
+
 ## 1.5.0 (2026-12-27)
 
 This update is mostly about sound. Saved games are not affected.

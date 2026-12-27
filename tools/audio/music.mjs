@@ -27,7 +27,7 @@ It is a background loop that plays under text for many minutes, so: no intro and
 
 /** Each track: its tempo (the packer needs it) and what it should sound like. `trial_<season>` plays in that season's testimonies. */
 export const TRACKS = {
-  title: { bpm: 104, text: 'Title screen. Confident, playful theme in D minor turning to F major: tight horn section, slap bass, wah guitar, clavinet, light live drums. The feeling of a clever person walking into a meeting with the right spreadsheet.' },
+  title: { bpm: 126, text: 'Title screen of a courtroom drama with a sense of humour. Baroque meets drama in D minor: harpsichord and fast staccato strings in counterpoint like two lawyers arguing, pipe organ chords, timpani hits, full orchestra swelling into a proud heroic theme, with a modern drum kit driving it.' },
   trial_A: { bpm: 88, text: 'Cross-examination at a small startup. Laid-back office lo-fi with a detective streak: Rhodes electric piano, upright bass, brushed drums, muted guitar, a sly clarinet motif.' },
   trial_AI: { bpm: 112, text: 'Cross-examination in a company that has just put AI in everything. Bright, slightly too eager electronic arpeggios, bouncy synth bass, crisp drum machine, and a little glitch that repeats one note now and then.' },
   trial_B: { bpm: 76, text: 'Cross-examination in a boardroom during an audit. Poised and serious with a raised eyebrow: pulsing low strings, pizzicato, harp, soft timpani, one bell.' },
