@@ -1,6 +1,6 @@
 import type { Case, Character, ChartView, Evidence, Insight, JoinTable, Journey, Pose, Presented, Slide, Spot, Touch, UpcomingCase } from '../engine/types';
 import { answerKey, creditText, insightHolds, joinRows, pileKey, shoutKey, shoutsOf, voiceOf as callVoice, walkSteps, type ModelTab, type RecapShow } from '../engine/walk';
-import { readCopy, type SaveCopy, type Store, type TextSpeed } from '../engine/save';
+import { readCopy, type AutoSpeed, type SaveCopy, type Store, type TextSpeed } from '../engine/save';
 import { portraitSVG } from './portraits';
 import { backgroundSVG, deskSVG, EMPTY, MIRRORED, ROOM_BASE, ROOM_DESK, ROOM_MOOD, ROOM_SEATS, ROOM_WHOLE, roomDrawn } from './scenes';
 import { chartSVG, defaultView, tableHTML } from './chart';
@@ -8,6 +8,7 @@ import { slideParts, slideSVG } from './slide';
 import { lidsFor } from './blink';
 import { Camera } from './camera';
 import { fit, watchFit } from './fit';
+import { askInstall, forgetAll, installBy, offlineState, saveAll } from './offline';
 import { REACTION_GAP, REACTION_REST, reactionFor, reactionKeys } from '../data/reactions';
 import { LEVELS, blip, cuesInText, play, playVoice, preloadVoices, setAmbience, preloadMusic, setHeartbeat, setMusic, setMusicEnabled, setVolume, unlockAudio, type Cue, type Track, type Voice } from './audio';
 import { backgroundArt, deskArt, exactPose, propArt, spriteArt, titleArt } from './art';
@@ -259,6 +260,9 @@ const WHOLE_TOP = 64;
 /** How long a full screen that arrives over the game takes no tap or click, in milliseconds. */
 const SCREEN_TAP_GUARD = 350;
 
+/** How long auto-play leaves a finished line up, in milliseconds: a breath, and then time for every character. */
+export const readingTime = (text: string, speed: AutoSpeed): number => (700 + text.length * 42) * { slow: 1.5, normal: 1, fast: 0.6 }[speed];
+
 /** A short, stable name for one line of dialogue (who says it, and what), for remembering what has been read. */
 function lineKey(who: string, text: string): string {
   let h = 0x811c9dc5;
@@ -373,6 +377,11 @@ export class View {
     el('#log-btn').addEventListener('click', () => this.openLog());
     el('#skip-btn').addEventListener('click', () => this.toggleSkip());
     el('#settings-btn').addEventListener('click', () => this.openSettings());
+    el('#auto').addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.toggleAuto();
+    });
+    el('#auto').hidden = !this.store.settings.auto;
     el('#modal .close').addEventListener('click', () => this.closeDrive());
     el('#sheet .close').addEventListener('click', () => this.closeSheet());
     this.modal.addEventListener('click', (e) => e.target === this.modal && this.closeDrive());
@@ -2239,7 +2248,43 @@ export class View {
         this.box.classList.remove('waiting');
         resolve();
       };
+      this.autoAdvance(this.advanceHandler);
     });
+  }
+
+  /**
+   * Auto-play: moves a waiting line on once there has been time to read it. The clock stands still while the player
+   * looks at anything else (the drive, a sheet, another tab), and a line that somebody moved on by hand is left alone.
+   * It only ever starts from `waitAdvance`, so a statement or a question always waits for the player.
+   */
+  private autoAdvance(line: () => void) {
+    if (!this.store.settings.auto) return;
+    let left = readingTime(this.text.textContent ?? '', this.store.settings.auto);
+    let last = performance.now();
+    const tick = () => {
+      const speed = this.store.settings.auto;
+      if (!speed || this.advanceHandler !== line) return;
+      const now = performance.now();
+      // A long gap is a tab that was asleep, not time spent reading.
+      if (!document.hidden && this.modal.hidden && this.sheet.hidden && this.screen.hidden && !el('#app').inert) left -= Math.min(now - last, 250);
+      last = now;
+      if (left <= 0) line();
+      else window.setTimeout(tick, 100);
+    };
+    window.setTimeout(tick, 100);
+  }
+
+  /** Auto-play on or off: A, the Menu, or the AUTO tag on the box. */
+  toggleAuto() {
+    this.setAuto(this.store.settings.auto ? undefined : 'normal');
+    this.showToast(this.store.settings.auto ? 'Auto-play on. Lines move on by themselves. Press A or tap AUTO to stop.' : 'Auto-play off.');
+  }
+
+  private setAuto(auto: AutoSpeed | undefined) {
+    this.store.setSettings({ auto });
+    el('#auto').hidden = !auto;
+    // A line that is already waiting goes along with the change.
+    if (auto && this.advanceHandler && this.box.classList.contains('waiting')) this.autoAdvance(this.advanceHandler);
   }
 
   // ================================================================ player actions
@@ -2705,6 +2750,7 @@ export class View {
     wrap.innerHTML = `
       ${this.inGame ? '<button type="button" class="resume">Resume</button><button type="button" class="quit">Return to Title Screen</button><p class="small">Your progress is saved as you go. Continue picks up at this scene, or at the start of this testimony.</p>' : ''}
       <div class="ctl"><span class="lab">Text speed</span><span class="seg">${speeds.map((v) => `<button type="button" data-speed="${v}" class="${s.textSpeed === v ? 'on' : ''}">${v[0]!.toUpperCase() + v.slice(1)}</button>`).join('')}</span></div>
+      <div class="ctl"><span class="lab">Auto-play lines</span><span class="seg">${([['', 'Off'], ['slow', 'Slow'], ['normal', 'Normal'], ['fast', 'Fast']] as const).map(([v, l]) => `<button type="button" data-auto="${v}" class="${(s.auto ?? '') === v ? 'on' : ''}">${l}</button>`).join('')}</span></div>
       <div class="ctl"><span class="lab">Dialogue size</span><span class="seg">${(['normal', 'large', 'larger'] as const).map((v) => `<button type="button" data-size="${v}" class="${(s.textSize ?? 'normal') === v ? 'on' : ''}">${v[0]!.toUpperCase() + v.slice(1)}</button>`).join('')}</span></div>
       <div class="ctl"><span class="lab">Music &amp; room tone</span><span class="seg"><button type="button" data-music="1" class="${s.music ?? true ? 'on' : ''}">On</button><button type="button" data-music="0" class="${!(s.music ?? true) ? 'on' : ''}">Off</button></span></div>
       <div class="ctl"><span class="lab">Shake &amp; vibration</span><span class="seg"><button type="button" data-shake="1" class="${s.shake ? 'on' : ''}">On</button><button type="button" data-shake="0" class="${!s.shake ? 'on' : ''}">Off</button></span></div>
@@ -2714,12 +2760,15 @@ export class View {
       <div class="copies"><button type="button" class="save-copy">Save a copy</button><button type="button" class="load-copy">Load a copy</button></div>
       <input type="file" class="copy-file" accept=".json,application/json" hidden>
       <div class="copy-note" role="status"></div>
+      ${this.inGame ? '' : '<div class="offline" hidden><p class="fine saved">Play without a connection, on a plane or a train.</p><div class="copies"></div><div class="copy-note" role="status"></div></div>'}
       <button type="button" class="erase">Erase all progress</button>
       <p class="fine">${NOT_AFFILIATED}</p>
       <p class="fine version">Version ${__APP_VERSION__}</p>`;
     wrap.addEventListener('click', (e) => {
       const b = (e.target as HTMLElement).closest('button');
-      if (!b) return;
+      // The offline buttons do their own work and report on themselves: the sheet must not be drawn again under them.
+      // (One that has just removed itself is no longer in the sheet at all.)
+      if (!b || !wrap.contains(b) || b.closest('.offline')) return;
       if (b.classList.contains('resume')) return this.closeSheet();
       if (b.classList.contains('quit')) return this.requestQuit();
       if (b.classList.contains('save-copy')) {
@@ -2747,6 +2796,7 @@ export class View {
         return;
       }
       if (b.dataset.speed) this.store.setSettings({ textSpeed: b.dataset.speed as TextSpeed });
+      if (b.dataset.auto !== undefined) this.setAuto((b.dataset.auto || undefined) as AutoSpeed | undefined);
       if (b.dataset.shake) this.store.setSettings({ shake: b.dataset.shake === '1' });
       if (b.dataset.unlock) this.store.setSettings({ unlockAll: b.dataset.unlock === '1' });
       if (b.dataset.sound) this.store.setSettings({ sound: Number(b.dataset.sound) });
@@ -2755,7 +2805,7 @@ export class View {
       this.applySettings();
       this.openSettings();
       // The sheet was redrawn: put the keyboard back on the option that was just chosen.
-      const key = (['speed', 'size', 'music', 'shake', 'unlock', 'sound'] as const).find((k) => b.dataset[k] !== undefined);
+      const key = (['speed', 'auto', 'size', 'music', 'shake', 'unlock', 'sound'] as const).find((k) => b.dataset[k] !== undefined);
       if (key) this.sheet.querySelector<HTMLElement>(`[data-${key}="${b.dataset[key]}"]`)?.focus();
     });
     // A chosen file is read and described first. Nothing is replaced until the player says so.
@@ -2777,6 +2827,56 @@ export class View {
       note.querySelector('button')!.focus();
     });
     this.openSheet(this.inGame ? 'Menu' : 'Settings', wrap);
+    const off = wrap.querySelector<HTMLElement>('.offline');
+    if (off) void this.offlineRow(off);
+  }
+
+  /** The offline part of Settings: save the whole game on this device, or install it. Hidden where neither can be done. */
+  private async offlineRow(row: HTMLElement) {
+    const state = await offlineState();
+    const by = installBy();
+    if (!state && !by) return;
+    const buttons = row.querySelector('.copies')!;
+    const note = row.querySelector<HTMLElement>('.copy-note')!;
+    const button = (text: string, act: (b: HTMLButtonElement) => void) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = text;
+      b.addEventListener('click', () => act(b));
+      buttons.appendChild(b);
+    };
+    const size = (n: number) => `${Math.max(1, Math.round(n / 1e6))} MB`;
+    if (state?.whole) {
+      note.textContent = 'The whole game is on this device.';
+      button('Free the space', async (b) => {
+        b.remove();
+        await forgetAll();
+        note.textContent = 'Removed. Your progress is still here.';
+        // The button that had focus is gone: a keyboard player carries on from the message.
+        note.tabIndex = -1;
+        note.focus();
+      });
+    } else if (state) {
+      button(`Save the game on this device (${size(state.left)})`, async (b) => {
+        b.disabled = true;
+        let shown = -1;
+        const ok = await saveAll((share) => {
+          const pc = Math.floor(share * 20) * 5;
+          if (pc === shown) return;
+          shown = pc;
+          b.textContent = `Saving: ${pc}%`;
+        });
+        b.disabled = ok;
+        b.textContent = ok ? 'Saved on this device' : 'Try again';
+        note.textContent = ok ? 'The whole game now plays without a connection.' : 'Not everything arrived. Check your connection and the space on this device. What did arrive is kept.';
+      });
+    }
+    if (by === 'ask') button('Install the game', async (b) => {
+      b.remove();
+      await askInstall();
+    });
+    if (by === 'share') note.insertAdjacentHTML('beforeend', '<p>To install it on this device, open the Share menu and choose Add to Home Screen.</p>');
+    row.hidden = false;
   }
 
   /**
@@ -3387,6 +3487,33 @@ export class View {
       </div>`);
   }
 
+  /**
+   * A closed case's file: how it went, and its parts, so a player can go back to one scene (or to where the extras they
+   * missed are) without playing the rest. Resolves with "start", "part:N" or "back".
+   */
+  caseFile(f: { label: string; title: string; tagline: string; best: number; max: number; culprit?: string; fix?: string; extras?: [number, number]; parts: { kind: string; text: string; missing: number }[]; /** The case whose saved game a new run replaces. */ saved?: string }): Promise<string> {
+    const grade = f.best ? RATINGS[Math.round((f.best / f.max) * 5)] : undefined;
+    const facts = [
+      grade ? `<div><dt>Verdict</dt><dd>${esc(grade)} · Credibility ${f.best} of ${f.max}</dd></div>` : '',
+      f.culprit ? `<div><dt>Culprit</dt><dd>${esc(f.culprit)}</dd></div>` : '',
+      f.fix ? `<div><dt>Shipped</dt><dd>${esc(f.fix)}</dd></div>` : '',
+      f.extras ? `<div><dt>Extras</dt><dd>${f.extras[0]} of ${f.extras[1]} found</dd></div>` : '',
+    ].join('');
+    return this.screenWith(`
+      <div class="select-screen file-screen">
+        <div class="kicker">Case ${esc(f.label)} · closed</div>
+        <h2 class="long">${esc(f.title)}</h2>
+        <p class="note">${esc(f.tagline)}</p>
+        ${facts ? `<dl class="facts">${facts}</dl>` : ''}
+        ${f.saved ? `<p class="fine">You have a saved game in ${esc(f.saved)}. Playing from here replaces it.</p>` : ''}
+        <button type="button" data-go="start" class="again" data-autofocus>Play from the start</button>
+        <h3 id="parts-h">Or go to a part</h3>
+        <p class="fine">Full Credibility, and everything you would hold by then. Your grade stays as it is.</p>
+        <ol class="parts" aria-labelledby="parts-h">${f.parts.map((p, i) => `<li><button type="button" data-go="part:${i}"><span class="n" aria-hidden="true">${i + 1}</span><span class="k">${esc(p.kind)}</span><span class="x">${esc(p.text)}</span>${p.missing ? `<span class="left">★ ${p.missing} extra${p.missing === 1 ? '' : 's'} to find</span>` : ''}</button></li>`).join('')}</ol>
+        <button type="button" data-go="back" class="back">← Back</button>
+      </div>`);
+  }
+
   async settingsScreen() {
     // From the title there is no game behind the sheet: show the menus' background, not an empty courtroom.
     document.body.classList.add('bare');
@@ -3516,6 +3643,8 @@ export class View {
       extras: { found: number; total: number; missed: string[] } | null;
       choices: { id: string; label: string }[] | null;
       chosen: string | null;
+      /** The run started at a part of the case, so the grade is not kept. */
+      part?: boolean;
       /** For the shareable verdict card. */
       share?: { who: Character; caseTitle: string; label: string; line: string };
     } = { extras: null, choices: null, chosen: null },
@@ -3538,11 +3667,11 @@ export class View {
       <div class="msg-screen win closed">
         <div class="kicker">Case closed</div>
         <h1 tabindex="-1" data-autofocus>${esc(title)}</h1>
-        <div class="grade"><span class="bars">${'<i class="on"></i>'.repeat(credibility)}${'<i></i>'.repeat(max - credibility)}</span><b>${esc(RATINGS[Math.round((credibility / max) * 5)] ?? '')}</b><small>Credibility ${credibility} of ${max}</small></div>
+        <div class="grade"><span class="bars">${'<i class="on"></i>'.repeat(credibility)}${'<i></i>'.repeat(max - credibility)}</span><b>${esc(RATINGS[Math.round((credibility / max) * 5)] ?? '')}</b><small>${more.part ? 'Played from a part of the case, so your grade stays as it was' : `Credibility ${credibility} of ${max}`}</small></div>
         <ul class="actions"><li class="head">Action items</li>${items.map((it, i) => `<li class="${i === items.length - 1 ? 'open' : ''}">${esc(it)}</li>`).join('')}</ul>
         ${entry ? `<p class="unlock">📖 New in your Data Dictionary: <b>${esc(entry.term)}</b></p>` : ''}
         ${extras}
-        ${more.share ? '<button type="button" class="share-verdict">📸 Share this verdict</button>' : ''}
+        ${more.share && !more.part ? '<button type="button" class="share-verdict">📸 Share this verdict</button>' : ''}
         ${menu}
         <div class="confetti" aria-hidden="true">${Array.from({ length: 28 }, (_, i) => `<i style="left:${(i * 37) % 100}%;animation-delay:${(i % 7) * 0.18}s;background:${['#ffd43b', '#ff6b6b', '#69f08b', '#22b8cf', '#da77f2'][i % 5]}"></i>`).join('')}</div>
       </div>`, (root) => {
@@ -3890,6 +4019,7 @@ export class View {
     }
     if (k === 'l' && this.inGame) return this.openLog();
     if (k === 's' && this.inGame) return this.toggleSkip();
+    if (k === 'a' && this.inGame) return this.toggleAuto();
     if (e.key === 'Escape' && this.inGame) return this.openSettings();
     if (this.actionHandler) {
       if (e.key === 'ArrowRight') return this.act('next');

@@ -8,6 +8,17 @@ The version numbers follow [Semantic Versioning](https://semver.org/). In this g
 - The second number changes when a release adds cases or features.
 - The third number changes when a release only fixes bugs or wording.
 
+## Unreleased
+
+This release adds three ways to play. Saved games are not affected.
+
+- A closed case now opens on its case file. The file shows how you did, and it lists the parts of the case. You can go straight to one part, e.g., to find an extra you missed. Your grade does not change when you start from a part.
+- Auto-play moves the lines on for you, at one of three speeds. It never answers a question, and it waits while you look at anything else. Turn it on in the menu or with the A key.
+- You can play without a connection. Settings has a button that saves the whole game on your device, and another that frees the space again.
+- You can install the game on a phone or a computer and open it like an app.
+- Fourteen more witnesses have their own face for the moment their lie breaks.
+- The courtroom no longer has a dark strip behind the witness stand.
+
 ## 1.3.0 (2026-12-26)
 
 This release improves how the game looks and sounds, above all on a large screen. Saved games are not affected.

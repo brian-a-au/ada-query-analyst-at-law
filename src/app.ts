@@ -1,5 +1,6 @@
 import { Game } from './engine/game';
-import { definitionsOf, extrasOf, peopleIn, walkSteps } from './engine/walk';
+import { definitionsOf, extrasOf, MAX_CREDIBILITY, peopleIn, walkSteps } from './engine/walk';
+import { partCheckpoint, partsOf, type Part } from './engine/parts';
 import { backToTitle, caseListed, caseOpen, expansionsShown, orgShown, recaps, seasonPlates, storyState, studyOpen, titleSigns, titleStage } from './engine/progress';
 import { artIn, backgroundArt, exactPose, propArt, spriteArt } from './ui/art';
 import type { Case } from './engine/types';
@@ -40,12 +41,12 @@ async function loadFixture() {
 }
 
 /** Plays a case to its verdict. Resolves true at the verdict, false if the player quit to the title. */
-async function playCase(id: string, resume: boolean): Promise<boolean> {
+async function playCase(id: string, resume: boolean, part?: Part): Promise<boolean> {
   const c = ALL_CASES.find((x) => x.id === id);
   if (!c) return false;
-  const cp = resume && store.checkpoint?.caseId === id ? store.checkpoint : undefined;
+  const cp = part ? partCheckpoint(c, part, store) : resume && store.checkpoint?.caseId === id ? store.checkpoint : undefined;
   try {
-    await new Game(view, c, store).play(cp ?? undefined);
+    await new Game(view, c, store).play(cp ?? undefined, part && `(${c.title}. ${part.kind}: ${part.text})`);
     return true;
   } catch (e) {
     // Returning to the title is a normal exit; progress was saved along the way.
@@ -54,9 +55,32 @@ async function playCase(id: string, resume: boolean): Promise<boolean> {
   }
 }
 
-/** Opens a case from a case list. One with a saved game asks first: carry on, or start it again. */
-async function openCase(id: string): Promise<boolean> {
+/** A closed case opens on its file: play it again, or go to one part. Null when the player goes back to the list. */
+async function openFile(c: Case): Promise<boolean | null> {
+  const parts = partsOf(c);
+  const found = store.foundOf(c.plusOf ?? c.id);
+  const saved = store.checkpoint && ALL_CASES.find((x) => x.id === store.checkpoint!.caseId)?.title;
+  const go = await view.caseFile({
+    label: c.label ?? String(c.number),
+    title: c.title,
+    tagline: c.tagline,
+    best: store.bestOf(c.id),
+    max: c.maxCredibility ?? MAX_CREDIBILITY,
+    culprit: CULPRITS[c.plusOf ?? c.id],
+    fix: fixLabel(c),
+    extras: c.plusOf ? undefined : extrasCount(c),
+    parts: parts.map((p) => ({ kind: p.kind, text: p.text, missing: c.plusOf ? 0 : p.extras.filter((id) => !found.includes(id)).length })),
+    saved: saved || undefined,
+  });
+  if (go === 'back') return null;
+  return playCase(c.id, false, go.startsWith('part:') ? parts[Number(go.slice(5))] : undefined);
+}
+
+/** Opens a case from a case list. One with a saved game asks first: carry on, or start it again. Null: back to the list. */
+async function openCase(id: string): Promise<boolean | null> {
   if (store.checkpoint?.caseId !== id) {
+    const closed = store.isCompleted(id) && ALL_CASES.find((x) => x.id === id);
+    if (closed) return openFile(closed);
     await seasonGag(id);
     return playCase(id, false);
   }
@@ -211,6 +235,7 @@ async function caseSelect() {
     const pick = await view.caseSelect(caseCards());
     if (pick === 'back') return;
     const finished = await openCase(pick);
+    if (finished === null) continue;
     if (!finished || backToTitle(store, pick)) return;
   }
 }
@@ -286,7 +311,7 @@ async function plusSelect() {
     title: PLUS_TITLE,
     note: 'Mika is turning every case into a case study, and Remi wants one label per case. Three bars of Credibility. Hints cost one bar. Two extra items in the drive. One more question before each verdict.',
   });
-  if (pick !== 'back') await openCase(pick);
+  if (pick !== 'back' && (await openCase(pick)) === null) return plusSelect();
 }
 
 /** Hunch's memory of the player: one per closed case, newest first, then a few about how they play. Open once Series AI Case I is closed, or when a season's recap can be watched again from it. */

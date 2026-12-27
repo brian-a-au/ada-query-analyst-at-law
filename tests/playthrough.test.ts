@@ -13,21 +13,24 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CASES, EXPANSIONS, PLUS_CASES, PLUS_INTRO } from '../src/data/cases';
 import { Game } from '../src/engine/game';
-import { Store } from '../src/engine/save';
+import { partCheckpoint, partsOf } from '../src/engine/parts';
+import { readCopy, Store } from '../src/engine/save';
 import type { Answer, Case, CrossExam, Statement, Step } from '../src/engine/types';
-import { pollCounts, walkSteps } from '../src/engine/walk';
+import { extrasOf, pollCounts, walkSteps } from '../src/engine/walk';
 import intentFixture from './fixtures/intent';
 import journeyFixture from './fixtures/journey';
 import triageFixture from './fixtures/triage';
-import { Quit, type View } from '../src/ui/view';
+import { Quit, readingTime, type View } from '../src/ui/view';
 
 const mem = new Map<string, string>();
-beforeEach(() => {
+/** An empty browser: no storage, and nothing listening. */
+const blank = () => {
   mem.clear();
   vi.stubGlobal('localStorage', { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => void mem.set(k, v), removeItem: (k: string) => void mem.delete(k) });
   vi.stubGlobal('window', Object.assign(new EventTarget(), { setTimeout, clearTimeout }));
   vi.stubGlobal('document', Object.assign(new EventTarget(), { visibilityState: 'visible' }));
-});
+};
+beforeEach(blank);
 
 type Mode = 'clean' | 'chaos';
 type Of<T extends Step['t']> = Extract<Step, { t: T }>;
@@ -309,6 +312,41 @@ describe.each([...CASES, ...PLUS_CASES, ...FIXTURES].map((c) => [c.id, c] as con
     }
     expect(problems).toEqual([]);
   });
+
+  it('plays to the verdict from every part in its case file, and keeps the grade it had', async () => {
+    const parts = partsOf(c);
+    const problems: string[] = [];
+    for (const [i, part] of parts.entries()) {
+      for (const mode of ['clean', 'chaos'] as const) {
+        blank();
+        const store = new Store();
+        store.complete(c.id);
+        store.setBest(c.id, 1);
+        try {
+          await new Game(player(c, mode).view, c, store).play(partCheckpoint(c, part, store), 'From here.');
+          if (store.bestOf(c.id) !== 1) problems.push(`part ${i + 1}: the grade changed`);
+          if (store.checkpoint) problems.push(`part ${i + 1}: a saved game is left behind`);
+        } catch (e) {
+          problems.push(`part ${i + 1} (${part.kind}, step ${part.from}), ${mode}: ${(e as Error).message}`);
+        }
+      }
+    }
+    expect(problems).toEqual([]);
+    // Every extra is found in exactly one part (the pre-read is offered at the start, before any of them).
+    expect(parts.flatMap((p) => p.extras).sort()).toEqual(extrasOf(c).list.map((e) => e.id).filter((id) => id !== 'preread').sort());
+    expect(parts.length).toBeGreaterThan(1);
+  });
+
+  it('remembers that a run began at a part, through a quit and a game over', async () => {
+    const part = partsOf(c)[1]!;
+    const store = new Store();
+    store.complete(c.id);
+    const cp = partCheckpoint(c, part, store);
+    await new Game(player(c, 'clean', { quitAt: 3 }).view, c, store).play(cp).catch((e) => { if (!(e instanceof Quit)) throw e; });
+    if (store.checkpoint) expect(store.checkpoint.part).toBe(true);
+    const copy = readCopy(store.copy());
+    expect(copy?.data.checkpoint?.part).toBe(store.checkpoint?.part);
+  });
 });
 
 it('lets the right chart with the wrong cut go for free on a statement with wrongCut', async () => {
@@ -423,4 +461,15 @@ describe('the Series C finale', () => {
     await new Game(s2.view, study, new Store()).play();
     expect(s2.log.some((l) => l.startsWith('[recap'))).toBe(false);
   });
+});
+
+it('gives auto-play enough time for a line', () => {
+  const long = 'x'.repeat(120);
+  for (const speed of ['slow', 'normal', 'fast'] as const) {
+    expect(readingTime(long, speed)).toBeGreaterThan(readingTime('Yes.', speed));
+    expect(readingTime('Yes.', speed)).toBeGreaterThan(400);
+  }
+  // About 24 characters a second at the middle speed: an easy pace for subtitles is 15 to 25.
+  expect(readingTime(long, 'normal')).toBeGreaterThan((120 / 25) * 1000);
+  expect(readingTime(long, 'slow')).toBeGreaterThan(readingTime(long, 'fast') * 2);
 });

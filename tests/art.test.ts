@@ -7,10 +7,10 @@
 import { existsSync } from 'node:fs';
 import { join as joinPath } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { CASES } from '../src/data/cases';
+import { CASES, PLUS_CASES } from '../src/data/cases';
 import { cast as CAST } from '../src/data/cast';
 import { TITLE_CAST_NEXT } from '../src/data/titles';
-import type { Character, Spot } from '../src/engine/types';
+import type { Character, Spot, Statement } from '../src/engine/types';
 import { peopleIn, walkSteps } from '../src/engine/walk';
 import { ROOM_BASE, ROOM_SEATS, ROOM_SVG, ROOM_WHOLE } from '../src/ui/scenes';
 
@@ -149,5 +149,24 @@ describe('sight gags in a background', () => {
       if (!prompt.includes('is plain empty wall')) bad.push(`${key}: the prompt does not keep the middle of the wall plain`);
     }
     expect(bad, bad.join('\n')).toEqual([]);
+  });
+
+  // Without its own picture a breakdown falls back to the shock pose, which the witness has often worn already.
+  it('gives every witness whose lie breaks a face for it', () => {
+    const bad = new Set<string>();
+    for (const c of [...CASES, ...PLUS_CASES]) {
+      walkSteps(c.steps, (s) => {
+        if (s.t !== 'cross' || s.practice) return;
+        const check = (st: Statement) => {
+          const who = c.cast[st.who ?? s.witness]!;
+          const id = who.art ?? who.id;
+          // The rubber duck has one picture, and one expression.
+          if (st.contradiction && id !== 'duck' && !existsSync(joinPath(__dirname, '../src/assets/art', id, 'broken.webp'))) bad.add(`${c.id}: ${id}`);
+          if (st.adds) check(st.adds);
+        };
+        s.statements.forEach(check);
+      });
+    }
+    expect([...bad]).toEqual([]);
   });
 });
