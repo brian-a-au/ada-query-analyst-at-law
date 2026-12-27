@@ -14,9 +14,9 @@ import { cast } from '../cast';
 
 const SPOTS: Record<string, Spot> = { marge13: 'judge', topher13: 'prosecution', skyler13: 'cocounsel' };
 
-const WEEKS = ['Sep wk 1', 'Sep wk 3', 'Oct wk 1', 'Oct wk 3', 'Halloween wk', 'Nov wk 1'];
-const NOW = [2000, 2100, 3100, 4600, 6000, 2200];
-const INDEX_13 = [100, 105, 155, 230, 300, 110];
+const WEEKS = ['Sep wk 1', 'Sep wk 3', 'Oct wk 1', 'Oct wk 3', 'Halloween wk', 'Nov (pace)'];
+const NOW = [2000, 2100, 3100, 4600, 6000, 2000];
+const INDEX_13 = [100, 105, 155, 230, 300, 100];
 const INDEX_12 = [100, 104, 152, 228, 300, 108];
 
 const potlucks = (v: ChartView) =>
@@ -45,12 +45,12 @@ export const pre1: Case = {
       name: 'Potlucks Hosted',
       icon: '📈',
       summary: 'Potlucks hosted each week, from the events table.',
-      detail: 'Potlucks hosted each week, September to now.\n\nYou can re-cut this chart: this year alone, or this year against last year.',
+      detail: 'Potlucks hosted each week, September to now. This November is three days of counting, written as a weekly pace.\n\nYou can re-cut this chart: this year alone, or this year against last year.',
       chart: {
         controls: [{ id: 'show', label: 'Show', options: [{ id: 'now', label: '2013 only' }, { id: 'yoy', label: '2013 and 2012' }] }],
         labels: WEEKS,
         series: potlucks,
-        note: (v) => (v.show === 'yoy' ? 'Both years triple by Halloween and are back down in the first week of November.' : '2013: 2,000 a week in September, 6,000 in Halloween week, 2,200 the week after.'),
+        note: (v) => (v.show === 'yoy' ? 'Both years triple by Halloween and are back down in the first week of November.' : '2013: 2,000 a week in September, 6,000 in Halloween week. November is on pace for 2,000.'),
       },
     },
     update12: {
@@ -103,7 +103,7 @@ export const pre1: Case = {
   steps: [
     { t: 'scene', spot: 'overview', set: 'party' },
     { t: 'narrate', text: 'The Series B closing party, a little later. Hunter is in from the alpaca farm for the evening, and Brad has asked him whether it was always like this.' },
-    { t: 'narrate', text: '"Like this?" says Hunter. "There was no mug yet. We did dishes. Sit down. It is Halloween, 2013. Well. The Monday after."' },
+    { t: 'narrate', text: '"Like this?" says Hunter. "Worse. The loser did the dishes. Sit down. It is Halloween, 2013. Well. The Monday after."' },
 
     // The 2013 office's own picture: the plain bullpen picture is 2014, with the gong and the wall counter.
     { t: 'scene', spot: 'witness', set: 'potluckr13' },
@@ -118,7 +118,7 @@ export const pre1: Case = {
     {
       t: 'chartcrime',
       who: 'topher13',
-      prompt: 'Exhibit A. The Orange Button Effect. Look at that slope, Hunter. Tell me one thing wrong with it.',
+      prompt: 'Exhibit A. The Orange Button Effect. Look at that slope, Hunter. It has everything. Go on, tell me what is missing.',
       slide: {
         title: 'THE ORANGE BUTTON EFFECT',
         kind: 'line',
@@ -175,6 +175,13 @@ export const pre1: Case = {
           text: 'Nothing like this has ever happened to this company before. It is a first. It is a breakthrough.',
           contradiction: { evidence: 'update12' },
           objection: 'READ YOUR OWN UPDATE!',
+          bonus: {
+            answer: { evidence: 'potlucks', view: { show: 'yoy' } },
+            steps: [
+              { t: 'say', who: 'hunter13', pose: 'point', text: 'The chart, with last year on it. The same hill, twelve months earlier.' },
+              { t: 'say', who: 'topher13', pose: 'smug', text: 'That is a line, Hunter. Anybody can draw a line. Show me something I wrote.' },
+            ],
+          },
           press: [
             { t: 'say', who: 'topher13', pose: 'smug', text: 'I would remember a breakthrough. I remember all of mine. There has been one.' },
             { t: 'say', who: 'hunter13', pose: 'think', text: '(Would he? Maybe I should ask him exactly when the tripling started.)' },
@@ -297,27 +304,114 @@ export const pre1: Case = {
 
     { t: 'say', who: 'marge13', pose: 'think', text: 'One more, and then I have a ledger to close. Topher has promised the investors a hockey stick all the way to Christmas.' },
     {
-      t: 'present',
+      t: 'intent',
       who: 'marge13',
-      prompt: 'So when is the next "miracle", dear, and when does it end? Show me something that already knows.',
-      answer: { evidence: 'ledger' },
+      prompt: 'Write them a true one, dear. Skyler plans by every word of it, so mind the words.',
+      goal: 'Potlucks tripled in October, ___. The next peak is ___. After that, expect ___.',
+      reader: 'skyler13',
+      sides: ['topher13', 'marge13'],
+      give: 'Send it to the investors',
+      gaps: [
+        {
+          label: 'Why October was big',
+          evidence: 'update12',
+          options: [
+            {
+              text: 'thanks to the orange button',
+              says: [
+                { t: 'say', who: 'topher13', pose: 'happy', text: 'Orange converts!' },
+                { t: 'say', who: 'skyler13', pose: 'sweat', text: 'So for next month I need... a bigger button?' },
+                { t: 'say', who: 'marge13', pose: 'think', text: 'Nine potlucks, dear. In a month.' },
+              ],
+            },
+            {
+              text: 'as they did last October',
+              ok: true,
+              says: [
+                { t: 'say', who: 'skyler13', pose: 'happy', text: 'So I can put it in the calendar? I am good at calendars!' },
+                { t: 'say', who: 'topher13', pose: 'shock', text: 'You cannot put a MIRACLE in a calendar!' },
+              ],
+            },
+            {
+              text: 'against all the odds',
+              says: [
+                { t: 'say', who: 'skyler13', pose: 'sweat', text: 'What were the odds? Do I need to know the odds?' },
+                { t: 'say', who: 'marge13', pose: 'smug', text: 'Two Octobers out of two, dear.' },
+              ],
+            },
+          ],
+        },
+        {
+          label: 'When it peaks again',
+          evidence: 'ledger',
+          options: [
+            {
+              text: 'Christmas',
+              says: [
+                { t: 'say', who: 'topher13', pose: 'happy', text: 'With a bow on it!' },
+                { t: 'say', who: 'skyler13', pose: 'happy', text: 'I will bring everybody into the office for it!' },
+                { t: 'say', who: 'marge13', pose: 'think', text: 'And who will let them in, dear?' },
+              ],
+            },
+            {
+              text: 'next week, and every week after',
+              says: [
+                { t: 'say', who: 'topher13', pose: 'happy', text: 'That is my sentence! Word for word!' },
+                { t: 'say', who: 'skyler13', pose: 'sweat', text: 'Every week? By June we would need more people than there are.' },
+              ],
+            },
+            {
+              text: 'the fourth week of November',
+              ok: true,
+              says: [
+                { t: 'say', who: 'skyler13', pose: 'happy', text: 'Turkey week! I will read the instructions for the fryer. All of them.' },
+                { t: 'say', who: 'marge13', pose: 'happy', text: 'Outdoors, dear.' },
+              ],
+            },
+          ],
+        },
+        {
+          label: 'What comes after the peak',
+          evidence: 'ledger',
+          options: [
+            {
+              text: 'almost nothing by mid-December',
+              ok: true,
+              says: [
+                { t: 'say', who: 'skyler13', pose: 'happy', text: 'I can plan for nothing! I did it all summer!' },
+                { t: 'say', who: 'topher13', pose: 'shock', text: 'You cannot tell investors about NOTHING!' },
+              ],
+            },
+            {
+              text: 'a small blip, probably',
+              says: [
+                { t: 'say', who: 'skyler13', pose: 'sweat', text: 'How small? And how probably?' },
+                { t: 'say', who: 'marge13', pose: 'think', text: 'He wrote that last year, dear. It was not small.' },
+              ],
+            },
+            {
+              text: 'a second hockey stick',
+              says: [
+                { t: 'say', who: 'topher13', pose: 'happy', text: 'One for each hand!' },
+                { t: 'say', who: 'skyler13', pose: 'happy', text: 'Ordered! Two sticks. Do we need a puck?' },
+              ],
+            },
+          ],
+        },
+      ],
       objection: 'IT IS IN THE LEDGER!',
       onCorrect: [
-        { t: 'say', who: 'hunter13', pose: 'point', text: 'Your petty cash. Candy, last week of October, three years running. A turkey fryer, fourth week of November, every year.' },
-        { t: 'say', who: 'hunter13', text: 'And the third week of December: nothing. Office closed.' },
-        { t: 'say', who: 'hunter13', pose: 'think', text: 'Thanksgiving will be the biggest week we have ever had. Then December falls off a cliff. Neither one will be anybody\'s fault.' },
-        { t: 'say', who: 'topher13', pose: 'happy', text: 'A SECOND miracle! In three weeks! I will take the credit now, to save time.' },
+        { t: 'say', who: 'marge13', pose: 'happy', text: 'An update with bad news in it, in advance. I may frame that, dear.' },
+        { t: 'say', who: 'hunter13', pose: 'think', text: 'When December falls off a cliff, it will not be anybody\'s fault. We will have said so in November.' },
+        { t: 'say', who: 'topher13', pose: 'happy', text: 'But first, a SECOND miracle! In three weeks! I will take the credit now, to save time.' },
         { t: 'say', who: 'marge13', pose: 'smug', text: 'You may take the credit, dear. You will also take the cliff.' },
       ],
       hints: [
-        '(You explain it to the duck. "Who already knows what happens every year?" The duck looks at Marguerite.)',
-        '(Somebody here buys the same things in the same weeks, every year.)',
-        "Present Marguerite's Petty Cash Ledger.",
+        '(You explain it to the duck. "What will December look like?" The duck has sat through two of them. It is not excited.)',
+        '(Somebody here buys the same things in the same weeks, every year. And October has happened before.)',
+        'Pick "as they did last October", "the fourth week of November" and "almost nothing by mid-December".',
       ],
-      wrong: [
-        { t: 'say', who: 'marge13', text: 'That does not know anything about next month, dear.' },
-        { t: 'say', who: 'marge13', text: 'And that one costs you.' },
-      ],
+      wrong: [{ t: 'say', who: 'marge13', text: 'That is a wish with a stamp on it, dear. And it costs you.' }],
     },
 
     { t: 'say', who: 'marge13', pose: 'happy', text: 'Skyler is NOT GUILTY. Two letters were changed. They were the right letters.' },

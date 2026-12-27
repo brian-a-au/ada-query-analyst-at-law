@@ -77,7 +77,9 @@ Most of the cast also gasp, chuckle and hum, and Skyler gives rulings. The lines
 | --- | --- | --- |
 | 1. Make | `npm run music:make` | Asks for one take of every track that has none (paid, about $0.10 each), then cuts the loops |
 | 2. Cut again | `npm run music:pack` | Cuts every loop again from the takes. Free |
+| 3. Drums | `npm run music:drive` | Writes the drum part of each testimony track (`<track>.drive.mp3`), on the beat of its loop. Free |
+| 4. Scenes | `npm run film:music` | Asks for the music of the season scenes (paid, about $0.10 each). With `-- --pack` it only cuts them again, free |
 
-The tracks and what each should sound like are in `TRACKS` in `music.mjs`. Takes stay in `art-src/music/game/` (git-ignored). To replace a track, delete its take there and run `npm run music:make -- <track>`. The loops are in `src/assets/audio/music/`, all at the same loudness, and `loops.json` has the length of each. The game needs that length to loop without a gap.
+The tracks and what each should sound like are in `TRACKS` in `tracks.mjs`. Takes stay in `art-src/music/game/` (git-ignored). To replace a track, delete its take there and run `npm run music:make -- <track>`. The loops are in `src/assets/audio/music/`, all at the same loudness, and `loops.json` has the length of each. The game needs that length to loop without a gap. A take is never at exactly the tempo that was asked for, so `tempo.mjs` measures it and each loop is cut to whole bars of the measured tempo. After you cut a testimony track again, run step 3 as well.
 
 Describe the instruments and the mood. Never name an artist, a song or another game.

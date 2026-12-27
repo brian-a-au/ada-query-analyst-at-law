@@ -9,6 +9,7 @@ import { join as joinPath } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { CASES, PLUS_CASES } from '../src/data/cases';
 import { cast as CAST } from '../src/data/cast';
+import { FILMS } from '../src/data/films';
 import { TITLE_CAST_NEXT } from '../src/data/titles';
 import type { Character, Spot, Statement } from '../src/engine/types';
 import { peopleIn, walkSteps } from '../src/engine/walk';
@@ -28,6 +29,8 @@ interface ArtConfig {
 }
 // The art tool is plain JavaScript with no types of its own.
 const art = (await import('../tools/art/config.mjs' as string)) as ArtConfig;
+
+const { FILM } = (await import('../tools/art/films.mjs' as string)) as { FILM: Record<string, { who: string[]; prompt: string }> };
 
 const ART = joinPath(__dirname, '..', 'src/assets/art');
 const packed = (...parts: string[]) => existsSync(joinPath(ART, ...parts));
@@ -161,6 +164,25 @@ describe('sight gags in a background', () => {
       for (const who of cover?.who ?? []) if (!packed(who)) bad.push(`${c.id}: the cover asks for ${who}, which is not a picture`);
     }
     for (const id of Object.keys(art.COVERS)) if (!CASES.some((c) => c.id === id)) bad.push(`${id}: a cover for no case`);
+    expect(bad, bad.join('\n')).toEqual([]);
+  });
+
+  it('has a picture, a prompt and music for every shot of every season scene', () => {
+    const bad: string[] = [];
+    const shots = new Set<string>();
+    for (const [season, films] of Object.entries(FILMS))
+      for (const [which, film] of Object.entries(films)) {
+        if (!existsSync(joinPath(ART, '../audio/film', `${film.music}.mp3`))) bad.push(`${season} ${which}: no music "${film.music}"`);
+        film.shots.forEach((shot, i) => {
+          const id = `${season}_${which}${i + 1}`;
+          shots.add(id);
+          if (!packed('film', `${id}.webp`)) bad.push(`${id}: no picture`);
+          if (!FILM[id]) bad.push(`${id}: no prompt`);
+          for (const who of FILM[id]?.who ?? []) if (!packed(`${who}.webp`)) bad.push(`${id}: asks for ${who}, which is not a picture`);
+          if (shot.caption.length > 70) bad.push(`${id}: the caption is too long to read in one shot`);
+        });
+      }
+    for (const id of Object.keys(FILM)) if (!shots.has(id)) bad.push(`${id}: a shot in no scene`);
     expect(bad, bad.join('\n')).toEqual([]);
   });
 

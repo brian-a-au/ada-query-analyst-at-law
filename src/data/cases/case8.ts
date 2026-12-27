@@ -18,7 +18,7 @@ function sheet(v: ChartView) {
     ? [
         ['45', 'New ARR ($K)', '580', '610', '640', '655'],
         ['46', 'Churned ARR ($K)', '-110', '-120', '-130', '-125'],
-        ['47', 'Ending ARR ($K)', '8700', '=N47+O45+O46', '=O47+P45+P46', '12000'],
+        ['47', 'Ending ARR ($K)', '=OPENING+N45+N46', '=N47+O45+O46', '=O47+P45+P46', '12000'],
       ]
     : [
         ['45', 'New ARR ($K)', '580', '610', '640', '655'],
@@ -131,7 +131,7 @@ export const case8: Case = {
     { t: 'say', who: 'skyler', pose: 'think', text: 'Then Ada is the accused. Ada, you may defend yourself. If guilty, the Shame Mug is yours.' },
     { t: 'say', who: 'priya', pose: 'happy', text: 'You got this, Ada! You defended me. Now defend you!' },
     { t: 'say', who: 'hunch', pose: 'happy', text: "Don't worry. I've reviewed your entire career. My analysis says you're innocent. Or possibly a duck." },
-    { t: 'say', who: 'skyler', pose: 'think', text: 'First, for the record. Which two numbers are we arguing about? I have read neither document.' },
+    { t: 'say', who: 'skyler', pose: 'think', text: 'First, for the record. I read both of those numbers off a sticky note. Show me the documents.' },
     { t: 'say', who: 'hunch', pose: 'happy', text: 'I can put them side by side! Reconcile time. Tap the two numbers that should be one number.' },
     {
       t: 'reconcile',
@@ -164,6 +164,14 @@ export const case8: Case = {
         {
           text: "That number came straight from the data team's pipeline. So the pipeline is broken.",
           contradiction: { evidence: 'deck' },
+          bonus: {
+            answer: { evidence: 'billing' },
+            steps: [
+              { t: 'say', who: 'ada', pose: 'point', text: 'The pipeline ran at 6:00 this morning. Healthy. It says $10.23M. It has never said $12.0M.' },
+              { t: 'say', who: 'brad', pose: 'sweat', text: 'Then who said $12.0M?!' },
+              { t: 'say', who: 'ada', pose: 'think', text: '(Good question. A slide usually says where its number came from. Usually in very small letters.)' },
+            ],
+          },
           objection: 'READ THE FOOTNOTE!',
           press: [
             { t: 'say', who: 'brad', text: 'Where else would a number come from? The number tree?' },
@@ -188,11 +196,57 @@ export const case8: Case = {
       ],
       wrong: [
         { t: 'say', who: 'skyler', pose: 'sweat', text: "Ada, the board observer just asked if that's AI. Please focus." },
-        { t: 'say', who: 'brad', pose: 'smug', text: "That's the spirit. Wrong, but the spirit." },
+        { t: 'say', who: 'brad', pose: 'smug', text: "That is evidence, Ada. I respect that. It is just not evidence of anything." },
       ],
     },
 
-    { t: 'say', who: 'skyler', pose: 'think', text: "Then show me what's wrong with this spreadsheet. I don't have time to read a spreadsheet. Nobody does." },
+    { t: 'say', who: 'brad', pose: 'point', text: 'You know what? I call the accused! Ada Query, to the stand! With the spreadsheet!' },
+    { t: 'say', who: 'skyler', pose: 'think', text: 'Can he do that?' },
+    { t: 'say', who: 'priya', pose: 'sweat', text: 'Situation: he just did.' },
+    { t: 'say', who: 'hunch', pose: 'happy', text: 'New trick! You are the witness now. Open the spreadsheet in your drive. Then pick the answer that fits it, and everything you have said today.' },
+    {
+      t: 'testify',
+      who: 'brad',
+      objection: '?!?!',
+      title: 'The Accused',
+      record: [
+        'The slide says $12.0M. Billing says $10.23M. It is one company. It should be one number.',
+        'The $12.0M came from a spreadsheet, not the pipeline.',
+        'FINAL_v7_REAL_USE_THIS.xlsx. Tab "Board". Cell Q47.',
+      ],
+      questions: [
+        {
+          ask: 'March was a monster month. Admit it! How much new ARR did we add?',
+          answers: [
+            { text: '$2.3M. The total jumped by that much.', steps: [{ t: 'say', who: 'brad', pose: 'shock', text: 'Row 45 says 655! I can read a row, Ada! ...Wait. Then what jumped?' }] },
+            { text: '$655K. February was $640K.', ok: true, steps: [{ t: 'say', who: 'brad', pose: 'sweat', text: 'That is... a medium month. Strike "monster".' }] },
+            { text: '$12.0M. All of it.', steps: [{ t: 'say', who: 'brad', pose: 'point', text: 'We had customers BEFORE March! I have met some! They were lovely!' }] },
+          ],
+          hints: ['Bigger months have bigger fonts. Check the font.', 'The spreadsheet has a row called New ARR. The numbers are in thousands. Read across to March.', 'Row 45, column Q: 655. Answer "$655K. February was $640K."'],
+        },
+        {
+          ask: 'Then do the math. Out loud. February ended at $9.7M. Where should March end?',
+          answers: [
+            { text: '$12.0M, if you round up.', steps: [{ t: 'say', who: 'brad', pose: 'point', text: 'Nobody rounds up that hard! I round up for a LIVING!' }] },
+            { text: '$10.36M. February, plus everything new.', steps: [{ t: 'say', who: 'brad', pose: 'point', text: 'You forgot the people who left! There is a whole row of them! It is the sad row!' }] },
+            { text: '$10.23M. Add what is new, take away what churned.', ok: true, steps: [{ t: 'say', who: 'brad', pose: 'shock', text: 'But that is what BILLING says! Why does my evidence agree with you?!' }, { t: 'say', who: 'hunch', pose: 'smug', text: 'Two ways to the same number. I would have used three, and got four.' }] },
+          ],
+          hints: ['Round it to a duck.', 'Start with 9,700. Add the New ARR for March. Then look at the row under it, the one with minus signs.', '9,700 + 655 - 125 = 10,230. Answer "$10.23M. Add what is new, take away what churned."'],
+        },
+        {
+          ask: 'FINE. The rows are fine. But it is YOUR spreadsheet. The data team made it wrong. Admit it!',
+          answers: [
+            { text: 'Yes. Every number here is mine.', steps: [{ t: 'say', who: 'brad', pose: 'sweat', text: 'You just said this one is not from your pipeline! You cannot confess to things that are not true! It ruins my slide!' }] },
+            { text: 'Nobody touched it. Files just change.', steps: [{ t: 'say', who: 'brad', pose: 'point', text: 'It has a "Last saved by" line! Ghosts do not SAVE, Ada!' }] },
+            { text: 'No. The file says who saved it last. It was not me.', ok: true, steps: [{ t: 'say', who: 'skyler', pose: 'sweat', text: 'We do not need to read file properties out loud. The witness may step down. Quickly.' }] },
+          ],
+          hints: ['Say it was the duck. The duck has no lawyer.', 'Look at the text above the table. A file remembers who saved it.', 'The spreadsheet has a "Last saved by" line, and the name on it is not Ada. Say so.'],
+        },
+      ],
+      wrong: [{ t: 'say', who: 'skyler', pose: 'think', text: "On the stand, too. I'm docking your credibility." }],
+    },
+
+    { t: 'say', who: 'skyler', pose: 'think', text: "So the rows are right and the total is wrong. How? I don't have time to read a spreadsheet. Nobody does. I suspect that is how we got here." },
     { t: 'say', who: 'hunch', pose: 'happy', text: 'Spreadsheets can be re-cut too! Every cell has a value, and sometimes a formula behind it.' },
 
     {
@@ -203,7 +257,7 @@ export const case8: Case = {
       objection: 'SHOW FORMULAS!',
       onCorrect: [
         { t: 'say', who: 'ada', pose: 'point', text: 'Every Ending ARR cell is a formula: last month, plus new ARR, minus churn. Every cell except one.' },
-        { t: 'say', who: 'ada', text: 'Q47 is just the number 12000, typed in by hand. The formula would have said 10,230. Exactly what billing says.' },
+        { t: 'say', who: 'ada', text: 'Q47 is just the number 12000, typed in by hand. It never looked at the rows above it.' },
         { t: 'say', who: 'brad', pose: 'shock', text: 'Someone typed over a FORMULA?! Who does that?!' },
         { t: 'say', who: 'brad', pose: 'point', text: 'Wait. I know who built this sheet. Hunter Legacy! And he left us a Loom!' },
         { t: 'say', who: 'sam', pose: 'sweat', text: "I'll queue it up. I also pulled the file's version history, in case it helps. It's very long. Mostly Brad changing fonts." },
@@ -240,6 +294,8 @@ export const case8: Case = {
           adds: {
             text: 'And I locked the sheet. So nobody can ever type over a formula. Totally safe forever.',
             contradiction: { evidence: 'history', view: { filter: 'all' } },
+            // The one-cell history and the formula view both show a formula that was typed over.
+            also: [{ evidence: 'history', view: { filter: 'q47' } }, { evidence: 'sheet', view: { mode: 'formulas' } }],
             objection: 'OBJECTION!',
             press: [
               { t: 'say', who: 'hunter', pose: 'happy', text: '(The Loom keeps playing. Hunter knocks on his desk for luck. It is a folding table.)' },
@@ -256,6 +312,13 @@ export const case8: Case = {
         },
         {
           text: "So if a number's ever wrong, blame the formulas! Okay. Bye. Feed the alpacas.",
+          bonus: {
+            answer: { evidence: 'sheet', view: { mode: 'formulas' } },
+            steps: [
+              { t: 'say', who: 'ada', pose: 'point', text: 'The only wrong number in this sheet is the one with no formula left.' },
+              { t: 'say', who: 'hunter', pose: 'happy', text: '(The Loom keeps playing. Hunter nods. He is nodding at an alpaca.)' },
+            ],
+          },
           press: [{ t: 'say', who: 'hunter', pose: 'happy', text: '(The Loom ends. It suggests you watch "Hunter explains LEFT JOINs (38 min)" next.)' }],
         },
       ],
@@ -270,7 +333,7 @@ export const case8: Case = {
       ],
     },
 
-    { t: 'say', who: 'brad', pose: 'point', text: 'Ada! If you know who typed over Q47, PROVE IT! Show me the name!' },
+    { t: 'say', who: 'brad', pose: 'point', text: 'Somebody made me present that number, Ada! In font size 96! I want to know WHO!' },
     { t: 'say', who: 'hunch', pose: 'think', text: 'Last re-cut. The version history can show the edits to a single cell.' },
 
     {
@@ -285,7 +348,7 @@ export const case8: Case = {
         { t: 'say', who: 'ada', text: 'With a comment: "make it pop".' },
         { t: 'say', who: 'skyler', pose: 'shock', text: 'NNNNGH!' },
         { t: 'react', emoji: ['😱', '😱', '🔥', '😱', '🦆'] },
-        { t: 'say', who: 'skyler', pose: 'sweat', text: 'It was midnight. The real number looked small on the big screen. I typed in the forecast. I was going to change it back!' },
+        { t: 'say', who: 'skyler', pose: 'sweat', text: 'It was midnight. The number in that cell looked small on the big screen. I typed in the forecast. I was going to change it back!' },
         { t: 'say', who: 'skyler', pose: 'sweat', text: 'I just... forgot. Because I never read the pre-read. Even my own.' },
         { t: 'say', who: 'hunch', pose: 'smug', text: "I'd like it noted that March 2nd was a Tuesday. I SAID TUESDAY." },
         { t: 'say', who: 'ada', pose: 'happy', text: '...You did say Tuesday.' },
@@ -326,7 +389,7 @@ export const case8: Case = {
         },
         {
           label: "the spreadsheet",
-          prompt: "Why was the slide wrong? Show me where its number came from.",
+          prompt: "Why was the slide wrong? Open the file its number came from.",
           answer: { evidence: 'sheet' },
           onCorrect: [
             { t: 'say', who: 'ada', pose: 'point', text: "Because the slide copies the spreadsheet. FINAL_v7_REAL_USE_THIS." },

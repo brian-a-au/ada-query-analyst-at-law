@@ -1,3 +1,4 @@
+import { FILMS } from '../data/films';
 import type { Accuse, Answer, Case, Character, ChartCrime, CrossExam, Investigate, Intent, Join, Journey, Locks, Present, Presented, Reconcile, Spot, Statement, Step, Testify, Triage, Vote } from './types';
 import { DICTIONARY } from '../data/dictionary';
 import type { Checkpoint, Store } from './save';
@@ -127,7 +128,12 @@ export class Game {
     this.view.preload(this.c);
     let resuming = !!from && from.step > 0;
     // The first case of a season opens on the season's title card.
-    if (!from && !this.c.plusOf && CASES.find((c) => c.season === this.c.season) === this.c) await this.view.seasonCard(this.c.season, SEASONS[this.c.season], SEASON_LINES[this.c.season]);
+    // The first time, a short scene leads into it.
+    if (!from && !this.c.plusOf && CASES.find((c) => c.season === this.c.season) === this.c) {
+      const scored = await this.film('open');
+      await this.view.seasonCard(this.c.season, SEASONS[this.c.season], SEASON_LINES[this.c.season], scored);
+      this.view.endFilm();
+    }
     // A fresh start offers the pre-read. Replays offer it too: it is an extra like any other.
     if (!from && this.c.preread && !this.c.plusOf) {
       const ev = this.c.evidence[this.c.preread.evidence];
@@ -257,6 +263,15 @@ export class Game {
 
   private async run(steps: Step[]) {
     for (const s of steps) await this.step(s);
+  }
+
+  /** A season's opening or closing scene, the first time only: replays go straight on, and the Gallery has it. */
+  private async film(which: 'open' | 'close'): Promise<boolean> {
+    const name = `${this.c.season}_${which}`;
+    if (this.store.gagSeen(`film:${name}`)) return false;
+    const whole = await this.view.film(name, FILMS[this.c.season][which], `${SEASONS[this.c.season]}: ${which === 'open' ? 'opening' : 'closing'} scene`);
+    this.store.markGag(`film:${name}`);
+    return whole;
   }
 
   /** The music playing now, so a puzzle in the middle of something hands it back afterwards. */
@@ -394,6 +409,11 @@ export class Game {
         // The verdict closes the case. The saved game is kept until the script ends, so closing the tab during
         // what follows a verdict (Case 0's credits) leaves a closed case and a Continue that picks the credits up.
         this.store.close(this.c.id);
+        // The season's last verdict is followed by its closing scene.
+        if (!this.part && !this.c.plusOf && CASES.filter((c) => c.season === this.c.season).at(-1) === this.c) {
+          await this.film('close');
+          this.view.endFilm();
+        }
         return;
       }
     }
@@ -431,7 +451,8 @@ export class Game {
     const pressed = new Set<Statement>();
     /** How many times each statement has been shown, for statements whose wording drifts. */
     const shown = new Map<Statement, number>();
-    const holdingBack = () => list.some((s) => s.adds && !list.includes(s.adds));
+    // Nothing here can be broken yet, because the lie only comes out once a statement is pressed.
+    const holdingBack = () => !list.some((s) => s.contradiction) && list.some((s) => s.adds && !list.includes(s.adds));
     let hintsAsked = 0;
     this.witness = x.witness;
     this.view.show(witness, 'normal', 'witness');
@@ -446,13 +467,18 @@ export class Game {
     this.view.setGoal('Goal: find the statement your evidence disproves.');
     // Sit on a statement long enough and the witness says something about it. Once per testimony.
     this.view.setIdle(witness, x.idle ?? idleLine(x.witness, x.title));
+    this.view.setHeat(0);
     this.setTrack(trialTrack(this.c));
+    let heat = 0;
     let i = 0;
     try {
       for (;;) {
         const st = list[i]!;
         const visit = shown.get(st) ?? 0;
         shown.set(st, visit + 1);
+        // The music builds with what has been heard and, more, with what has been pressed. It never knows where the lie is.
+        heat = Math.max(heat, (0.3 * (shown.size - 1) + 0.7 * pressed.size) / list.length);
+        this.view.setHeat(heat);
         const wordings = [st.text, ...(st.drift ?? [])];
         const text = wordings[Math.min(visit, wordings.length - 1)]!;
         const drifted = !st.drift?.length || visit > 0;
@@ -505,7 +531,11 @@ export class Game {
           case 'hint':
             // While the witness is holding something back, no evidence will work yet.
             if (holdingBack() && hintsAsked > 0) await this.hint(['This witness is holding something back. Press every statement until they say more.'], 0);
-            else if (await this.hint(x.hints, hintsAsked)) hintsAsked++;
+            else {
+              // Testimony added by a press moves the statements after it along, so the number is worked out when it is asked for.
+              const lie = String(list.findIndex((s) => s.contradiction) + 1);
+              if (await this.hint(x.hints?.map((h) => h.replace('{lie}', lie)), hintsAsked)) hintsAsked++;
+            }
             break;
           case 'present':
             if (this.c.evidence[a.evidence]?.generated) {
@@ -529,7 +559,7 @@ export class Game {
               await this.run(st.notYet ?? []);
               break;
             }
-            if (matches(a, st.bonus?.answer)) {
+            if (matches(a, st.bonus?.answer) || st.bonus?.also?.some((x) => matches(a, x))) {
               await this.slam(a.evidence, true);
               // A fair point that is not the answer: free, and remembered.
               if (st.bonus!.known) {
@@ -554,7 +584,8 @@ export class Game {
               return;
             }
             // The right chart, cut the wrong way: a nudge, not a mistake.
-            if (st.wrongCut && st.contradiction?.view && a.evidence === st.contradiction.evidence) {
+            const cut = st.contradiction ?? (st.bonus?.known ? st.bonus.answer : undefined);
+            if (st.wrongCut && cut?.view && a.evidence === cut.evidence) {
               await this.run(st.wrongCut);
               break;
             }
@@ -713,6 +744,7 @@ export class Game {
     try {
       for (let qi = 0; qi < x.questions.length; qi++) {
         const q = x.questions[qi]!;
+        this.view.setHeat((qi + 1) / x.questions.length);
         const point = `t:${x.title}#${q.ask}`;
         let hintsAsked = 0;
         await this.view.say(asker, q.ask, 'normal', this.spotOf(x.who));
@@ -954,6 +986,7 @@ export class Game {
     try {
       for (let i = 0; i < l.blocks.length; i++) {
         const b = l.blocks[i]!;
+        this.view.setHeat((i + 1) / l.blocks.length);
         this.view.setLocks(labels, i, l.style);
         await this.present({ t: 'present', who: l.who, prompt: b.prompt, answer: b.answer, objection: l.objection ?? (whys ? SHOUTS.whys : SHOUTS.locks), onCorrect: b.onCorrect, wrong: l.wrong, hints: b.hints });
         this.view.setLocks(labels, i + 1, l.style);

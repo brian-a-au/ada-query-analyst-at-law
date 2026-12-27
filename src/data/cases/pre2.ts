@@ -45,7 +45,7 @@ export const pre2: Case = {
       name: 'Launch Weekend Report',
       icon: '📣',
       summary: 'Potluckr for Teams, three days in.',
-      detail: 'POTLUCKR FOR TEAMS · LAUNCH WEEKEND\n\nTeam potlucks created: 52\nGoal: 10\n"520% of goal. Product-market fit." — T. Blaze\n\nLaunched: Friday afternoon, from the hot tub.',
+      detail: 'POTLUCKR FOR TEAMS · LAUNCH WEEKEND\n\nTeam potlucks created: 52\nGoal: 10\n"520% of goal. Product-market fit." (T. Blaze)\n\nLaunched: Friday afternoon, from the hot tub.',
     },
     teams: {
       id: 'teams',
@@ -242,7 +242,7 @@ export const pre2: Case = {
       witness: 'topher_lodge',
       statements: [
         {
-          text: 'Our ten biggest fans are out there right now. Real teams. Real customers. Hosting all weekend.',
+          text: 'Leave Marguerite out, and the rest of that leaderboard is strangers. Nine fans I have never met.',
           contradiction: { evidence: 'leaderboard' },
           objection: 'READ THE ADDRESSES!',
           press: [
@@ -264,17 +264,17 @@ export const pre2: Case = {
           ],
         },
         {
-          text: 'I launched Teams on Friday afternoon. By Sunday the world had answered.',
+          text: 'I announced Teams on Friday afternoon. By Sunday I had written my acceptance speech.',
           press: [{ t: 'say', who: 'topher_lodge', pose: 'happy', text: 'From the hot tub. Some launches need a stage. This one needed jets.' }],
         },
         {
-          text: 'And Marguerite made fourteen of them herself, to win the kayak. Dishes, and disqualified.',
+          text: 'And at the top of the board is Marguerite, with fourteen. There is a kayak in this. I will be coming back to it.',
           press: [{ t: 'say', who: 'marge_lodge', pose: 'think', text: 'I have never once wanted a boat, dear.' }],
         },
       ],
       hints: [
-        '(You explain it to the duck. "He says the fans are out there." The duck is in your pocket. It is warm in there.)',
-        '(He says the top ten are real customers. You took the leaderboard off the noticeboard. Read who is on it.)',
+        '(You explain it to the duck. "He says he has never met them." The duck is in your pocket. It is warm in there.)',
+        '(He says the rest of the top ten are strangers. You took the leaderboard off the noticeboard. Read who is on it.)',
         'Go to statement 1 and present the Power User Leaderboard.',
       ],
       wrong: [
@@ -287,7 +287,7 @@ export const pre2: Case = {
     {
       t: 'reconcile',
       who: 'skyler_lodge',
-      prompt: 'One number is on both of these documents. Tap it in each.',
+      prompt: 'Then where were they all made? One number is on both of these documents. Tap it in each.',
       mode: 'same',
       docs: [{ evidence: 'report' }, { evidence: 'wifi' }],
       answer: ['52', '52'],
@@ -314,7 +314,7 @@ export const pre2: Case = {
       witness: 'topher_lodge',
       statements: [
         {
-          text: 'Using your own product is a best practice. I read it on a blog. In the hot tub.',
+          text: 'Using your own product is a best practice. I read it on a blog. Twice.',
           press: [{ t: 'say', who: 'marge_lodge', text: 'It was called dinner, dear.' }],
         },
         {
@@ -370,30 +370,112 @@ export const pre2: Case = {
       wrong: [{ t: 'say', who: 'skyler_lodge', text: 'That is not the launch table. Order.' }],
     },
 
-    { t: 'say', who: 'skyler_lodge', pose: 'think', text: 'Zero. But there are a lot of people out there. Why did not one of them even try it?' },
+    { t: 'say', who: 'skyler_lodge', pose: 'think', text: 'Zero. But there are a lot of people out there. Hunter, you know how it works. Could you... take the stand? Please?' },
     {
-      t: 'present',
+      t: 'testify',
       who: 'skyler_lodge',
-      prompt: 'Show me why no customer made a single team.',
-      answer: { evidence: 'flag' },
-      objection: 'FLIP THE FLAG!',
-      onCorrect: [
-        { t: 'say', who: 'hunter_lodge', pose: 'point', text: 'The feature flag. Teams audience: STAFF ONLY. "Flip to EVERYONE at launch." Flipped: never.' },
-        { t: 'say', who: 'hunter_lodge', pose: 'sweat', text: 'I wrote that note. Nobody was named to do it. Then the launch happened in a hot tub.' },
-        { t: 'say', who: 'topher_lodge', pose: 'shock', text: 'So nobody COULD use it?' },
-        { t: 'say', who: 'hunter_lodge', text: 'Nobody outside this lodge has ever seen the button.' },
-        { t: 'say', who: 'skyler_lodge', pose: 'think', text: 'So it has not failed. It has not started.' },
-        { t: 'say', who: 'marge_lodge', pose: 'happy', text: 'There, dear. That is the first true thing anybody has said about it.' },
+      objection: '?!?!',
+      title: 'Somebody Has to Ask',
+      record: [
+        'Every one of them was made in this building. By forty of us and, possibly, a toaster.',
+        'Leaving out every @potluckr.com account: zero. Friday, Saturday, Sunday. Zero.',
       ],
-      hints: [
-        '(You explain it to the duck. "Zero is a strange number." The duck agrees. Zero usually means off.)',
-        '(Something decides who is allowed to see Teams at all. You read it out on the dock.)',
-        'Present the Feature Flag.',
+      questions: [
+        {
+          ask: 'First question. I wrote it on my hand. Was Teams switched on this weekend?',
+          answers: [
+            {
+              text: 'No. It was off.',
+              steps: [
+                { t: 'say', who: 'skyler_lodge', pose: 'think', text: 'But your flag says "teams_enabled: true". And I RSVPed to a nap.' },
+              ],
+            },
+            {
+              text: 'Yes. Anybody could use it.',
+              steps: [
+                { t: 'say', who: 'skyler_lodge', pose: 'think', text: 'Anybody? The flag has another line. It says STAFF ONLY. In capitals.' },
+              ],
+            },
+            {
+              text: 'On, but only for staff.',
+              ok: true,
+              steps: [
+                { t: 'say', who: 'topher_lodge', pose: 'shock', text: 'ONLY for staff? I told a whole hot tub that we were live!' },
+                { t: 'say', who: 'marge_lodge', pose: 'smug', text: 'You were, dear. To the hot tub.' },
+              ],
+            },
+          ],
+          hints: [
+            '(You explain it to the duck. The duck has no switch. It has never had a launch go wrong.)',
+            '(The flag you found on the dock has more than one line. Read them together.)',
+            'The Feature Flag says "teams_enabled: true" and "STAFF ONLY". Answer: on, but only for staff.',
+          ],
+        },
+        {
+          ask: 'So somebody had to open it to everyone. Whose job was that?',
+          answers: [
+            {
+              text: 'Nobody. I wrote the note, and left out the name.',
+              ok: true,
+              steps: [
+                { t: 'say', who: 'skyler_lodge', pose: 'shock', text: 'You can do that? Leave out the name?' },
+                { t: 'say', who: 'marge_lodge', pose: 'think', text: 'Everybody can, dear. That is how the coffee urn got empty.' },
+              ],
+            },
+            {
+              text: 'Topher. He launched it.',
+              steps: [
+                { t: 'say', who: 'topher_lodge', pose: 'sweat', text: 'I was in WATER, Hunter. I had no keyboard.' },
+                { t: 'say', who: 'skyler_lodge', text: 'And the note does not say Topher.' },
+              ],
+            },
+            {
+              text: 'You, Skyler. You are the PM.',
+              steps: [
+                { t: 'say', who: 'skyler_lodge', pose: 'shock', text: 'Me?! (reads the flag twice) It does not say me. Please do not do that again.' },
+              ],
+            },
+          ],
+          hints: [
+            '(You explain it to the duck. The duck says it was not the duck.)',
+            '(There is a note on the flag: "to be flipped by". Read the rest of that line. You know who wrote it.)',
+            'The flag says "to be flipped by: (nobody named)". Answer: nobody, and you wrote the note.',
+          ],
+        },
+        {
+          ask: 'Last one. I have to write something down. Did Teams fail?',
+          answers: [
+            {
+              text: 'Yes. We asked the world, and it said no.',
+              steps: [
+                { t: 'say', who: 'skyler_lodge', pose: 'think', text: 'The world never saw it. You said "only for staff". We asked us.' },
+              ],
+            },
+            {
+              text: 'It has not failed. It has not started.',
+              ok: true,
+              steps: [
+                { t: 'say', who: 'marge_lodge', pose: 'happy', text: 'There, dear. That is the first true thing anybody has said about it.' },
+                { t: 'say', who: 'topher_lodge', pose: 'shock', text: 'Then how do we START it?!' },
+                { t: 'shout', who: 'hunter_lodge', text: 'FLIP THE FLAG!' },
+              ],
+            },
+            {
+              text: 'No. It hit 520% of goal.',
+              steps: [
+                { t: 'say', who: 'topher_lodge', pose: 'happy', text: 'FINALLY. Put him on the banner.' },
+                { t: 'say', who: 'skyler_lodge', pose: 'sweat', text: 'You took us out of that number, Hunter. It was zero. You said it twice.' },
+              ],
+            },
+          ],
+          hints: [
+            '(You explain it to the duck. "Can you lose a race nobody told you about?" The duck race was cancelled. It has views.)',
+            '(You said "only for staff" a minute ago. So how many customers have said no to Teams?)',
+            'Nobody outside has seen it, so nobody has turned it down. Answer: it has not failed, it has not started.',
+          ],
+        },
       ],
-      wrong: [
-        { t: 'say', who: 'skyler_lodge', pose: 'sweat', text: 'That does not say why nobody could. Order?' },
-        { t: 'say', who: 'topher_lodge', pose: 'smug', text: 'Credibility, down. Still love it.' },
-      ],
+      wrong: [{ t: 'say', who: 'skyler_lodge', pose: 'sweat', text: 'That costs you Credibility. Sorry, Hunter. You are under oath. I think we have an oath.' }],
     },
 
     { t: 'say', who: 'skyler_lodge', pose: 'happy', text: 'Marguerite is NOT GUILTY. She made fourteen potlucks because there were fourteen meals.' },
@@ -407,7 +489,7 @@ export const pre2: Case = {
     { t: 'scene', spot: 'overview', set: 'party' },
     { t: 'narrate', text: 'The closing party, now. Skyler has gone very quiet.' },
     { t: 'say', who: 'skyler', pose: 'think', text: 'I said "order" nine times.' },
-    { t: 'narrate', text: '"Ten," says Hunter. "You have said it every week since. And then there was the mug."' },
+    { t: 'narrate', text: '"Ten," says Hunter. "And every week since." Brad pulls his chair closer. "So what happened to Potluckr?"' },
     {
       t: 'end',
       title: 'Not guilty!',

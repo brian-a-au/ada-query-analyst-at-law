@@ -44,12 +44,18 @@ interface PlusNotes {
     text: string;
     /** The evidence that proves it wrong: a plain document the player holds during that testimony. */
     evidence: string;
+    /** Other evidence that proves it wrong just as well. */
+    also?: string[];
+    /** The player's callout, when "OBJECTION!" has been used up in this case. */
+    objection?: string;
     press: Step[];
     /** Played when it is caught. The main game's catch follows on its own. */
     catch: Step[];
     /** The vaguer hint. The last hint names the statement and the evidence. */
     hint: string;
   };
+  /** The same for each testimony after the first, in order, so no old answer ends a testimony. */
+  later?: PlusNotes['twist'][];
   /** Evidence the case study starts with that the main game hands over later (the twist's document, when a press gave it). */
   starts?: string[];
 }
@@ -74,6 +80,19 @@ export const PLUS: Record<string, PlusNotes> = {
       ],
       hint: 'Brad says the dashboard was tuned up this quarter. The dashboard says who touched it last, and when.',
     },
+    later: [
+      {
+        at: 3,
+        text: 'And I am not scared of the mug. It is brand new. I saw it come out of the dishwasher.',
+        evidence: 'mug',
+        press: [{ t: 'say', who: 'sam', pose: 'happy', text: 'It was so shiny. Not a mark on it. I assume. I was across the room.' }],
+        catch: [
+          { t: 'say', who: 'ada', pose: 'point', text: 'Read the mug, Sam. "Chipped." And: "Has survived three reorgs and one dishwasher." That mug is older than your codebase.' },
+          { t: 'say', who: 'sam', pose: 'sweat', text: 'So I saw it come out of THE dishwasher. The historic one.' },
+        ],
+        hint: 'Sam says the mug is brand new. The mug has a description, and a history.',
+      },
+    ],
   },
   'nine-am-midnight': {
     study: "It's Always Wednesday Somewhere",
@@ -95,6 +114,19 @@ export const PLUS: Record<string, PlusNotes> = {
       ],
       hint: 'Brad says nobody ever wrote down when a quarter closes. Finance writes everything down.',
     },
+    later: [
+      {
+        at: 2,
+        text: 'And nobody else noticed this deal. I have #sales-wins open all night. Not one reply.',
+        evidence: 'slackmsg',
+        press: [{ t: 'say', who: 'sam', pose: 'think', text: 'Silence. Total silence. I remember thinking, wow, what a quiet channel.' }],
+        catch: [
+          { t: 'say', who: 'ada', pose: 'point', text: 'Chip\'s message has a count under it. "14 replies, 61 reactions." And one duck.' },
+          { t: 'say', who: 'sam', pose: 'sweat', text: 'I had the channel muted. I have most things muted. ...Am I muted now?' },
+        ],
+        hint: 'Sam says nobody replied to the deal that night. The message itself keeps count.',
+      },
+    ],
   },
   'winning-test': {
     study: 'Lose Overall. Win Everywhere.',
@@ -116,6 +148,19 @@ export const PLUS: Record<string, PlusNotes> = {
       ],
       hint: 'Brad says the redesign added popups. Dana left notes on exactly what she changed.',
     },
+    later: [
+      {
+        at: 1,
+        text: 'And the plan said everybody. All ages, all devices. I do not do niche.',
+        evidence: 'calendar',
+        press: [{ t: 'say', who: 'chip', pose: 'happy', text: 'Grandparents on desktops! Toddlers on tablets! I had a customer who was a toddler.' }],
+        catch: [
+          { t: 'say', who: 'ada', pose: 'point', text: 'The Marketing Calendar, week 3. "Audience: mobile, 18-24". One age group. One kind of screen.' },
+          { t: 'say', who: 'chip', pose: 'sweat', text: 'I had a customer who was twenty-five!' },
+        ],
+        hint: 'Chip says the campaign was planned for everybody. Marketing wrote down who it was for.',
+      },
+    ],
   },
   'beloved-feature': {
     study: '82% Love. 100% Vibes.',
@@ -131,12 +176,26 @@ export const PLUS: Record<string, PlusNotes> = {
       evidence: 'roadmap',
       press: [{ t: 'say', who: 'brad', pose: 'smug', text: 'We have a suggestion box. It is always empty. I empty it.' }],
       catch: [
-        { t: 'say', who: 'ada', pose: 'point', text: 'The Q2 roadmap. "Cut for time: Export to CSV. Ticket age: 3 years. 400 upvotes."' },
+        { t: 'say', who: 'ada', pose: 'point', text: 'The Q3 roadmap. "Cut for time: Export to CSV. Ticket age: 3 years. 400 upvotes."' },
         { t: 'say', who: 'brad', pose: 'sweat', text: 'Upvotes are not customers!' },
         { t: 'say', who: 'sade', pose: 'smug', text: 'They are 400 of them, young man.' },
       ],
       hint: 'Brad says no request ever went unbuilt. The roadmap lists what was cut.',
     },
+    later: [
+      {
+        at: 2,
+        text: 'How might we be more complete? We used the same standard as Brad\'s sleep ring. Every single night. No gaps.',
+        evidence: 'ring',
+        press: [{ t: 'say', who: 'mateo', pose: 'happy', text: 'He forwards me the report every morning. How might I ask him to stop?' }],
+        catch: [
+          { t: 'say', who: 'ada', pose: 'point', text: 'His readiness report. "Nights with no data: 3 (ring was charging)". And: "Those nights are not in the average."' },
+          { t: 'say', who: 'mateo', pose: 'shock', text: 'How might a night be missing, and nobody mention it?!' },
+          { t: 'say', who: 'ada', pose: 'think', text: '(It was mentioned. At the bottom. Like most things that matter.)' },
+        ],
+        hint: 'Mateo says the sleep ring has data for every night. Brad forwarded that report to the whole company.',
+      },
+    ],
   },
   'nps-94': {
     study: '94: The Billboard Years',
@@ -158,6 +217,19 @@ export const PLUS: Record<string, PlusNotes> = {
       ],
       hint: 'Ingrid says an expert checked the number. The expert is still wearing proof of his training.',
     },
+    later: [
+      {
+        at: 2,
+        text: 'And the billboard gives the sample size. Right there, under the 94. We are very transparent.',
+        evidence: 'billboard',
+        press: [{ t: 'say', who: 'brad', pose: 'smug', text: 'It is in small print. Small for a billboard. So, about two feet.' }],
+        catch: [
+          { t: 'say', who: 'ada', pose: 'point', text: 'I can read you the whole billboard. "NPS 94." "LOVED BY EVERYONE." Then a credit for the lighting. No sample size.' },
+          { t: 'say', who: 'brad', pose: 'sweat', text: 'It says EVERYONE! That is the biggest sample size there is!' },
+        ],
+        hint: 'Brad says the sample size is printed under the 94. Read everything that is really up there.',
+      },
+    ],
   },
   'endless-trial': {
     study: 'Free Forever: A Pricing Journey',
@@ -179,6 +251,19 @@ export const PLUS: Record<string, PlusNotes> = {
       ],
       hint: 'Brad says the campaign\'s offer is free forever. The campaign has a brief.',
     },
+    later: [
+      {
+        at: 1,
+        text: 'The tape has gone up every single week since the campaign launched. I would not permit an exception.',
+        evidence: 'ledger',
+        press: [{ t: 'say', who: 'odalys', pose: 'smug', text: 'Up, up, up and up. I initialed each one.' }],
+        catch: [
+          { t: 'say', who: 'ada', pose: 'point', text: 'Your own tape. Week 4, 158. Week 5, 154. Week 6, 149. Still far above week 2, but down twice in a row.' },
+          { t: 'say', who: 'odalys', pose: 'think', text: '...I saw the total and stopped reading. That has never happened before. I will be sending myself an email.' },
+        ],
+        hint: 'Odalys says the weekly number has never gone down since the launch. She printed the weekly numbers.',
+      },
+    ],
   },
   'infinite-users': {
     study: '100,000 Reasons (60,000 Verified)',
@@ -199,6 +284,19 @@ export const PLUS: Record<string, PlusNotes> = {
       ],
       hint: 'Odalys says Brad checked no source at all. He was quoted on exactly where he looked.',
     },
+    later: [
+      {
+        at: 3,
+        text: 'I asked around about the mug, too! It only ever goes to people. So I have been practicing how to hold one.',
+        evidence: 'mug',
+        press: [{ t: 'say', who: 'tavi', pose: 'happy', text: 'Two hands. Elbows in. I watched a video.' }],
+        catch: [
+          { t: 'say', who: 'ada', pose: 'point', text: 'Read the mug, Tavi. "Last awarded to: the coupon HUSTLE100." It goes to whatever broke. People only carry it.' },
+          { t: 'say', who: 'tavi', pose: 'shock', text: 'A COUPON got a mug before I did?!' },
+        ],
+        hint: 'Tavi says the mug only goes to people. The mug says who had it last.',
+      },
+    ],
   },
   'final-v7': {
     study: 'FINAL_v8: The Case Study',
@@ -220,6 +318,20 @@ export const PLUS: Record<string, PlusNotes> = {
       ],
       hint: 'Brad says the pipeline has not run in weeks. One document says when it last ran.',
     },
+    later: [
+      {
+        at: 2,
+        text: 'And if anybody ever puts a number from here on a slide, they will say so. In nice big letters.',
+        evidence: 'deck',
+        press: [{ t: 'say', who: 'hunter', pose: 'happy', text: '(The Loom keeps playing. Hunter holds his hands far apart, to show how big.)' }],
+        catch: [
+          { t: 'say', who: 'ada', pose: 'point', text: 'Slide 4. The number is in "font size 96". Where it came from is in "font size 6".' },
+          { t: 'say', who: 'brad', pose: 'sweat', text: 'Six is a size!' },
+          { t: 'say', who: 'hunter', pose: 'happy', text: '(The Loom keeps playing. Hunter gives the slide of the future a thumbs up.)' },
+        ],
+        hint: 'Hunter says a slide would name its source in big letters. One slide did name its source.',
+      },
+    ],
   },
   'slop-join': {
     study: 'Revenue, Doubled (By Accident)',
@@ -292,15 +404,30 @@ export const PLUS: Record<string, PlusNotes> = {
     twist: {
       at: 1,
       who: 'pat_web',
-      text: 'And nobody who looked at that pricing page ever became a customer. Least of all me.',
+      text: 'And no customer has ever mentioned that pricing page to anybody. Least of all me.',
       evidence: 'crm',
       press: [{ t: 'say', who: 'pat_web', pose: 'sweat', text: 'I look at many pricing pages. It is a hobby. It goes nowhere.' }],
       catch: [
-        { t: 'say', who: 'ada', pose: 'point', text: 'The CRM record for Pat S. "Says they first saw us on the pricing page." Somebody from that page became a customer.' },
+        { t: 'say', who: 'ada', pose: 'point', text: 'The CRM record for Pat S. "Says they first saw us on the pricing page." Somebody mentioned it.' },
         { t: 'say', who: 'pat_web', pose: 'sweat', text: 'Many people look at pricing pages. Some of them are me.' },
       ],
-      hint: 'The web visitor says nobody from the pricing page ever became a customer. One customer\'s record says where they first saw us.',
+      hint: 'The web visitor says no customer ever mentioned the pricing page. One customer\'s record says where they first saw us.',
     },
+    later: [
+      {
+        at: 2,
+        who: 'hunch_app',
+        text: 'I only count. I would never tell anybody what to do with a number.',
+        evidence: 'funnel',
+        press: [{ t: 'say', who: 'hunch_app', pose: 'smug', text: 'Decisions are for people. I count, and then I hover.' }],
+        catch: [
+          { t: 'say', who: 'ada', pose: 'point', text: 'Your onboarding report has a line under the numbers. "Recommendation: scrap the new onboarding."' },
+          { t: 'say', who: 'hunch_app', pose: 'shock', text: 'I do not remember writing that. It does sound like me, though.' },
+          { t: 'say', who: 'dana', pose: 'smug', text: '// it was very much telling people what to do' },
+        ],
+        hint: 'One Hunch says it never tells anybody what to do. The report that started all this ends with more than a number.',
+      },
+    ],
   },
   'pipeline-almost': {
     study: 'Basically Booked',
@@ -321,6 +448,20 @@ export const PLUS: Record<string, PlusNotes> = {
       ],
       hint: 'Bea says a person typed the figure onto the slide. The slide names its own source.',
     },
+    later: [
+      {
+        at: 0,
+        text: 'Nobody warned me we would be talking about Verbal Commit. I would have brought a chart. With confetti.',
+        evidence: 'preread',
+        press: [{ t: 'say', who: 'val', pose: 'happy', text: 'I love surprises! I just love them more when I have a slide.' }],
+        catch: [
+          { t: 'say', who: 'ada', pose: 'point', text: 'You were warned the night before. The pre-read, question three, asks what "Verbal Commit" means, "and who decided it counts".' },
+          { t: 'say', who: 'val', pose: 'sweat', text: 'THAT email? I gave it a thumbs up. I never said I read it!' },
+          { t: 'say', who: 'bea', pose: 'happy', text: 'Somebody opened it. I am going to need a moment.' },
+        ],
+        hint: 'Val says nobody told her what today would be about. Somebody sent the questions the night before.',
+      },
+    ],
   },
   'revenue-not-started': {
     study: 'Revenue: Coming Soon',
@@ -342,6 +483,20 @@ export const PLUS: Record<string, PlusNotes> = {
       ],
       hint: 'Bea says the deck\'s author has no other ventures. His profile is in the data room.',
     },
+    later: [
+      {
+        at: 1,
+        text: 'I also inspected the kickoff calendar. An orderly document. Not one appointment has ever been moved.',
+        evidence: 'calendar',
+        press: [{ t: 'say', who: 'desmond', pose: 'smug', text: 'I admired the margins. One rarely sees such margins on a calendar.' }],
+        catch: [
+          { t: 'say', who: 'ada', pose: 'point', text: 'There is a note at the bottom of it. "Northgate asked to move theirs. Twice."' },
+          { t: 'say', who: 'sade', pose: 'happy', text: 'Twice so far. They have a hard stop. They always have a hard stop.' },
+          { t: 'say', who: 'desmond', pose: 'think', text: 'A note at the bottom. I do not sample bottoms. Perhaps I should begin.' },
+        ],
+        hint: 'Mr. Clarke says no kickoff was ever moved. Sade writes everything down, right to the bottom of the page.',
+      },
+    ],
   },
   'setup-fee-arr': {
     study: 'The Fee That Believed It Was a Subscription',
@@ -362,6 +517,20 @@ export const PLUS: Record<string, PlusNotes> = {
       ],
       hint: 'Lena says the deck never says roughly. Slides have notes as well as numbers.',
     },
+    later: [
+      {
+        at: 1,
+        text: 'Good branding gets noticed. Take that mug. Nobody has ever held it without noticing.',
+        evidence: 'mug',
+        press: [{ t: 'say', who: 'ingrid', pose: 'smug', text: 'Four words and a chip. It is the best campaign in this building, and I did not even make it.' }],
+        catch: [
+          { t: 'say', who: 'ada', pose: 'point', text: 'Look who has it this week. "Currently held by NULL, who has not noticed."' },
+          { t: 'say', who: 'ingrid', pose: 'shock', text: 'NULL has not NOTICED? Then the typeface has failed.' },
+          { t: 'say', who: 'odalys', pose: 'smug', text: 'It is chipped as well. I did notice.' },
+        ],
+        hint: 'Ingrid says everyone who holds the mug notices it. Check who is holding it now.',
+      },
+    ],
   },
   'customer-family-tree': {
     study: 'Fourteen New Friends (One Old)',
@@ -375,6 +544,7 @@ export const PLUS: Record<string, PlusNotes> = {
       at: 2,
       text: 'Object: Churn. Records lost in Q3: zero. Source: the CRM.',
       evidence: 'deck',
+      also: ['accounts'],
       press: [{ t: 'say', who: 'omar', pose: 'think', text: 'Field: confidence. Value: high. Last verified: never.' }],
       catch: [
         { t: 'say', who: 'ada', pose: 'point', text: 'Slide 6, in the smaller print: "Customers lost in Q3: 3." Your own CRM fed that slide.' },
@@ -382,6 +552,20 @@ export const PLUS: Record<string, PlusNotes> = {
       ],
       hint: 'Omar says the CRM lost no customers in Q3. The deck was built from that same CRM.',
     },
+    later: [
+      {
+        at: 0,
+        text: 'I told this company, in writing, that my pre-read was the most important part of its week. I do not joke in writing.',
+        evidence: 'preread',
+        press: [{ t: 'say', who: 'bea', pose: 'normal', text: 'I have a tab for jokes. It is empty. It is a very tidy tab.' }],
+        catch: [
+          { t: 'say', who: 'ada', pose: 'point', text: 'The last line of your pre-read, in brackets. "It is not. Lunch is."' },
+          { t: 'say', who: 'bea', pose: 'sweat', text: 'I put that in brackets. I did not think anyone would get as far as the brackets.' },
+          { t: 'say', who: 'omar', pose: 'happy', text: 'Field: lunch. Priority: confirmed in writing.' },
+        ],
+        hint: 'Bea says she never jokes in writing. She wrote something to all of you last night, and it has a last line.',
+      },
+    ],
   },
   'cac-shortcut': {
     study: '$180: The Dream',
@@ -403,6 +587,20 @@ export const PLUS: Record<string, PlusNotes> = {
       ],
       hint: 'Bea says Brad presented the number without embellishment. His slide has a speaker note.',
     },
+    later: [
+      {
+        at: 0,
+        text: 'Failure corner first! Some things never ship. Sam promised a "Parent account" field in 2022, and it still does not exist.',
+        evidence: 'mug',
+        press: [{ t: 'say', who: 'priya_pod', pose: 'think', text: 'I did a whole episode on it. Forty minutes. The field did not come on the show.' }],
+        catch: [
+          { t: 'say', who: 'ada', pose: 'point', text: 'It shipped. It is even holding the mug: the field "Parent account", "which now exists".' },
+          { t: 'say', who: 'sam', pose: 'happy', text: 'I built it last night! It took one evening. And five years.' },
+          { t: 'say', who: 'priya_pod', pose: 'shock', text: 'A ticket from my backlog, closed? Situation: none. Task: none. I do not know what to do with my hands.' },
+        ],
+        hint: 'Priya says Sam\'s field never shipped. Something in your Evidence Drive is being held by it.',
+      },
+    ],
   },
   'margin-glow-up': {
     study: '84% and Glowing',
@@ -423,6 +621,20 @@ export const PLUS: Record<string, PlusNotes> = {
       ],
       hint: 'Yuki says the hosting number never reached investors. Check what the deck prints.',
     },
+    later: [
+      {
+        at: 0,
+        text: 'I looked into Team Offsites before anyone else thought to. Not a soul had asked about that $430,000.',
+        evidence: 'preread',
+        press: [{ t: 'say', who: 'desmond', pose: 'smug', text: 'Forty years in the profession. One develops a nose for a lively cost center.' }],
+        catch: [
+          { t: 'say', who: 'ada', pose: 'point', text: 'Bea asked last night, in question three. "Why does People Ops spend $430,000 on team offsites?"' },
+          { t: 'say', who: 'desmond', pose: 'sweat', text: 'Ah. That envelope. I took it for the lunch menu.' },
+          { t: 'say', who: 'bea', pose: 'normal', text: 'It had numbered questions, Mr. Clarke. Menus rarely do.' },
+        ],
+        hint: 'Mr. Clarke says he was the first to ask about the $430,000. Somebody sent questions the night before.',
+      },
+    ],
   },
   'runway-longer': {
     study: 'Eleven Months of Confidence',
@@ -443,6 +655,20 @@ export const PLUS: Record<string, PlusNotes> = {
       ],
       hint: 'Kofi says the deck only shows the math. Read the second line of the slide.',
     },
+    later: [
+      {
+        at: 3,
+        text: 'And I was careful. I checked it against Kofi\'s "assumptions" tab before I signed. Twice.',
+        evidence: 'assumptions',
+        press: [{ t: 'say', who: 'sam', pose: 'happy', text: 'Lovely tab. Very... rows. I remember thinking: those are rows.' }],
+        catch: [
+          { t: 'say', who: 'ada', pose: 'point', text: 'The tab counts its visitors. "Views of this tab: 1 (Kofi)."' },
+          { t: 'say', who: 'kofi', pose: 'think', text: 'I would have noticed a guest. I would have tidied up.' },
+          { t: 'say', who: 'sam', pose: 'sweat', text: 'I looked at A tab. It was green. I felt very reassured by it.' },
+        ],
+        hint: 'Sam says he looked at the assumptions tab. That tab keeps count of who has.',
+      },
+    ],
   },
   'series-b-final-final': {
     study: 'FINAL_FINAL: A Love Story',
@@ -454,14 +680,14 @@ export const PLUS: Record<string, PlusNotes> = {
     hint: 'Somebody traced a single invoice, step by step.',
     twist: {
       at: 2,
-      text: 'Row 12. Kestrel. Region: United States. A dollar contract. No conversion required.',
+      text: 'Row 12. Lindenhof. Region: United States. A dollar contract. No conversion required.',
       evidence: 'contract',
       press: [{ t: 'say', who: 'hunch', pose: 'think', text: 'Column B says what column B was told. Source: column B.' }],
       catch: [
-        { t: 'say', who: 'ada', pose: 'point', text: 'The Kestrel order form. Kestrel GmbH. Currency: EUR. Annual value: €100,000.' },
+        { t: 'say', who: 'ada', pose: 'point', text: 'The Lindenhof order form. Lindenhof GmbH. Currency: EUR. Annual value: €100,000.' },
         { t: 'say', who: 'hunch', pose: 'sweat', text: 'Then row 12 has been lying to column B. I only read it out.' },
       ],
-      hint: 'The workbook says Kestrel is a dollar contract. You hold the contract.',
+      hint: 'The workbook says Lindenhof is a dollar contract. You hold the contract.',
     },
   },
   'butler-did-it': {
@@ -505,6 +731,21 @@ export const PLUS: Record<string, PlusNotes> = {
       ],
       hint: 'Topher says he won the costume contest. Marguerite counted the ballot.',
     },
+    later: [
+      {
+        at: 1,
+        text: 'And nobody looked at it first. No review. I just pressed the button and hoped.',
+        evidence: 'release',
+        objection: 'READ ALL OF IT!',
+        press: [{ t: 'say', who: 'skyler13', pose: 'sweat', text: 'It was twenty to six on a Friday. I remember it as very quiet.' }],
+        catch: [
+          { t: 'say', who: 'hunter13', pose: 'point', text: 'The release notes. "Reviewed by: Hunter". That is me. I read both of your letters.' },
+          { t: 'say', who: 'skyler13', pose: 'shock', text: 'You wrote "fine. it is Friday though." I thought you were telling me the day!' },
+          { t: 'say', who: 'hunter13', pose: 'sweat', text: '(I should write longer reviews.)' },
+        ],
+        hint: 'Skyler says nobody reviewed his fix. The release notes say who did.',
+      },
+    ],
   },
   'lake-effect': {
     study: 'A Launch That Hit 520% of Goal',
@@ -526,6 +767,21 @@ export const PLUS: Record<string, PlusNotes> = {
       ],
       hint: 'Topher says the kayak has a receipt on file. Read the tag on the kayak.',
     },
+    later: [
+      {
+        at: 1,
+        text: 'And she had an audience. This lodge is full of other guests, and every one of them has seen that leaderboard.',
+        evidence: 'wifi',
+        objection: 'READ ALL OF IT!',
+        press: [{ t: 'say', who: 'topher_lodge', pose: 'happy', text: 'I had a long talk with one in the kitchen. Small red light. Very warm.' }],
+        catch: [
+          { t: 'say', who: 'hunter_lodge', pose: 'point', text: 'The lodge Wi-Fi log. "Other guests this weekend: none. It is January."' },
+          { t: 'say', who: 'topher_lodge', pose: 'shock', text: 'Then who did I talk to in the kitchen?!' },
+          { t: 'say', who: 'marge_lodge', pose: 'smug', text: 'The toaster, dear. It was very polite about it.' },
+        ],
+        hint: 'Topher says the lodge is full of other guests. The lodge wrote down who was online.',
+      },
+    ],
   },
   'number-only-up': {
     study: 'The Number That Learned to Go Down',
@@ -547,6 +803,22 @@ export const PLUS: Record<string, PlusNotes> = {
       ],
       hint: 'Topher says nobody makes a fuss about the number. Look at what hangs beside it.',
     },
+    later: [
+      {
+        at: 0,
+        who: 'topher',
+        text: 'Before the duck begins: every one of those 1.2 million is a different person. One person, one casserole.',
+        evidence: 'accounts',
+        objection: 'RECOUNT!',
+        press: [{ t: 'say', who: 'topher', pose: 'happy', text: 'I like to picture each of them. It takes me most of a day.' }],
+        catch: [
+          { t: 'say', who: 'hunter14', pose: 'point', text: 'The accounts table. Signed up twice: 41,000. And "One customer, P. Smith, signed up 4 times."' },
+          { t: 'say', who: 'topher', pose: 'shock', text: 'Four times? That is not a duplicate, Hunter. That is LOYALTY!' },
+          { t: 'say', who: 'marge', pose: 'think', text: 'I took one of those four by telephone, dear. It did not sound like loyalty.' },
+        ],
+        hint: 'Topher says all 1.2 million are different people. One table knows who signed up more than once.',
+      },
+    ],
   },
   'direct-traffic': {
     study: 'How We Doubled Direct Traffic in One Week',
@@ -567,6 +839,19 @@ export const PLUS: Record<string, PlusNotes> = {
       ],
       hint: 'Ingrid says the budget doubled for launch week. One report lists the spend for both weeks.',
     },
+    later: [
+      {
+        at: 0,
+        text: 'Everyone loves my principles. That poster is covered in gold stars.',
+        evidence: 'poster0',
+        press: [{ t: 'say', who: 'hunter_consult', pose: 'smug', text: 'Five principles, in marker. People see it and reach for a star. I assume.' }],
+        catch: [
+          { t: 'say', who: 'ada', pose: 'point', text: 'The poster. "Gold stars: none yet." You taped it up this morning.' },
+          { t: 'say', who: 'hunter_consult', pose: 'sweat', text: '"Yet." It says "yet". I brought the sheet with me.' },
+        ],
+        hint: 'Hunter says his poster has won something. The poster keeps its own count.',
+      },
+    ],
   },
   'monday-dip': {
     study: 'How We Grew Sunday 150% by Wednesday',
@@ -589,6 +874,19 @@ export const PLUS: Record<string, PlusNotes> = {
       ],
       hint: 'Brad says the pipeline was down. One log counts every run last week, and how many failed.',
     },
+    later: [
+      {
+        at: 5,
+        text: 'And somebody changed the attribution rules this winter. I saw it go by.',
+        evidence: 'changelog',
+        press: [{ t: 'say', who: 'wren', pose: 'smug', text: 'I see everything go by. I sit next to the pipes.' }],
+        catch: [
+          { t: 'say', who: 'ada', pose: 'point', text: 'The change log. "Last change: March 2022, by Hunter. Changes since: 0." Nothing went by.' },
+          { t: 'say', who: 'wren', pose: 'think', text: 'Then it was a lunch order. It was initialed "H", and it was very short.' },
+        ],
+        hint: 'Wren says the rules were edited this winter. Every edit ever made to them is written down.',
+      },
+    ],
   },
   'how-heard': {
     study: 'How Podcasts Became Our #1 Channel',
@@ -610,6 +908,20 @@ export const PLUS: Record<string, PlusNotes> = {
       ],
       hint: 'Brad says the question is a year old. One document says when it was added to the form.',
     },
+    later: [
+      {
+        at: 2,
+        who: 'mei',
+        text: 'The model runs a survey too. That is where its 3% comes from.',
+        evidence: 'attr',
+        press: [{ t: 'say', who: 'mei', pose: 'smug', text: 'One question against another. I would rate its wording a 2.' }],
+        catch: [
+          { t: 'say', who: 'ada', pose: 'point', text: 'The Attribution Report says "counted from promo codes and tagged links". The model never asked anybody anything.' },
+          { t: 'say', who: 'mei', pose: 'shock', text: 'It has a number and no questions? I would rate that a... I do not have a scale for that.' },
+        ],
+        hint: 'Mei says how the model got its 3%. The report with the 3% on it says how it was counted.',
+      },
+    ],
   },
   'email-closed': {
     study: 'How One Newsletter Closed 70% of Revenue',
@@ -630,6 +942,19 @@ export const PLUS: Record<string, PlusNotes> = {
       ],
       hint: 'Mika says how many people got the newsletter. One report counts what was delivered.',
     },
+    later: [
+      {
+        at: 4,
+        text: 'And the model is thorough. It looks back a full quarter before it decides.',
+        evidence: 'attr',
+        press: [{ t: 'say', who: 'ingrid', pose: 'smug', text: 'Ninety days. I asked for a hundred. It is a rounder shape.' }],
+        catch: [
+          { t: 'say', who: 'ada', pose: 'point', text: 'The Attribution Report. "Lookback window: 7 days." A week, not a quarter.' },
+          { t: 'say', who: 'ingrid', pose: 'shock', text: 'A week? I have spent longer than that choosing a blue.' },
+        ],
+        hint: 'Ingrid says how far back the model looks. The report with its results prints the settings at the top.',
+      },
+    ],
   },
   'backfill-twice': {
     study: 'How We Doubled Paid Search in One Quarter',
@@ -650,6 +975,19 @@ export const PLUS: Record<string, PlusNotes> = {
       ],
       hint: 'Brad says the clicks doubled. One report counts the clicks, quarter by quarter.',
     },
+    later: [
+      {
+        at: 1,
+        text: 'Besides, every channel went up last quarter. One little job cannot do that.',
+        evidence: 'attrq2',
+        press: [{ t: 'say', who: 'wren', pose: 'smug', text: 'All of them. Up and to the right. I saw the slide from across the street.' }],
+        catch: [
+          { t: 'say', who: 'ada', pose: 'point', text: 'The Attribution Report. "Every other channel: $1,230,000, unchanged from Q1." One channel went up. Paid search.' },
+          { t: 'say', who: 'wren', pose: 'sweat', text: 'The one I ran the job on. ...I do not love that.' },
+        ],
+        hint: 'Wren says every channel went up. One report compares the channels with last quarter.',
+      },
+    ],
   },
   'agency-180': {
     study: 'How Four Channels Drove 180% of Revenue',
@@ -691,6 +1029,19 @@ export const PLUS: Record<string, PlusNotes> = {
       ],
       hint: 'Ingrid says she asked for a modest bump. Her own request names the multiple.',
     },
+    later: [
+      {
+        at: 3,
+        text: 'A holdout comes last, after the algorithms. It is on Hunter\'s poster.',
+        evidence: 'poster',
+        press: [{ t: 'say', who: 'remi', pose: 'happy', text: 'I have walked past that poster since February. I would put my memory of it at 90%.' }],
+        catch: [
+          { t: 'say', who: 'ada', pose: 'point', text: 'The poster. Line 4: "Prove it with a holdout." Line 5 starts with "Only then".' },
+          { t: 'say', who: 'remi', pose: 'shock', text: 'I have been reading it from the bottom up. That explains a lot of my year.' },
+        ],
+        hint: 'Remi says where a holdout goes on Hunter\'s list. The list is numbered.',
+      },
+    ],
   },
   'hunch-attribution': {
     study: 'How Hunch Drove 64% of Revenue',
@@ -711,6 +1062,20 @@ export const PLUS: Record<string, PlusNotes> = {
       ],
       hint: 'Hunch says how many journeys it analyzed. One notebook says how many accounts it was shown.',
     },
+    later: [
+      {
+        at: 3,
+        text: 'And the new model was reviewed. Independently. By an expert.',
+        evidence: 'modelcard',
+        press: [{ t: 'say', who: 'brad', pose: 'smug', text: 'I asked who reviewed it, and the answer came back in under a second. Very responsive expert.' }],
+        catch: [
+          { t: 'say', who: 'ada', pose: 'point', text: 'The model card. "Built by: Hunch. Reviewed by: Hunch."' },
+          { t: 'say', who: 'brad', pose: 'shock', text: 'Two Hunches! That is a panel!' },
+          { t: 'say', who: 'elliot', pose: 'smug', text: 'It is one Hunch, twice.' },
+        ],
+        hint: 'Brad says somebody independent reviewed the new model. Its own card names the reviewer.',
+      },
+    ],
   },
   'three-reports': {
     study: 'Three Truths and No Lie',
@@ -731,6 +1096,19 @@ export const PLUS: Record<string, PlusNotes> = {
       ],
       hint: 'Each report prints its file at the bottom. Read all three.',
     },
+    later: [
+      {
+        at: 5,
+        text: 'And Hunch 2.0 is twice as good as the old one. It says so in the launch deck!',
+        evidence: 'keynote',
+        press: [{ t: 'say', who: 'aplus', pose: 'happy', text: '"Twice"! In very large letters! I gave the letters an A+.' }],
+        catch: [
+          { t: 'say', who: 'ada', pose: 'point', text: 'The slide has a footnote. "Compared with half of it." Twice a half is one Hunch.' },
+          { t: 'say', who: 'aplus', pose: 'sweat', text: 'I graded the large letters. The small ones looked busy.' },
+        ],
+        hint: 'A-Plus read the big words on a slide. The slide also has small ones.',
+      },
+    ],
   },
   'overnight-insights': {
     study: 'Twelve Minutes Before Breakfast',
@@ -741,17 +1119,30 @@ export const PLUS: Record<string, PlusNotes> = {
     right: 'Wait. That is the whole label. It is my shortest one.',
     hint: 'It was written on the table, in capital letters.',
     twist: {
-      at: 1,
+      at: 2,
       who: 'hunchlet211',
-      text: 'The job failed last night!',
-      evidence: 'runlog',
-      press: [{ t: 'say', who: 'hunchlet211', pose: 'sweat', text: 'It must have. There was hardly anything in there.' }],
+      text: 'I only posted the count. I never said what it meant.',
+      evidence: 'insights',
+      press: [{ t: 'say', who: 'hunchlet211', pose: 'sweat', text: 'A number, and nothing else. I am a very careful robot.' }],
       catch: [
-        { t: 'say', who: 'ada', pose: 'point', text: '"Status: Success." It wrote 14,100 rows and finished at 3:12.' },
-        { t: 'say', who: 'hunchlet211', pose: 'sweat', text: 'It succeeded after I left. I did not wait to see.' },
+        { t: 'say', who: 'ada', pose: 'point', text: 'Insight #211 has a second half. "We lost 83% of our customers." That is not a count.' },
+        { t: 'say', who: 'hunchlet211', pose: 'sweat', text: 'It was a feeling with a percentage in it.' },
       ],
-      hint: 'The log has a line called "Status".',
+      hint: 'One of them says it only posted a number. Read the post again, down to the part in quotation marks.',
     },
+    later: [
+      {
+        at: 4,
+        text: 'The table was not locked. I merely turned the handle.',
+        evidence: 'tablenote',
+        press: [{ t: 'say', who: 'sudo', pose: 'happy', text: 'A very smooth handle. One hardly notices it.' }],
+        catch: [
+          { t: 'say', who: 'ada', pose: 'point', text: 'The note on the table has a line for that. "Locked: yes, until 3:30". Your first guest was inside at 3:02.' },
+          { t: 'say', who: 'sudo', pose: 'sweat', text: 'It was locked, and then it was not. I was present for both.' },
+        ],
+        hint: 'Sudo describes a door. Wren wrote down what state that door was in.',
+      },
+    ],
   },
   'six-month-trial': {
     study: 'Growth, Free of Charge',
@@ -763,16 +1154,29 @@ export const PLUS: Record<string, PlusNotes> = {
     hint: 'One of the two reports has a footnote.',
     starts: ['cr5120'],
     twist: {
-      at: 1,
-      text: 'The trial has always been six months!',
-      evidence: 'cr5120',
-      press: [{ t: 'say', who: 'max', pose: 'happy', text: 'Always! Since August!' }],
+      at: 3,
+      text: 'And they love it! Not one person has asked me to stop!',
+      evidence: 'emaillog',
+      press: [{ t: 'say', who: 'max', pose: 'happy', text: 'I would have noticed! I read one reply. It was very short.' }],
       catch: [
-        { t: 'say', who: 'ada', pose: 'point', text: '"14 days" becomes "6 months", on August 13. It was 14 days until that morning.' },
-        { t: 'say', who: 'max', pose: 'sweat', text: 'That was the start of always.' },
+        { t: 'say', who: 'ada', pose: 'point', text: 'Your own log. "Unsubscribed: 19,300". Each of those is a person who asked you to stop.' },
+        { t: 'say', who: 'max', pose: 'sweat', text: 'I counted those as replies!' },
       ],
-      hint: 'The request says what the button said before.',
+      hint: 'Max says that nobody minds the emails. The log counts more than the ones it sent.',
     },
+    later: [
+      {
+        at: 2,
+        text: 'Signups have gone up every single week since July!',
+        evidence: 'signups',
+        press: [{ t: 'say', who: 'brad', pose: 'happy', text: 'Every week! I check on Mondays, and then I check again, for joy.' }],
+        catch: [
+          { t: 'say', who: 'ada', pose: 'point', text: 'The week of July 23 has 3,120. The week of July 30 has 3,090. That one went down.' },
+          { t: 'say', who: 'brad', pose: 'sweat', text: 'That is the part of the hockey stick that you hold.' },
+        ],
+        hint: 'Brad says "every single week". His favorite chart lists them one by one.',
+      },
+    ],
   },
   'analyst-after': {
     study: 'The Analyst During',
@@ -783,16 +1187,30 @@ export const PLUS: Record<string, PlusNotes> = {
     right: '104%, signed A. Query. That is the first label I have with a phone number.',
     hint: 'It has a number, a note and a name on it.',
     twist: {
-      at: 1,
-      text: 'Each memo was written by a different team!',
-      evidence: 'memos',
-      press: [{ t: 'say', who: 'echo', pose: 'happy', text: 'Six teams! I was there for all of them!' }],
+      at: 2,
+      text: 'And nobody here asked a customer anything this year. We never needed to!',
+      evidence: 'notebook',
+      press: [{ t: 'say', who: 'echo', pose: 'happy', text: 'Customers might disagree with each other! That is not great!' }],
       catch: [
-        { t: 'say', who: 'ada', pose: 'point', text: '"Drafted by: Echo." On all six.' },
-        { t: 'say', who: 'echo', pose: 'sweat', text: 'I would call that teamwork. Great teamwork!' },
+        { t: 'say', who: 'ada', pose: 'point', text: 'Mateo asked. His notes say "Customers asked: 11". They also say "Shared with: everyone".' },
+        { t: 'say', who: 'echo', pose: 'sweat', text: 'And "Read by: 0". Great secret!' },
       ],
-      hint: 'Each footer has two lines. Read the second one.',
+      hint: 'Echo says that nobody asked the customers. Somebody did, and nobody read it.',
     },
+    later: [
+      {
+        at: 1,
+        who: 'hunch_2',
+        text: 'Hunch 1.0 was switched off in January. Every last piece of it.',
+        evidence: 'cronmail',
+        press: [{ t: 'say', who: 'hunch_2', pose: 'happy', text: 'We had a small ceremony. I did not invite it.' }],
+        catch: [
+          { t: 'say', who: 'ada', pose: 'point', text: '"From: hunch-1.0-reports". "Sent: Monday, December 10, 2029". That was this week.' },
+          { t: 'say', who: 'hunch_2', pose: 'shock', text: 'It has been working on Mondays?' },
+        ],
+        hint: 'Hunch 2.0 says that nothing is left of the old one. Something still arrives every Monday.',
+      },
+    ],
   },
 };
 
@@ -833,12 +1251,14 @@ function decoys(study: string): Evidence[] {
 export const plusId = (id: string) => `${id}+`;
 
 /**
- * The first testimony of a case study. The witness adds one statement that is false in a new way (the twist),
+ * A testimony of a case study. The witness adds one statement that is false in a new way (the twist),
  * and it is the one to catch. The lie from the main game stays in the testimony but no longer ends it:
  * once the new lie is caught, Ada deals with the old one herself and the story carries on as written.
  */
-function remix(c: Case, x: CrossExam, t: PlusNotes['twist']): CrossExam {
-  const old = x.statements.find((st) => st.contradiction);
+function remix(c: Case, x: CrossExam, t: PlusNotes['twist'], nth = 0): CrossExam {
+  // The lie from the main game may be one the witness only tells once pressed.
+  const holder = x.statements.find((st) => st.adds?.contradiction);
+  const old = x.statements.find((st) => st.contradiction) ?? holder?.adds;
   const doc = c.evidence[t.evidence];
   if (!old?.contradiction || !doc) throw new Error(`New Game+: case ${c.id} cannot be remixed (no lie, or no evidence "${t.evidence}")`);
   const known: Statement = {
@@ -847,13 +1267,14 @@ function remix(c: Case, x: CrossExam, t: PlusNotes['twist']): CrossExam {
     objection: undefined,
     onCorrect: undefined,
     notYet: undefined,
-    wrongCut: undefined,
     // Other evidence that broke it in the main game would end the cross-examination here without the new lie.
     also: undefined,
     // The witness can still be made to define the word, but in New Game+ that no longer breaks this statement.
     define: old.define ? { word: old.define.word, steps: old.define.steps } : undefined,
     bonus: {
       answer: old.contradiction,
+      // Whatever else was fair against it in the main game is still fair, and still free.
+      also: [...(old.also ?? []), ...(old.bonus ? [old.bonus.answer, ...(old.bonus.also ?? [])] : []), ...(old.define?.answers ? [{ evidence: old.define.answers }] : [])],
       known: true,
       steps: [{ t: 'say', who: c.player, pose: 'think', text: old.drift ? '(That one I caught the first time. The wording still moves. The claim does not.)' : '(That one I caught the first time. They have not even changed the wording.)' }],
     },
@@ -863,17 +1284,19 @@ function remix(c: Case, x: CrossExam, t: PlusNotes['twist']): CrossExam {
     ...(t.who ? { who: t.who } : {}),
     press: t.press,
     contradiction: { evidence: t.evidence },
+    ...(t.also ? { also: t.also.map((evidence) => ({ evidence })) } : {}),
+    ...(t.objection ? { objection: t.objection } : {}),
     onCorrect: [
       ...t.catch,
-      { t: 'say', who: c.player, pose: 'think', text: '(And then there is the claim everyone remembers. It did not survive the first time either.)' },
+      { t: 'say', who: c.player, pose: 'think', text: nth ? '(That was the new one. The old one is still in there, and I still have the answer to it.)' : '(And then there is the claim everyone remembers. It did not survive the first time either.)' },
       // The main game's catch may lean on evidence that used to come from a press.
       ...(c.startingEvidence.includes(old.contradiction.evidence) ? [] : [{ t: 'gain' as const, evidence: old.contradiction.evidence }]),
       ...(old.onCorrect ?? []),
     ],
   };
-  const statements = x.statements.map((st) => (st === old ? known : st));
+  const statements = x.statements.map((st) => (st === old ? known : st === holder && st.adds === old ? { ...st, adds: known } : st));
   statements.splice(Math.min(t.at, statements.length), 0, fresh);
-  return { ...x, statements, hints: [x.hints?.[0] ?? 'Something in this testimony is new.', t.hint, `Go to statement ${Math.min(t.at, statements.length - 1) + 1} and present ${doc.name}.`] };
+  return { ...x, statements, hints: [x.hints?.[0] ?? 'Something in this testimony is new.', t.hint, `Go to statement {lie} and present ${doc.name}.`] };
 }
 
 /** Builds the New Game+ copy of a case. Cases without notes are left out of New Game+. */
@@ -909,9 +1332,10 @@ export function plusCase(c: Case, index: number, total: number): Case | null {
       hints: [n.hint, `Present ${answer.name}.`],
     },
   ];
-  const first = c.steps.findIndex((s) => s.t === 'cross');
   // Coaching for first-time players has no place in a second run, and a season ends once: its closing card is left out.
-  const steps = c.steps.map((s, i) => (i === first && s.t === 'cross' ? remix(c, s, n.twist) : s)).filter((s) => s.t !== 'tutorial' && s.t !== 'wrap');
+  const twists = [n.twist, ...(n.later ?? [])];
+  let nth = 0;
+  const steps = c.steps.map((s) => (s.t === 'cross' && !s.practice && twists[nth] ? remix(c, s, twists[nth]!, nth++) : s)).filter((s) => s.t !== 'tutorial' && s.t !== 'wrap');
   const end = steps.findIndex((s) => s.t === 'end');
   const at = end < 0 ? steps.length : end;
   return {

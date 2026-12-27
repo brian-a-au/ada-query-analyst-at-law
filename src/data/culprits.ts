@@ -13,7 +13,7 @@ export const CULPRITS: Record<string, string> = {
   'infinite-users': '40,000 load-test accounts',
   'final-v7': 'a formula, typed over',
   'slop-join': 'a join ON vibes',
-  'shifting-metric': 'six definitions of conversion',
+  'shifting-metric': 'three made-up definitions',
   'missing-rows': 'a 1,000-row limit',
   'four-pats': 'one customer, four IDs',
   'pipeline-almost': 'a “temporary” report setting',

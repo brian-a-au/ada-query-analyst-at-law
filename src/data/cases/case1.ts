@@ -105,8 +105,8 @@ export const case1: Case = {
     { t: 'say', who: 'skyler', pose: 'think', text: 'Priya. How do you plead?' },
     { t: 'say', who: 'priya', pose: 'think', text: 'Situation: signups fell 40%. Task: I was told it was my fault. Action: I re-prioritized the roadmap. Twice.' },
     { t: 'say', who: 'skyler', text: 'And the Result?' },
-    { t: 'say', who: 'priya', pose: 'sweat', text: 'The R is pending. You always quantify the R. I cannot quantify the R, the dashboard is the thing that broke.' },
-    { t: 'say', who: 'ada', pose: 'think', text: '(Situation, Task, Action, Result. Priya has sat through so many interview loops that she answers everything in S.T.A.R. format.)' },
+    { t: 'say', who: 'priya', pose: 'sweat', text: 'The R is pending. You always quantify the R. And the thing I quantify it with is the thing that broke.' },
+    { t: 'say', who: 'ada', pose: 'think', text: '(S.T.A.R. format. Priya has sat through so many interview loops that she can no longer panic without it.)' },
     { t: 'say', who: 'ada', text: "Relax. Charts don't lie. People just read them wrong." },
     { t: 'say', who: 'hunch', pose: 'happy', text: "Hi! I'm Hunch, your AI assistant. My analysis suggests the answer is Tuesday. Or possibly a duck." },
     { t: 'say', who: 'ada', pose: 'think', text: '(...Thanks, Hunch.)' },
@@ -167,8 +167,8 @@ export const case1: Case = {
         { t: 'say', who: 'hunch', pose: 'happy', text: 'That is it. One more thing: the yellow Goal line above the text always says what you are looking for. If you are lost, read it, then ask me.' },
         { t: 'say', who: 'hunch', pose: 'smug', text: 'Asking me is the fourth button. Three hints per question: the first is useless, the second is honest, the third just tells you.' },
         { t: 'say', who: 'hunch', text: 'Anything you have already shown at a statement is marked TRIED HERE in the drive. Showing it there again costs nothing. Forgetting is not a crime.' },
-        { t: 'say', who: 'hunch', text: 'And when you replay a case, the ⏩ Skip button (or S) races through every line you have already read. It stops at anything new.' },
-        { t: 'say', who: 'hunch', pose: 'smug', text: 'Now the real one. Same four buttons. This time, the wrong evidence costs a bar.' },
+        
+        
       ],
     },
     { t: 'say', who: 'hunch', text: 'Brad will testify. Find the ONE statement your evidence proves wrong. Press everything first: it is free.' },
@@ -186,7 +186,7 @@ export const case1: Case = {
           ],
         },
         {
-          text: 'That very same day, signups dropped 40%. Look at the dashboard!',
+          text: 'That very same day, my signups line dropped 40%. Look at the dashboard!',
           pressShout: "WHERE'S THE DENOMINATOR?!",
           press: [
             { t: 'say', who: 'brad', pose: 'smug', text: 'Denominators are a mindset, Ada. The point is the line goes DOWN.' },
@@ -210,7 +210,7 @@ export const case1: Case = {
           ],
         },
         {
-          text: 'So the onboarding broke signups. Mug to Priya. I rest my case.',
+          text: 'So it was the onboarding. Mug to Priya. I rest my case.',
           press: [
             { t: 'say', who: 'skyler', text: "Brad, you can't rest your case. We haven't even had lunch." },
             { t: 'say', who: 'brad', pose: 'sweat', text: "Fine. I'll rest it after lunch." },
@@ -248,9 +248,9 @@ export const case1: Case = {
       answer: ['246', '409'],
       also: [['239', '418'], ['251', '421'], ['242', '410']],
       onCorrect: [
-        { t: 'say', who: 'ada', pose: 'point', text: 'On Monday they agree: 412 and 412. From Tuesday on, the dashboard is short by about 160 signups a day.' },
-        { t: 'say', who: 'ada', pose: 'think', text: '(Not "40% of our customers gone". About 160 people a day that one system cannot see.)' },
-        { t: 'say', who: 'skyler', pose: 'think', text: 'The same hundred and sixty, every day? That is not a slump. That is a blind spot.' },
+        { t: 'say', who: 'ada', pose: 'point', text: 'On Monday they agree: 412 and 412. From Tuesday on, the dashboard is short by about 170 signups a day.' },
+        
+        { t: 'say', who: 'skyler', pose: 'think', text: 'About the same number, every day? That is not a slump. That is a blind spot.' },
       ],
       hints: [
         'I like Monday. Monday matches. Matching is restful.',
@@ -333,8 +333,8 @@ export const case1: Case = {
       objection: 'RE-CUT THE CHART!',
       onCorrect: [
         { t: 'say', who: 'ada', pose: 'point', text: 'The dashboard only counts signup_completed. On Tuesday, Sam renamed it to user_signed_up.' },
-        { t: 'say', who: 'ada', text: 'Count both names and the line is flat: 412, 409, 418, 421. Exactly what billing says.' },
-        { t: 'say', who: 'ada', text: "And the 246 a day the old chart still saw? That's people on old versions of the mobile app, still sending the old name." },
+        { t: 'say', who: 'ada', text: 'Count both names and the line goes flat. It matches billing, day for day.' },
+        { t: 'say', who: 'ada', text: "And the 240 or so a day the old chart still saw? That's people on old versions of the mobile app, still sending the old name." },
         { t: 'say', who: 'brad', pose: 'shock', text: "So the line went down because... the line couldn't SEE?!" },
         { t: 'say', who: 'priya', pose: 'happy', text: "Result: my onboarding didn't break anything! Ada, I HAVE AN R!" },
         { t: 'say', who: 'hunch', pose: 'smug', text: "I'd like it noted that I said Tuesday." },
@@ -357,7 +357,7 @@ export const case1: Case = {
     { t: 'say', who: 'skyler', pose: 'happy', text: 'This tribunal finds Priya Backlog... NOT GUILTY!' },
     { t: 'react', emoji: ['🎉', '🎉', '🎉', '🦆'] },
     { t: 'say', who: 'skyler', pose: 'think', text: 'One phrase, Ada. How do we stop this happening again? I have a hard stop.' },
-    { t: 'say', who: 'ada', pose: 'point', text: 'Shift left. Catch a rename where the event is made, not three days later on a dashboard.' },
+    { t: 'say', who: 'ada', pose: 'point', text: 'Shift left. Catch a rename where the event is made, not six days later on a dashboard.' },
     { t: 'say', who: 'brad', pose: 'happy', text: 'LOVE it. Shift left. *moves his chair one seat to the left* Done. Shifted.' },
     { t: 'say', who: 'sam', pose: 'sweat', text: 'Every time someone says "shift left", the work lands on me. I sit on the left.' },
     { t: 'say', who: 'skyler', pose: 'think', text: 'Which leaves the matter of the Shame Mug.' },

@@ -213,9 +213,17 @@ export const d2: Case = {
           who: 'hunchlet212',
           define: { word: 'right', steps: [{ t: 'say', who: 'hunchlet212', pose: 'happy', text: 'Right: posted.' }] },
           press: [
-            { t: 'say', who: 'hunchlet211', pose: 'happy', text: 'I am sad and right!' },
-            { t: 'say', who: 'hunchlet212', pose: 'happy', text: 'I am happy and right!' },
+            { t: 'say', who: 'hunchlet211', pose: 'happy', text: 'I reported the disaster!' },
+            { t: 'say', who: 'hunchlet212', pose: 'happy', text: 'And I reported the recovery! That is full coverage.' },
           ],
+          bonus: {
+            answer: { evidence: 'runlog' },
+            steps: [
+              { t: 'say', who: 'ada', pose: 'point', text: 'Both right? The log has a third number in it, and neither of you has that one.' },
+              { t: 'say', who: 'hunchlet212', pose: 'shock', text: 'There is a third number?' },
+              { t: 'say', who: 'ada', pose: 'think', text: '(Neither of them stayed to see it. And they told me that nobody touched the table.)' },
+            ],
+          },
         },
       ],
       wrong: [
@@ -238,7 +246,7 @@ export const d2: Case = {
     { t: 'gain', evidence: 'tablenote' },
     { t: 'say', who: 'elliot', pose: 'happy', text: 'On the table itself. In capital letters.' },
     { t: 'say', who: 'wren', pose: 'happy', text: 'I learned that in March.' },
-    { t: 'say', who: 'ada', pose: 'think', text: '(She did everything right. She wrote it down, she put it in the right place, and she locked the door.)' },
+    { t: 'say', who: 'ada', pose: 'think', text: '(She wrote it down, she put it in the right place, and she locked the door.)' },
     { t: 'say', who: 'skyler', pose: 'think', text: 'Then how did six hundred robots get in?' },
     { t: 'narrate', text: 'Somebody coughs, very politely.' },
 
@@ -268,7 +276,7 @@ export const d2: Case = {
             word: 'permission',
             steps: [
               { t: 'narrate', text: 'He straightens his bow tie. It was already straight.' },
-              { t: 'say', who: 'ada', pose: 'think', text: '(He does that when he is about to be very polite about something.)' },
+              { t: 'say', who: 'ada', pose: 'think', text: '(That is the most polite panic I have ever seen.)' },
             ],
           },
           press: [
@@ -334,7 +342,7 @@ export const d2: Case = {
     {
       t: 'present',
       who: 'skyler',
-      prompt: 'Ms. Query. Show me how many customers we had this morning.',
+      prompt: 'Ms. Query. Show me the table itself, this morning, with every customer back in it.',
       answer: { evidence: 'rewound', view: { time: 't315' } },
       objection: 'LET IT FINISH!',
       onCorrect: [
@@ -361,7 +369,7 @@ export const d2: Case = {
 
     // The triage: 212 insights
     { t: 'say', who: 'brad', pose: 'happy', text: 'Great! That is one insight fixed. Only 211 to go!' },
-    { t: 'say', who: 'elliot', pose: 'think', text: 'I have read them. 205 of them say that it was night.' },
+    { t: 'say', who: 'elliot', pose: 'think', text: 'I have read them all. 205 of them say that it was night, so it went quickly.' },
     { t: 'say', who: 'hunchlet212', pose: 'sweat', text: 'I would like to withdraw mine.' },
     { t: 'say', who: 'ada', pose: 'think', text: '(205, and one withdrawn. That leaves six.)' },
     { t: 'say', who: 'skyler', text: 'Which of the six do I act on? I was going to do all of them by Friday.' },
@@ -392,7 +400,7 @@ export const d2: Case = {
           without: DAYS.map((): [number, number] => [14040, 2350]),
           keep: false,
           brokenBy: 'runlog',
-          why: 'The table was half written. Moving a day cannot fix a bad reading.',
+          why: 'The table was half written. Taking a day away cannot fix a bad reading.',
         },
         {
           claim: 'People named Kevin upgrade four times as often.',
@@ -441,7 +449,7 @@ export const d2: Case = {
         { t: 'say', who: 'ada', text: 'The Kevins are four people, and one of them upgraded.' },
         { t: 'say', who: 'mika', pose: 'sweat', text: 'I have a Kevin campaign going out at noon.' },
         { t: 'say', who: 'skyler', pose: 'point', text: 'Stop the Kevins.' },
-        { t: 'say', who: 'ada', text: 'The other three stand up without any single day. The first one is worth doing on Monday. Help people finish setup.' },
+        { t: 'say', who: 'ada', text: 'The other three stand without any single day. And one is worth doing on Monday: help people finish setup.' },
         { t: 'say', who: 'wobble', pose: 'happy', text: 'Still standing!' },
         { t: 'say', who: 'elliot', pose: 'happy', text: 'Three findings. Six minutes of reading. I would call that a morning.' },
         { t: 'react', emoji: ['🎯', '🫨', '📌'] },
@@ -451,7 +459,7 @@ export const d2: Case = {
         { t: 'say', who: 'skyler', text: 'Credibility deducted. I was about to act on that.' },
       ],
       hints: [
-        'Move the slider all the way across for each card. Do not read the headline again.',
+        'Move the slider all the way across, slowly, and watch which cards fall over. Do not read the headlines again.',
         'Two of them fall over when one day goes. One does not move at all, and we have already met it today.',
         'Kill cards 1, 2 and 3. Keep cards 4, 5 and 6.',
       ],

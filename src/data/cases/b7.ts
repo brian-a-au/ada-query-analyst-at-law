@@ -97,7 +97,7 @@ export const b7: Case = {
     { t: 'narrate', text: 'The Data Room. Day seven. Kofi Mensah, BizOps, has modelled this meeting. In his model it goes well.' },
     { t: 'say', who: 'observer', text: 'Order. Runway. I will skip AI corner today. Ms. Novak says this one is serious.' },
     { t: 'say', who: 'bea', text: 'Request 60a. The forecast shows eleven months of cash. Mr. Mensah built the forecast. I could not make it tie to the bank.' },
-    { t: 'say', who: 'kofi', pose: 'smug', text: 'It ties to itself. Fourteen tabs, all green. I pre-mortemed it. Nothing died.' },
+    { t: 'say', who: 'kofi', pose: 'smug', text: 'It ties to itself. I even pre-mortemed it. Nothing died.' },
     { t: 'say', who: 'brad_coat', pose: 'happy', text: 'Co-counsel. Eleven months! We are raising from a position of strength. That phrase is mine.' },
     { t: 'say', who: 'observer', pose: 'think', text: 'Mr. Upward. That is a different coat. Is this one AI?' },
     { t: 'say', who: 'brad_coat', pose: 'smug', text: 'The navy one was the beta, Sterling. This is general availability. French workwear blue, collar and all.' },
@@ -116,7 +116,7 @@ export const b7: Case = {
       witness: 'kofi',
       statements: [
         {
-          text: 'Runway is eleven months. $6.6 million in the bank, $600,000 a month going out. I model everything. I modelled this sentence.',
+          text: 'Runway, per the model: eleven months. $6.6 million in the bank, $600,000 a month going out. The model includes lunch.',
           define: {
             word: "Runway",
             steps: [
@@ -199,7 +199,7 @@ export const b7: Case = {
             ],
           },
           contradiction: { evidence: 'po' },
-          also: [{ evidence: 'preread' }],
+          also: [{ evidence: 'preread' }, { evidence: 'runway', view: { basis: 'cash' } }],
           objection: 'READ THE TERMS!',
           press: [
             { t: 'say', who: 'sam', pose: 'sweat', text: 'I read the discount. I read the discount several times. There was other text.' },

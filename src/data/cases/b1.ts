@@ -73,7 +73,7 @@ export const b1: Case = {
       name: 'Marlow Order Form',
       icon: '📝',
       summary: 'The biggest of the seven. $400K.',
-      detail: 'ORDER FORM · Marlow Freight · $400,000\n\nStatus: Sent 41 days ago\nViewed by customer: 9 times\n\nSignature: ______________\nDate: ______________',
+      detail: 'ORDER FORM · Marlow Freight · $400,000\n\nStatus: Sent 71 days ago\nViewed by customer: 9 times\n\nSignature: ______________\nDate: ______________',
     },
     thumb: {
       id: 'thumb',
@@ -131,7 +131,7 @@ export const b1: Case = {
           define: {
             word: "closed",
             steps: [
-              { t: 'say', who: 'bea', text: "Closed: signed by both parties, with a date. Tab 3. I also have it on a sticky note." },
+              { t: 'say', who: 'bea', text: "Closed: nobody has to call anybody back. I did not think that word needed a tab. It has one now." },
             ],
           },
           press: [
@@ -249,7 +249,7 @@ export const b1: Case = {
 
     { t: 'say', who: 'observer', pose: 'think', text: 'Ms. Cruz. One deal was a thumbs up. What about the other six? What does Verbal Commit actually mean?' },
     { t: 'say', who: 'val', pose: 'sweat', text: "Ooh, I would love to get into that. Truly. But I am SLAMMED today. Back to back. Look at my calendar." },
-    { t: 'narrate', text: "(Three meetings appear over Val's head. All of them say Busy. She is hiding behind her calendar.)" },
+    { t: 'narrate', text: "(Three meetings appear over Val's head. All of them say Busy. One of them says it twice.)" },
     { t: 'say', who: 'hunch', pose: 'think', text: 'Each block is an excuse. Show her proof for each one and she will have to decline it. Source: every salesperson I have ever scheduled.' },
     {
       t: 'locks',
@@ -260,7 +260,7 @@ export const b1: Case = {
           prompt: "Can't talk, pipeline review! All seven deals are moving. Flying! You can't show me one that's stuck.",
           answer: { evidence: 'contract' },
           onCorrect: [
-            { t: 'say', who: 'ada', pose: 'point', text: 'The Marlow order form. Sent 41 days ago. Opened nine times. Not signed. That is not flying. That is parked.' },
+            { t: 'say', who: 'ada', pose: 'point', text: 'The Marlow order form. Sent 71 days ago. Opened nine times. Not signed. That is not flying. That is parked.' },
             { t: 'say', who: 'val', pose: 'sweat', text: "Okay. Marlow is taking a moment. I'll... decline the pipeline review." },
           ],
           hints: ['She says no deal is stuck. One document shows how long Marlow has been waiting.', 'Present the Marlow Order Form.'],
@@ -270,7 +270,7 @@ export const b1: Case = {
           prompt: "Also I have a customer call. With a customer who said YES. Customers say yes to me constantly.",
           answer: { evidence: 'thumb' },
           onCorrect: [
-            { t: 'say', who: 'ada', pose: 'point', text: 'This customer? The one whose yes was a thumbs up that meant "got your message"?' },
+            { t: 'say', who: 'ada', pose: 'point', text: 'Marlow again. "Still need legal and budget sign-off." Is Legal joining this call?' },
             { t: 'say', who: 'val', pose: 'sweat', text: 'That call is... more of a check-in. Declined. It was optional anyway.' },
           ],
           hints: ['She says customers say yes. You have the thread where one "said yes".', 'Present the Slack Thread with Marlow.'],
@@ -280,7 +280,7 @@ export const b1: Case = {
           prompt: "And then I have a hard stop. The other six are different! The other six are basically signed.",
           answer: { evidence: 'crm' },
           onCorrect: [
-            { t: 'say', who: 'ada', pose: 'point', text: 'Pipeline by Stage. Verbal Commit: seven deals. Signed: "No, none." Not one of the seven.' },
+            { t: 'say', who: 'ada', pose: 'point', text: 'Verbal Commit, seven deals. The "Signed?" column says: "No, none."' },
             { t: 'say', who: 'val', pose: 'shock', text: 'FINE. Nobody said yes out loud! Verbal Commit is the stage I pick when I can FEEL a yes coming.' },
             { t: 'say', who: 'val', pose: 'think', text: 'There is no stage called "good vibes". I asked. So I used the closest one. I never called them closed.' },
             { t: 'say', who: 'bea', text: 'Noted. A feeling, with a forecast category. Honest, in its way. It is the report that promoted it to a booking.' },

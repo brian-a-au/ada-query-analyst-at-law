@@ -150,7 +150,7 @@ function answersOf(c: Case) {
   for (const { path, st } of statements) {
     if (st.contradiction) out.push({ path: `${path}.contradiction`, answer: st.contradiction });
     st.also?.forEach((a, i) => out.push({ path: `${path}.also[${i}]`, answer: a }));
-    if (st.bonus) out.push({ path: `${path}.bonus`, answer: st.bonus.answer });
+    if (st.bonus) for (const a of [st.bonus.answer, ...(st.bonus.also ?? [])]) out.push({ path: `${path}.bonus`, answer: a });
     if (st.define?.answers) out.push({ path: `${path}.define.answers`, answer: { evidence: st.define.answers } });
   }
   return out;
@@ -507,6 +507,23 @@ describe('the case list', () => {
     expect(webp('prop').filter((p) => !pics.has(p)), 'evidence pictures no evidence uses (set Evidence.pic)').toEqual([]);
   });
 
+  it('has a new lie in every testimony of a New Game+ copy, and no old answer that ends one', () => {
+    const bad: string[] = [];
+    const crosses = (c: Case) => c.steps.flatMap((s) => (s.t === 'cross' && !s.practice ? [s] : []));
+    const all = (s: { statements: Statement[] }) => s.statements.flatMap((st) => (st.adds ? [st, st.adds] : [st]));
+    for (const p of PLUS_CASES) {
+      const main = crosses(MAIN.find((c) => c.id === p.plusOf)!);
+      crosses(p).forEach((x, i) => {
+        const was = all(main[i]!).find((st) => st.contradiction)?.contradiction?.evidence;
+        const lies = all(x).filter((st) => st.contradiction);
+        if (lies.length !== 1) bad.push(`${p.id}: "${x.title}" has ${lies.length} lies`);
+        else if (all(main[i]!).some((st) => st.text === lies[0]!.text)) bad.push(`${p.id}: "${x.title}" keeps the lie from the main game`);
+        else if (lies[0]!.contradiction!.evidence === was) bad.push(`${p.id}: "${x.title}" is still answered by "${was}"`);
+      });
+    }
+    expect(bad, bad.join('\n')).toEqual([]);
+  });
+
   it('has a New Game+ copy of every case', () => {
     expect(MAIN.map((c) => c.id).filter((id) => !PLUS_CASES.some((p) => p.plusOf === id))).toEqual([]);
   });
@@ -651,7 +668,7 @@ describe('blinks', () => {
     const table = eyes as unknown as Record<string, [number, number, number, number, string, string][]>;
     const bad: string[] = [];
     // Nobody can see a caller's or a duck's eyes, and the pictures of rooms and things have none.
-    for (const dir of readdirSync(ART, { withFileTypes: true }).filter((d) => d.isDirectory() && !/^(bg|cover|desk|prop|card|title|caller|duck.*)$/.test(d.name)))
+    for (const dir of readdirSync(ART, { withFileTypes: true }).filter((d) => d.isDirectory() && !/^(bg|cover|film|desk|prop|card|title|caller|duck.*)$/.test(d.name)))
       for (const f of readdirSync(joinPath(ART, dir.name)).filter((n) => n.endsWith('.webp') && !n.includes('_talk'))) {
         const key = `${dir.name}/${f.replace('.webp', '')}`;
         const e = table[key];

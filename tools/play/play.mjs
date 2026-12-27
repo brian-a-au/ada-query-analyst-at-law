@@ -361,6 +361,7 @@ async function playCase(id) {
       title: !!document.querySelector('#screen:not([hidden]) :is(.title-screen, .select-screen)'),
       drive: !document.querySelector('#modal').hidden,
       card: !!document.querySelector('#app > .season-card'),
+      film: !!document.querySelector('#app > .film:not(.out)'),
       cred: window.__game?.credibility,
     }));
     if (st.title && st.done.includes(id)) { result = 'closed'; break; }
@@ -515,7 +516,7 @@ async function playCase(id) {
           break;
         }
         case 'accuse':
-          for (const [i, v] of ans.picks.entries()) await click(`#puzzle .ccard[data-slot="${i}"][data-v="${v}"]`, m);
+          for (const [i, v] of ans.picks.entries()) await click(`#puzzle .ccard[data-slot="${i}"][data-v=${JSON.stringify(v)}]`, m);
           await click('#puzzle .go', m); break;
         case 'click':
           if (m === 'journeyReveal') await snap(`journey-${journeyNo}-caught`);
@@ -540,6 +541,8 @@ async function playCase(id) {
       await page.waitForTimeout(50);
       continue;
     }
+    // A season's scene: on to its next shot (`scenes` below looks at one properly).
+    if (st.film) { await page.locator('#app > .film').click({ force: true, position: { x: 30, y: 200 } }).catch(() => {}); await page.waitForTimeout(120); continue; }
     if (st.card) { await page.locator('#app > .season-card').click({ force: true }).catch(() => {}); await page.waitForTimeout(100); continue; }
     if (st.drive) { await page.keyboard.press('Escape'); continue; }
     // A line of dialogue is waiting (the ▶ shows): tap the text box. Otherwise a screen's button. The box is never

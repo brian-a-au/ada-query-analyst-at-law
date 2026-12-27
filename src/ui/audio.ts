@@ -797,25 +797,73 @@ export const TRACKS = Object.keys(loopLengths) as Track[];
 const trackUrl = (t: string) => trackFiles[`../assets/audio/music/${t}.mp3`];
 const LAP = 0.25;
 /** Decoded music is large (about 25 MB a track), so only the last few are kept. */
-const KEEP = 3;
+const KEEP = 4;
 const trackBuf = new Map<string, AudioBuffer>();
 /** Where each track had got to, so a testimony's music carries on after a break in it instead of starting again. */
 const trackPos = new Map<string, number>();
 let track: Track | null = null;
-let playing: { name: string; src: AudioBufferSourceNode; gain: GainNode; at: number; from: number } | null = null;
+let playing: { name: string; src: AudioBufferSourceNode; gain: GainNode; at: number; from: number; drums?: AudioBufferSourceNode } | null = null;
 
 function stopTrack() {
   if (!playing || !ctx) return;
-  const { name, src, gain, at, from } = playing;
+  const { name, src, gain, at, from, drums } = playing;
   const len = (loopLengths as Record<string, number>)[name]!;
   trackPos.set(name, (from + ctx.currentTime - at) % len);
   gain.gain.cancelScheduledValues(ctx.currentTime);
   gain.gain.setTargetAtTime(0, ctx.currentTime, 0.25);
   src.stop(ctx.currentTime + 1.5);
+  if (drums && drumFade) {
+    drumFade.gain.cancelScheduledValues(ctx.currentTime);
+    drumFade.gain.setTargetAtTime(0, ctx.currentTime, 0.25);
+    drums.stop(ctx.currentTime + 1.5);
+  }
   playing = null;
 }
 
-function startTrack(name: string, buf: AudioBuffer) {
+/** The drums over a courtroom track (`npm run music:drive`): same length, same beat. */
+const drumsOf = (t: string) => `${t}.drive`;
+const heats = (t: string) => !!trackUrl(drumsOf(t));
+
+/**
+ * How far a testimony has got, from 0 to 1 (`Game.cross`). A courtroom track starts behind a closed door, soft and dull,
+ * opens up as it rises, and its drums come in over the second half. It follows how much the player has heard and pressed,
+ * never which statement is the lie, or the music would give it away.
+ */
+let heat = 1;
+let door: BiquadFilterNode | null = null;
+let doorGain: GainNode;
+let drumGain: GainNode;
+let drumFade: GainNode | null = null;
+const openness = () => ({ cut: 1500 * 12 ** Math.min(1, heat * 1.4), level: 0.8 + 0.2 * heat, drums: 0.6 * Math.max(0, (heat - 0.45) / 0.55) });
+
+function buildDoor(c: AudioContext) {
+  door = c.createBiquadFilter();
+  door.type = 'lowpass';
+  door.Q.value = 0.5;
+  doorGain = c.createGain();
+  drumGain = c.createGain();
+  const o = openness();
+  door.frequency.value = o.cut;
+  doorGain.gain.value = o.level;
+  drumGain.gain.value = o.drums;
+  door.connect(doorGain).connect(music);
+  drumGain.connect(music);
+}
+
+export function setHeat(to: number) {
+  const next = Math.min(1, Math.max(0, to));
+  if (next === heat) return;
+  heat = next;
+  if (!ctx || !door) return;
+  const o = openness();
+  // A new testimony starts closed at once. Rising is slow enough to feel and not to notice.
+  const pace = heat === 0 ? 0.05 : 1.2;
+  door.frequency.setTargetAtTime(o.cut, ctx.currentTime, pace);
+  doorGain.gain.setTargetAtTime(o.level, ctx.currentTime, pace);
+  drumGain.gain.setTargetAtTime(o.drums, ctx.currentTime, pace);
+}
+
+function startTrack(name: string, buf: AudioBuffer, drumBuf: AudioBuffer | null) {
   const c = ctx!;
   const len = (loopLengths as Record<string, number>)[name]!;
   const from = trackPos.get(name) ?? 0;
@@ -827,9 +875,29 @@ function startTrack(name: string, buf: AudioBuffer) {
   src.loopEnd = LAP + len;
   gain.gain.value = 0;
   gain.gain.setTargetAtTime(1, c.currentTime, name === 'reveal' ? 0.05 : 0.4);
-  src.connect(gain).connect(music);
-  src.start(0, from);
-  playing = { name, src, gain, at: c.currentTime, from };
+  // Both start in the same instant from the same place, and loop at the same points, so they cannot drift apart.
+  const at = c.currentTime + 0.02;
+  let drums: AudioBufferSourceNode | undefined;
+  if (heats(name)) {
+    if (!door) buildDoor(c);
+    src.connect(gain).connect(door!);
+    if (drumBuf) {
+      drums = c.createBufferSource();
+      drums.buffer = drumBuf;
+      drums.loop = true;
+      drums.loopStart = LAP;
+      drums.loopEnd = LAP + len;
+      // Its own fade, so it leaves with the music it belongs to.
+      const fade = c.createGain();
+      fade.gain.value = 0;
+      fade.gain.setTargetAtTime(1, c.currentTime, 0.4);
+      drums.connect(fade).connect(drumGain);
+      drumFade = fade;
+      drums.start(at, from);
+    }
+  } else src.connect(gain).connect(music);
+  src.start(at, from);
+  playing = { name, src, gain, at, from, drums };
 }
 
 async function loadTrack(name: string): Promise<AudioBuffer | null> {
@@ -854,7 +922,7 @@ async function loadTrack(name: string): Promise<AudioBuffer | null> {
 /** Fetches a case's music into the browser's cache, so a track starts at once when its moment comes. */
 export function preloadMusic(names: Track[]) {
   if (!musicOn || volume <= 0) return;
-  for (const n of names) if (trackUrl(n) && !trackBuf.has(n)) void fetch(trackUrl(n)!, { priority: 'low' } as RequestInit).then((r) => r.arrayBuffer()).catch(() => undefined);
+  for (const n of names.flatMap((t) => (heats(t) ? [t, drumsOf(t)] : [t]))) if (trackUrl(n) && !trackBuf.has(n)) void fetch(trackUrl(n)!, { priority: 'low' } as RequestInit).then((r) => r.arrayBuffer()).catch(() => undefined);
 }
 
 /** What should be playing now, or null for silence. Tracks fade into one another. */
@@ -872,10 +940,44 @@ export function setMusic(name: Track | null) {
 }
 
 async function startWhenReady(name: Track) {
-  const buf = trackUrl(name) ? await loadTrack(name) : null;
+  const [buf, drums] = await Promise.all([trackUrl(name) ? loadTrack(name) : null, heats(name) ? loadTrack(drumsOf(name)) : null]);
   if (track !== name || playing) return;
-  if (buf) startTrack(name, buf);
+  if (buf) startTrack(name, buf, drums);
   else if (name.startsWith('trial_')) setLoop(name.slice(6));
+}
+
+/** The music of a season's opening or closing scene: a cue that plays once (`src/assets/audio/film/<name>.mp3`). */
+const cueFiles = import.meta.glob('../assets/audio/film/*.mp3', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+export const FILM_CUES = Object.keys(cueFiles).map((k) => k.replace(/^.*\/|\.mp3$/g, ''));
+let cuePlaying: { src: AudioBufferSourceNode; gain: GainNode } | null = null;
+
+/** Gets a scene's music ready. The function it gives back starts it, or does nothing with the sound or the music off. */
+export async function filmCue(name: string): Promise<() => void> {
+  const url = cueFiles[`../assets/audio/film/${name}.mp3`];
+  if (!url || !musicOn || volume <= 0 || !unlocked || !ensure()) return () => undefined;
+  try {
+    const buf = await ctx!.decodeAudioData(await (await fetch(url)).arrayBuffer());
+    return () => {
+      stopFilmCue(0.1);
+      const src = ctx!.createBufferSource();
+      const gain = ctx!.createGain();
+      gain.gain.value = MUSIC_LEVEL * 1.15;
+      src.buffer = buf;
+      src.connect(gain).connect(master);
+      src.start();
+      cuePlaying = { src, gain };
+    };
+  } catch {
+    return () => undefined;
+  }
+}
+
+/** Fades the scene's music out over some seconds. */
+export function stopFilmCue(seconds = 1.6) {
+  if (!cuePlaying || !ctx) return;
+  cuePlaying.gain.gain.setTargetAtTime(0, ctx.currentTime, seconds / 4);
+  cuePlaying.src.stop(ctx.currentTime + seconds);
+  cuePlaying = null;
 }
 
 /** Music or sound was just switched on: whatever should be playing starts. */

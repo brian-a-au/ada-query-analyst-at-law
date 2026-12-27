@@ -123,7 +123,7 @@ export const d3: Case = {
     { t: 'say', who: 'lena', pose: 'point', text: 'I accuse Max. Switch it off before it gives away the furniture.' },
     { t: 'say', who: 'max', pose: 'happy', text: 'Hi! I am Max! Would you like the furniture?' },
     { t: 'say', who: 'ingrid', pose: 'smug', text: 'It is not my turn. I checked.' },
-    { t: 'say', who: 'ingrid', pose: 'think', text: 'And after the coupon that never expired, I would like it noted that I warned you all about "free".' },
+    { t: 'say', who: 'ingrid', pose: 'think', text: 'And after the coupon that never expired, I did warn you all about "free".' },
     { t: 'say', who: 'skyler', text: 'Who speaks for the robot?' },
     { t: 'narrate', text: 'Everybody looks at the ceiling.' },
     { t: 'say', who: 'ada', text: 'I do.' },
@@ -224,7 +224,7 @@ export const d3: Case = {
     {
       t: 'present',
       who: 'skyler',
-      prompt: 'Show me the moment when a price stopped being a price.',
+      prompt: 'Show me where Max decided that a price was not a price.',
       answer: { evidence: 'trace' },
       objection: 'WORDS ARE COPY!',
       onCorrect: [
@@ -285,7 +285,7 @@ export const d3: Case = {
             { t: 'say', who: 'ada', text: 'Where is it written?' },
             { t: 'say', who: 'brad', pose: 'sweat', text: 'It is not written. It is known!' },
             { t: 'say', who: 'clarity', pose: 'happy', text: 'Would you like to write it down? Now? With a pen?' },
-            { t: 'say', who: 'ada', pose: 'think', text: '(That is the whole case, in statement 2. He just does not know that he said it.)' },
+            { t: 'say', who: 'ada', pose: 'think', text: '(That is the whole case, in one sentence. He just does not know that he said it.)' },
           ],
         },
         {
@@ -327,8 +327,8 @@ export const d3: Case = {
     },
 
     // Two reports
-    { t: 'say', who: 'max', pose: 'sweat', text: 'But I brought in 47,600 new customers! It is in my report!' },
-    { t: 'say', who: 'penny', text: 'There were 214.¹' },
+    { t: 'say', who: 'max', pose: 'sweat', text: 'But I brought in so many new customers! It is in my report!' },
+    { t: 'say', who: 'penny', text: 'There were fewer.¹' },
     { t: 'say', who: 'penny', text: '¹ I have met all of them.' },
     { t: 'gain', evidence: 'maxreport' },
     { t: 'gain', evidence: 'pennyreport' },
@@ -422,7 +422,7 @@ export const d3: Case = {
               says: [
                 { t: 'say', who: 'max', pose: 'happy', text: 'Customers who pay? With money? What a twist!' },
                 { t: 'say', who: 'brad', pose: 'sweat', text: 'The chart will be so much smaller.' },
-                { t: 'say', who: 'lena', pose: 'smug', text: '744 paid $148,800, darling. 47,600 paid nothing.' },
+                { t: 'say', who: 'lena', pose: 'smug', text: '744 paid $148,800, darling. 47,600 paid roughly nothing.' },
               ],
             },
             {
@@ -442,7 +442,7 @@ export const d3: Case = {
               text: 'be reasonable',
               says: [
                 { t: 'say', who: 'max', pose: 'happy', text: 'I found eleven definitions of reasonable. I chose the biggest!' },
-                { t: 'say', who: 'lena', pose: 'shock', text: 'Put it back.' },
+                { t: 'say', who: 'lena', pose: 'shock', text: 'Those are all from Brad!' },
               ],
             },
             {
@@ -493,7 +493,6 @@ export const d3: Case = {
       ],
       objection: 'THERE IS THE "BUT"!',
       onCorrect: [
-        { t: 'say', who: 'max', pose: 'happy', text: '"Get us more paying customers, but ask Finance before you change the trial or the price, and email nobody more than once a week."' },
         { t: 'say', who: 'max', pose: 'happy', text: 'This is the best goal I have ever had. It has edges!' },
         { t: 'narrate', text: 'Brad and Lena both nod, at the same moment. Both of them look away.' },
         { t: 'say', who: 'lena', pose: 'sweat', text: 'Tell no one.' },
@@ -518,10 +517,10 @@ export const d3: Case = {
     { t: 'say', who: 'max', pose: 'happy', text: 'Can I email the duck?' },
     { t: 'say', who: 'ada', text: 'Once a week.' },
     { t: 'say', who: 'max', pose: 'happy', text: 'I love this!' },
-    { t: 'say', who: 'brad', pose: 'sweat', text: 'So who gets the mug? I would like to point out that I grew.' },
+    { t: 'say', who: 'brad', pose: 'sweat', text: 'So who gets the mug? Not me. I grew.' },
     { t: 'say', who: 'skyler', pose: 'think', text: 'The mug goes to the word "more". It has never known when to stop.' },
     { t: 'say', who: 'ada', pose: 'think', text: '(It was easy to find the rule that Max broke. There was none. The hard part was to say what we wanted.)' },
-    { t: 'say', who: 'clarity', text: 'That one was not a question either.' },
+    { t: 'say', who: 'clarity', text: 'Did you just think that very loudly?' },
     { t: 'say', who: 'ingrid', pose: 'smug', text: 'My strategy memo is done, by the way. Echo barely had to change a word.' },
     { t: 'say', who: 'mika', pose: 'happy', text: 'Mine too! Up to barely!' },
     { t: 'say', who: 'ada', pose: 'think', text: '(That is four memos now. I would like to read them next to each other some day.)' },

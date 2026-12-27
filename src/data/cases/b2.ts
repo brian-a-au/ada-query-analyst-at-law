@@ -5,7 +5,7 @@ import { B_SPOTS } from './b1';
 /**
  * Series B, Case 2: The Case of the Revenue That Hadn't Started.
  * The dollar is: signed, not started.
- * Truth: Q3 revenue in the deck is $1.9M. $300K of it comes from three
+ * Truth: Q3 revenue in the deck is $4.3M. $300K of it comes from three
  * contracts signed in Q3 whose service starts in Q4. The revenue model starts
  * the clock at coalesce(service_start_date, signed_date), and the onboarding
  * tool leaves the start date NULL until the kickoff call has been held.
@@ -17,11 +17,11 @@ function recog(v: ChartView) {
   return {
     head: ['Contracts', 'Signed', 'Service starts', 'Q3 revenue'],
     rows: [
-      ['Customers already live', 'Before Q3', 'Before Q3', '$1.6M'],
-      ['Brightwell', 'Sep 12', 'Oct 15', fromStart ? '$0' : '$110K'],
-      ['Kestrel', 'Sep 20', 'Nov 1', fromStart ? '$0' : '$100K'],
-      ['Northgate', 'Sep 28', 'Nov 12', fromStart ? '$0' : '$90K'],
-      ['Q3 recognized revenue', '', '', fromStart ? '$1.6M' : '$1.9M'],
+      ['Customers already live', 'Earlier', 'By end of Q3', '$4.0M'],
+      ['Brightwell', 'Sep 12', 'Dec 15', fromStart ? '$0' : '$110K'],
+      ['Kestrel', 'Sep 20', 'Dec 8', fromStart ? '$0' : '$100K'],
+      ['Northgate', 'Sep 28', 'Dec 20', fromStart ? '$0' : '$90K'],
+      ['Q3 recognized revenue', '', '', fromStart ? '$4.0M' : '$4.3M'],
     ],
     hi: (fromStart ? [[1, 3], [2, 3], [3, 3], [4, 3]] : [[4, 3]]) as [number, number][],
   };
@@ -45,25 +45,25 @@ export const b2: Case = {
       name: "Pre-read: Request 19c, Q3 Revenue",
       icon: '📎',
       summary: 'Sent the night before. Nobody read it.',
-      detail: "DILIGENCE PRE-READ · Request 19c\nFrom: Bea Novak, Vance Capital\n\nTopic: Q3 recognized revenue, $1.9M (slide 11).\nThree customers in Q3 revenue (Brightwell, Kestrel, Northgate) cannot log in.\n\nWhat I will ask:\n1. When does revenue start? Signature or service?\n2. Who sets the start date, and when?\n3. Join the contracts to the kickoff calls. One row per contract, please.\n\nEstimated reading time: 4 min. Median actual: 0.\nP.S. If anyone says \"obvious\", I will ask them to define it.",
+      detail: "DILIGENCE PRE-READ · Request 19c\nFrom: Bea Novak, Vance Capital\n\nTopic: Q3 recognized revenue, $4.3M (slide 11).\nThree customers in Q3 revenue (Brightwell, Kestrel, Northgate) cannot log in.\n\nWhat I will ask:\n1. When does revenue start? Signature or service?\n2. Who sets the start date, and when?\n3. Join the contracts to the kickoff calls. One row per contract, please.\n\nEstimated reading time: 4 min. Median actual: 0.\nP.S. If anyone says \"obvious\", I will ask them to define it.",
     },
     deck: {
       id: 'deck',
       name: 'Investor Deck, Slide 11',
       icon: '📊',
       summary: 'The revenue slide.',
-      detail: 'SERIES B DATA ROOM · Slide 11\n\n"Q3 recognized revenue: $1.9M."\n\nSource: fct_revenue (auto-generated).',
+      detail: 'SERIES B DATA ROOM · Slide 11\n\n"Q3 recognized revenue: $4.3M."\n\nSource: fct_revenue (auto-generated).',
     },
     recog: {
       id: 'recog',
       name: 'Revenue Schedule',
       icon: '🧾',
       summary: 'Q3 revenue by contract, and when each service starts.',
-      detail: 'Q3 revenue by contract.\n\nYou can re-cut this table: choose the date revenue starts counting from.',
+      detail: 'Q3 revenue by contract. Fees are quarterly, and a quarter counts in full from its start date.\n\nYou can re-cut this table: choose the date revenue starts counting from.',
       chart: {
         controls: [{ id: 'from', label: 'Start revenue on', options: [{ id: 'model', label: 'Model default' }, { id: 'start', label: 'Service start date' }] }],
         table: recog,
-        note: (v) => (v.from === 'start' ? 'From service start: $1.6M. Three contracts have not started.' : 'Model default: $1.9M. Three contracts earn revenue before any service.'),
+        note: (v) => (v.from === 'start' ? 'From service start: $4.0M. Three contracts have not started.' : 'Model default: $4.3M. Three contracts earn revenue before any service.'),
       },
     },
     calendar: {
@@ -72,7 +72,7 @@ export const b2: Case = {
       icon: '📅',
       pic: 'kickoff_calendar',
       summary: 'Every onboarding kickoff call.',
-      detail: 'KICKOFF CALLS\n\nBrightwell · Oct 15 · status: scheduled\nKestrel · Nov 1 · status: scheduled\nNorthgate · Nov 12 · status: scheduled\n\nHeld in Q3 for these three: none.\nNote: "Northgate asked to move theirs. Twice. They have a hard stop."',
+      detail: 'KICKOFF CALLS\n\nBrightwell · Dec 15 · status: scheduled\nKestrel · Dec 8 · status: scheduled\nNorthgate · Dec 20 · status: scheduled\n\nHeld so far for these three: none.\nNote: "Northgate asked to move theirs. Twice. They have a hard stop."',
     },
     export: {
       id: 'export',
@@ -128,7 +128,7 @@ export const b2: Case = {
       witness: 'bea',
       statements: [
         {
-          text: 'The deck reports Q3 recognized revenue of $1.9 million.',
+          text: 'The deck reports Q3 recognized revenue of $4.3 million.',
           press: [{ t: 'say', who: 'bea', text: 'Slide 11. Tab 19. I re-tabbed last night. It was restful.' }],
         },
         {
@@ -144,19 +144,20 @@ export const b2: Case = {
             { t: 'say', who: 'odalys', pose: 'smug', text: 'Bookings are a promise. Revenue is the promise kept. I have that on a mug. A different mug.' },
             { t: 'say', who: 'brad', pose: 'think', text: 'Signed, delivered. Feels orthogonal to me.' },
             { t: 'say', who: 'elliot', pose: 'sweat', text: 'It is the opposite of orthogonal, Brad. One cannot happen without the other. That is called a dependency.' },
-            { t: 'say', who: 'ada', pose: 'think', text: '(Signed in September. Delivered in October. Then September earned nothing.)' },
+            { t: 'say', who: 'ada', pose: 'think', text: '(Signed in September. Delivered in December. Then September earned nothing.)' },
           ],
         },
         {
           text: 'So Ms. Okonkwo must have marked all three kickoff calls as held in Q3. That is what starts the clock.',
           contradiction: { evidence: 'calendar' },
+          also: [{ evidence: 'export' }],
           objection: 'CHECK THE CALENDAR!',
           press: [
             { t: 'say', who: 'bea', text: 'The tool sets the start date when a kickoff is marked held. Revenue started. Therefore someone marked it.' },
             { t: 'say', who: 'ada', pose: 'think', text: '("Therefore" again. Sade keeps a calendar of every kickoff. What does it say?)' },
           ],
           onCorrect: [
-            { t: 'say', who: 'ada', pose: 'point', text: 'All three kickoffs are still "scheduled". October 15, November 1, November 12. None were held in Q3.' },
+            { t: 'say', who: 'ada', pose: 'point', text: 'All three kickoffs are still "scheduled". December 15, December 8, December 20. None have been held at all.' },
             { t: 'say', who: 'sade', pose: 'happy', text: 'I do not mark a kickoff held until I have met the dog. Every customer has a dog.' },
             { t: 'say', who: 'bea', pose: 'think', text: 'Then the start dates are empty. And yet revenue began. Something filled in the blank.' },
             { t: 'react', emoji: ['🔥', '📅', '👀', '🦆'] },
@@ -174,7 +175,7 @@ export const b2: Case = {
       ],
     },
 
-    { t: 'say', who: 'bea', text: 'I would like it contract by contract. Every Q3 contract, next to its own kickoff call. One contract, one call.' },
+    { t: 'say', who: 'bea', text: 'I pulled five Q3 contracts. I would like each one next to its own kickoff call. One contract, one call.' },
     { t: 'say', who: 'hunch', pose: 'happy', text: 'Join on customer. It is the obvious key.' },
     { t: 'say', who: 'ada', pose: 'think', text: '(The last time Hunch said "obvious", it meant vibes.)' },
     { t: 'say', who: 'hunch', pose: 'sweat', text: 'That is fair. I have updated my memory.' },
@@ -187,7 +188,7 @@ export const b2: Case = {
         {
           title: 'Contracts',
           icon: '✍️',
-          head: ['contract', 'customer', 'signed', 'value'],
+          head: ['contract', 'customer', 'signed', 'quarterly fee'],
           rows: [
             ['C-302', 'Larkspur', 'Jul 3', '$40K'],
             ['C-308', 'Larkspur', 'Aug 14', '$25K'],
@@ -203,9 +204,9 @@ export const b2: Case = {
           rows: [
             ['K-17', 'Larkspur', 'C-302', 'Jul 10', 'held'],
             ['K-21', 'Larkspur', 'C-308', 'Aug 20', 'held'],
-            ['K-25', 'Brightwell', 'C-311', 'Oct 15', 'scheduled'],
-            ['K-26', 'Kestrel', 'C-312', 'Nov 1', 'scheduled'],
-            ['K-27', 'Northgate', 'C-313', 'Nov 12', 'scheduled'],
+            ['K-25', 'Brightwell', 'C-311', 'Dec 15', 'scheduled'],
+            ['K-26', 'Kestrel', 'C-312', 'Dec 8', 'scheduled'],
+            ['K-27', 'Northgate', 'C-313', 'Dec 20', 'scheduled'],
           ],
         },
       ],
@@ -213,7 +214,7 @@ export const b2: Case = {
       objection: 'ONE TO ONE!',
       onCorrect: [
         { t: 'say', who: 'ada', pose: 'point', text: 'On the contract number: five contracts, five calls. Larkspur has two contracts, so it gets two calls, not four.' },
-        { t: 'say', who: 'ada', text: 'Both Larkspur kickoffs were held in summer. Brightwell, Kestrel and Northgate: scheduled, all in Q4.' },
+        { t: 'say', who: 'ada', text: 'Both Larkspur kickoffs were held, in summer. The other three are still waiting for Sade to meet the dog.' },
         { t: 'say', who: 'bea', pose: 'happy', text: 'One row per contract. I have never been so moved by a row count.' },
         { t: 'say', who: 'hunch', pose: 'sorry', text: 'On customer, Larkspur would have had four kickoffs. Larkspur has had two. I have met the vibes. They were wrong.' },
       ],
@@ -258,7 +259,7 @@ export const b2: Case = {
             { t: 'gain', evidence: 'model', text: '📜 fct_revenue.sql added to your Evidence Drive.' },
           ],
           adds: {
-            text: 'The comment is clear: "start date is never null". So revenue always starts on the service start date. Stamped.',
+            text: 'The comment is clear: "start date is never null". So the tool sent a start date for every contract. Stamped.',
             contradiction: { evidence: 'export' },
             objection: 'NULL IS NOT NEVER!',
             press: [
@@ -276,7 +277,7 @@ export const b2: Case = {
           },
         },
         {
-          text: 'In my professional opinion, the schedule is fairly stated. In all material respects.',
+          text: 'I am therefore ready to call the schedule fairly stated. In all material respects.',
           press: [{ t: 'say', who: 'desmond', text: 'That sentence is the only one I am licensed to say. I say it very well.' }],
         },
       ],
@@ -298,8 +299,8 @@ export const b2: Case = {
       answer: { evidence: 'recog', view: { from: 'start' } },
       objection: 'RE-CUT THE SCHEDULE!',
       onCorrect: [
-        { t: 'say', who: 'ada', pose: 'point', text: 'From the service start date: $1.6 million. The other $300,000 is real. It just belongs to Q4.' },
-        { t: 'say', who: 'ada', text: 'Sade never touched a date. The model filled in the blanks with the day they signed.' },
+        { t: 'say', who: 'ada', pose: 'point', text: 'From the service start date: $4.0 million. The other $300,000 is real. It just belongs to Q4.' },
+        { t: 'say', who: 'ada', text: 'Sade left the dates blank, because blank was true. The model could not leave a blank alone.' },
         { t: 'say', who: 'bea', pose: 'happy', text: 'Request 19c: closed. A smaller number again. I am starting to look forward to these.' },
         { t: 'say', who: 'hunch', pose: 'happy', text: 'I have added a test: revenue_start is never before service_start. It fails three times. Correctly. Source attached.' },
         { t: 'react', emoji: ['🎉', '🧾', '🎉', '🦆'] },

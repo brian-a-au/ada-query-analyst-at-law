@@ -108,8 +108,8 @@ export const c5: Case = {
       id: 'mug',
       name: 'The Shame Mug',
       icon: '☕',
-      summary: 'Awarded each week to whoever caused the worst data incident.',
-      detail: 'It says "World\'s Okayest PM". It is chipped.\n\nThis week it is on the War Room table, next to a cake shaped like a magnifying glass.',
+      summary: 'Last awarded to a security scanner.',
+      detail: '"World\'s Okayest PM." Chipped.\nLast awarded to LinkGuard. It clicked on it in four seconds.\n\nIt is on the War Room table, next to a cake shaped like a magnifying glass.',
     },
   },
   startingEvidence: ['attrq2', 'finance', 'touches', 'adplat', 'poster', 'mug'],
@@ -123,9 +123,9 @@ export const c5: Case = {
     { t: 'say', who: 'elliot', pose: 'sweat', text: 'It was at 57. That was the record.' },
     { t: 'say', who: 'hunter_consult', pose: 'sweat', text: 'I fixed the paid search mapping for the Q2 report. My first change to the rules since 2022.' },
     { t: 'say', who: 'hunter_consult', text: 'Wren reran my old backfill to apply it to the quarter. That is all that changed.' },
-    { t: 'say', who: 'wren', text: 'I ran it once. Monday, 10:02. Line 1 of your file says it is safe to rerun.' },
+    { t: 'say', who: 'elliot', text: 'Wren is messaging me from the platform floor. "I ran it once. Monday, 10:02. Line 1 of his file says it is safe to rerun."' },
     { t: 'say', who: 'hunter_consult', pose: 'happy', text: 'Then it is safe! I wrote that!' },
-    { t: 'say', who: 'wren', pose: 'think', text: 'Line 1 says "probably".' },
+    { t: 'say', who: 'elliot', pose: 'smug', text: 'She is typing. "Line 1 says probably."' },
     { t: 'say', who: 'skyler', text: 'Order. Mr. Upward. Tell the court about this quarter.' },
 
     {
@@ -158,6 +158,13 @@ export const c5: Case = {
         {
           text: 'Paid search alone made $820,000.',
           press: [{ t: 'say', who: 'brad', pose: 'happy', text: '$820,000! I have ordered a cake shaped like a magnifying glass.' }],
+          bonus: {
+            answer: { evidence: 'touches' },
+            steps: [
+              { t: 'say', who: 'ada', pose: 'point', text: 'There is something odd about the rows under that number. I am going to come back to them.' },
+              { t: 'say', who: 'brad', pose: 'happy', text: 'More rows is good! More is the whole slide!' },
+            ],
+          },
         },
         {
           text: 'Last quarter it made $410,000, on the same budget.',
@@ -189,7 +196,7 @@ export const c5: Case = {
         "Present Finance's Q2 Close against statement 1, \"our best quarter ever\".",
       ],
       wrong: [
-        { t: 'say', who: 'brad', pose: 'happy', text: 'That is not search. Search is a magnifying glass.' },
+        { t: 'say', who: 'brad', pose: 'happy', text: 'I do not see a magnifying glass on that.' },
         { t: 'say', who: 'skyler', text: 'Credibility deducted.' },
       ],
     },
@@ -205,11 +212,11 @@ export const c5: Case = {
       onCorrect: [
         { t: 'say', who: 'ada', pose: 'point', text: 'The ad platform counted 182,000 paid search clicks. Our table holds 364,000 paid search rows.' },
         { t: 'say', who: 'ada', text: 'Every click is in the table twice.' },
-        { t: 'say', who: 'wren', pose: 'shock', text: 'Twice? I ran it once.' },
+        { t: 'say', who: 'elliot', pose: 'shock', text: 'Wren again. "Twice? I ran it ONCE." She never uses capitals.' },
         { t: 'say', who: 'skyler', text: 'Then we find out how once became twice. Tonight. Court resumes in the morning.' },
       ],
       hints: [
-        'Every paid search click becomes one row in the table.',
+        'Two systems counted the same clicks. One of them counted more.',
         "Compare the table's rows with the platform's clicks for the same quarter.",
         'Tap 364,000 in the Touches Table Summary and 182,000 in the Ad Platform Report.',
       ],
@@ -221,7 +228,7 @@ export const c5: Case = {
 
     { t: 'scene', spot: 'wrendesk' },
     { t: 'narrate', text: "11 p.m., the data platform floor. Wren's desk: a headlamp, a pager and a cold coffee." },
-    { t: 'narrate', text: 'Hunter arrives with a rubber duck in his blazer pocket. They have worked together for four years. They have never been in the same room.' },
+    { t: 'narrate', text: 'Hunter arrives with a rubber duck in his blazer pocket. Wren has looked after his code for four years. They have never been in the same room, until now.' },
     { t: 'say', who: 'wren_night', spot: 'wrendesk', text: 'Line 212.' },
     { t: 'say', who: 'hunter_consult', spot: 'wrendesk', pose: 'happy', text: 'You are the one resolving my TODOs!' },
     { t: 'say', who: 'wren_night', spot: 'wrendesk', pose: 'think', text: 'You are shorter in person.' },
@@ -304,7 +311,7 @@ export const c5: Case = {
                   answer: { evidence: 'code' },
                   objection: 'NO DELETE!',
                   onCorrect: [
-                    { t: 'say', who: 'ada', pose: 'point', text: 'Line 18 inserts. Nothing in the file deletes. Run it twice and every row is there twice.' },
+                    { t: 'say', who: 'ada', pose: 'point', text: 'Line 18 inserts, and nothing in the file deletes. It never looks at what is already there.' },
                     { t: 'say', who: 'ada', text: "And on Astrid's whiteboard, touches is the one table with no key. Nothing refuses a duplicate." },
                     { t: 'say', who: 'hunter_consult', pose: 'shock', text: 'So "probably" meant "no".' },
                     { t: 'say', who: 'wren_night', pose: 'think', text: 'It meant "once".' },
@@ -328,7 +335,7 @@ export const c5: Case = {
             {
               id: 'settings', label: 'Job settings', x: 56, y: 56,
               steps: [
-                { t: 'say', who: 'ada', text: '(backfill_touches. Timeout: 40 minutes. Retries: 3. On timeout: retry from step 1.)' },
+                { t: 'say', who: 'ada', text: '(backfill_touches. Timeout: 40 minutes. Retries: 3. Owner: H., 2022.)' },
                 { t: 'say', who: 'ada', pose: 'think', text: '(Moved to the scheduler in 2025, with the default settings. Nobody chose three. Three chose itself.)' },
                 { t: 'gain', evidence: 'jobsettings', text: '⚙️ Job Settings: backfill_touches added to your Evidence Drive.' },
               ],
@@ -336,8 +343,8 @@ export const c5: Case = {
             {
               id: 'runlog', label: 'The Run Log', x: 66, y: 41, lead: 'times',
               steps: [
-                { t: 'say', who: 'ada', text: '(Monday. 10:02, started by W. Backfill. 10:42, timed out in step 2. The rows were already in.)' },
-                { t: 'say', who: 'ada', pose: 'shock', text: '(10:47, retry 1 of 3, from step 1. Started by: scheduler.)' },
+                { t: 'say', who: 'ada', text: '(Monday. 10:02, started by W. Backfill. 10:42, timed out. So that run never finished.)' },
+                { t: 'say', who: 'ada', pose: 'shock', text: '(10:47, retry 1 of 3. Started by: scheduler.)' },
                 { t: 'gain', evidence: 'runlog', text: '🧾 Run Log: backfill_touches added to your Evidence Drive.' },
                 { t: 'say', who: 'ada', pose: 'think', text: '(Twice. Once by a person, and once by a robot being helpful.)' },
               ],
@@ -432,12 +439,12 @@ export const c5: Case = {
         },
         {
           who: 'hunter_consult',
-          text: 'My job is safe to rerun. It says so in the comment.',
+          text: 'Line 1 of my job says it is safe to rerun. In writing.',
           define: {
             word: 'safe',
             steps: [{ t: 'say', who: 'hunter_consult', pose: 'happy', text: 'Safe: I ran it in 2022 and nothing caught fire.' }],
           },
-          press: [{ t: 'say', who: 'hunter_consult', text: 'Line 1. I wrote it myself, at my old desk, next to a cactus.' }],
+          press: [{ t: 'say', who: 'hunter_consult', text: 'I wrote it myself, at my old desk, next to a cactus.' }],
           bonus: {
             answer: { evidence: 'code' },
             steps: [
@@ -450,16 +457,23 @@ export const c5: Case = {
           text: 'If it had failed, I would have been paged.',
           press: [
             { t: 'say', who: 'wren', pose: 'think', text: 'The pager was silent. It only pages on errors, and a timeout that retries is not an error.' },
-            { t: 'say', who: 'ada', pose: 'think', text: '(Silent is not the same as fine.)' },
+            { t: 'say', who: 'ada', pose: 'think', text: '(So it did time out, and nobody heard about it.)' },
           ],
+          bonus: {
+            answer: { evidence: 'runlog' },
+            steps: [
+              { t: 'say', who: 'ada', pose: 'point', text: 'It did fail, once. 10:42, "timed out". Your pager had nothing to say about it.' },
+              { t: 'say', who: 'wren', pose: 'shock', text: 'A timeout is not an error? Who decided that? ...I decided that.' },
+            ],
+          },
         },
         {
-          text: 'One run and no errors. So the rows are right.',
+          text: 'The log says "succeeded", and every row is there. That part is right.',
           define: {
             word: 'right',
             steps: [{ t: 'say', who: 'wren', pose: 'think', text: 'Right: every row that should be there is there. I did not say how many times.' }],
           },
-          press: [{ t: 'say', who: 'wren', pose: 'sweat', text: 'They are right twice. ...That is the problem, is it not.' }],
+          press: [{ t: 'say', who: 'wren', pose: 'sweat', text: 'They are all there. Twice. ...That is the problem, is it not.' }],
         },
         {
           who: 'hunter_consult',
@@ -477,10 +491,10 @@ export const c5: Case = {
           objection: 'THE SCHEDULER RAN IT!',
           onCorrect: [
             { t: 'say', who: 'ada', pose: 'point', text: 'The scheduler does. It allows three retries, and on Monday it used one.' },
-            { t: 'say', who: 'ada', text: 'Wren started the job at 10:02. It timed out at 10:42, and at 10:47 the scheduler ran it again, from step 1.' },
+            { t: 'say', who: 'ada', text: 'Wren started the job at 10:02. At 10:47 the scheduler started it again, and told nobody.' },
             { t: 'say', who: 'hunter_consult', pose: 'shock', text: 'In 2022 there was no scheduler. There was me. I never retried anything. I just went home.' },
-            { t: 'say', who: 'wren', pose: 'sweat', text: "So the first run's rows were already in. The retry added them all again." },
-            { t: 'say', who: 'elliot', pose: 'think', text: 'Once by a person, once by a robot. Neither of them did anything wrong. The job did.' },
+            { t: 'say', who: 'wren', pose: 'sweat', text: 'But my run timed out. It never finished. One finished run should leave one of everything.' },
+            
             { t: 'react', emoji: ['🔁', '🤖', '😵'] },
           ],
         },
@@ -491,38 +505,47 @@ export const c5: Case = {
         'Present the Run Log (or the Job Settings) against statement 5, "nothing reruns by itself".',
       ],
       wrong: [
-        { t: 'say', who: 'hunter_consult', pose: 'sweat', text: 'That is not the job. I would know the job. It has my initial on it.' },
+        { t: 'say', who: 'hunter_consult', pose: 'sweat', text: 'I am not worried. That job has my initial on it, and I stand by my initial.' },
         { t: 'say', who: 'skyler', text: 'Credibility deducted.' },
       ],
     },
 
     { t: 'say', who: 'skyler', text: 'Every scheduler retries. A retry should be harmless.' },
     {
-      t: 'present',
+      t: 'accuse',
       who: 'skyler',
-      prompt: 'Show the court why this retry doubled every row.',
-      answer: { evidence: 'code' },
-      also: [{ evidence: 'diagram' }],
+      prompt: 'The first run never finished, and we still have two of everything. Put Monday morning back together for me, in order.',
+      slots: [
+        { label: 'The first run stopped', icon: '⏱️', options: ['during step 1, the insert', 'during step 2, the credit', 'when Wren went to lunch'] },
+        { label: 'The retry began', icon: '🔁', options: ['at step 1', 'at step 2', 'on an empty table'] },
+        { label: 'Its insert', icon: '🧾', options: ['replaced the old rows', 'skipped the old rows', 'added every row again'] },
+      ],
+      answer: ['during step 2, the credit', 'at step 1', 'added every row again'],
+      people: ['when Wren went to lunch'],
+      person: [
+        { t: 'say', who: 'wren', pose: 'sweat', text: 'I had soup. The soup was nowhere near the warehouse.' },
+      ],
       objection: 'IT NEVER DELETES!',
       onCorrect: [
-        { t: 'say', who: 'ada', pose: 'point', text: 'Two reasons. Line 18 of the job: INSERT INTO touches, and no DELETE anywhere. A rerun adds the same rows again.' },
-        { t: 'say', who: 'astrid', text: 'And the table has no key, so nothing refused the duplicates. I drew a box around that.' },
+        { t: 'say', who: 'ada', pose: 'point', text: 'The first run put every row in, then ran out of time on the slow part. The retry did not know that. It began again from the top.' },
+        { t: 'say', who: 'wren', pose: 'shock', text: 'So nothing went wrong. Three sensible things happened in a row.' },
+        { t: 'say', who: 'astrid', text: 'And touches has no key, so nobody at the door said "you are already in here". I drew a box around that door.' },
         { t: 'say', who: 'elliot', pose: 'think', text: 'For the class: a job you can run twice and get the same result is called idempotent.' },
         { t: 'say', who: 'elliot', pose: 'smug', text: 'This one is not. Yet.' },
       ],
       hints: [
-        'A safe rerun replaces what was there. Does this job?',
-        "Read the job's code, or look at what the table would have needed to refuse a second copy.",
-        'Present backfill_touches.py.',
+        'Two of everything, from a job that never finished. So it must have finished something.',
+        'The Run Log says which step the first run was in when it stopped, and where the retry began. For the insert, read line 18 of the job.',
+        'The first run stopped during step 2, the credit. The retry began at step 1. Its insert added every row again.',
       ],
       wrong: [
-        { t: 'say', who: 'skyler', text: 'That does not double anything.' },
+        { t: 'say', who: 'skyler', pose: 'think', text: 'I followed that. At the end of it I still do not have two of everything.' },
         { t: 'say', who: 'skyler', text: 'Credibility deducted.' },
       ],
     },
 
     { t: 'say', who: 'hunter_consult', pose: 'sweat', text: 'There is more. In 2022 I baked the credit into the table, row by row.' },
-    { t: 'say', who: 'astrid', pose: 'shock', text: 'Into the table? Row by row?' },
+    { t: 'say', who: 'astrid', pose: 'shock', text: 'You baked it? Into my table?' },
     { t: 'say', who: 'hunter_consult', text: 'So every rule change needed a backfill. That is why we were rerunning anything at all.' },
     { t: 'say', who: 'astrid', pose: 'happy', text: 'So crediting moves to report time. The model reads the touches when you open the report.' },
     { t: 'say', who: 'astrid', text: 'Change a rule, and history does not get rewritten.' },
@@ -531,7 +554,7 @@ export const c5: Case = {
     { t: 'say', who: 'hunter_consult', pose: 'happy', text: 'I will rewrite the job to replace the date range instead of adding to it.' },
     { t: 'say', who: 'wren', pose: 'smug', text: 'I will add a duplicate check. On line 1.' },
     { t: 'say', who: 'astrid', pose: 'happy', text: 'And I will color in the box: a unique key on touch_id. A third run would fail loudly instead of doubling quietly.' },
-    { t: 'say', who: 'elliot', pose: 'sweat', text: 'And my test moves from warning to error. It stops the pipeline now. And I am reading #data-alerts.' },
+    { t: 'say', who: 'elliot', pose: 'sweat', text: 'My test did catch it on Monday, as a warning nobody read. Now it is an error, and it stops the pipeline.' },
     { t: 'say', who: 'brad', pose: 'sweat', text: 'So search did not double. Can I keep the cake?' },
     { t: 'say', who: 'wren', pose: 'happy', text: 'I nominate the retry for the mug. It tried so hard.' },
     { t: 'say', who: 'skyler', text: 'Granted. It may try to take it three times.' },

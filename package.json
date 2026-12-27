@@ -1,6 +1,6 @@
 {
   "name": "ada-query-analyst-at-law",
-  "version": "1.5.1",
+  "version": "1.6.0",
   "private": true,
   "description": "A lighthearted courtroom game where a Data Analyst defends PMs wrongly blamed for bad metrics.",
   "type": "module",
@@ -26,6 +26,8 @@
     "crowd:make": "node tools/audio/crowd.mjs",
     "music:make": "node --env-file=.env tools/audio/music.mjs make",
     "music:pack": "node tools/audio/music.mjs pack",
+    "film:music": "node --env-file=.env tools/audio/films.mjs",
+    "music:drive": "node tools/audio/drive.mjs",
     "play:offline": "node tools/play/offline.mjs",
     "sound:levels": "node tools/audio/levels.mjs",
     "art:eyes": "node --env-file=.env tools/art/eyes.mjs",

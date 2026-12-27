@@ -71,7 +71,7 @@ export const case5: Case = {
       name: "Mateo's Research Report",
       icon: '📋',
       summary: 'A separate NPS study by the research team.',
-      detail: 'Method: emailed 500 customers picked at random by a script.\nAll plans, all tenures, happy or not.\n\nResult: NPS 31\n\nConclusion: "How might we feel okay about this? 31 is solid for software."',
+      detail: 'Method: emailed 500 customers picked at random by a script.\nAll plans, all tenures, happy or not.\nAll 500 answered. (He sent reminders. How might he not?)\n\nResult: NPS 31\n\nConclusion: "How might we feel okay about this? 31 is solid for software."',
     },
     popup: {
       id: 'popup',
@@ -112,7 +112,7 @@ export const case5: Case = {
     { t: 'say', who: 'ingrid', pose: 'smug', text: 'Ninety-four. Loved by everyone. Three words, one number, fourteen feet tall.' },
     { t: 'say', who: 'ada', pose: 'think', text: '(Ingrid Halvorsen, Head of Marketing. She speaks only in taglines. I once heard her order lunch as a slogan.)' },
     { t: 'say', who: 'mika', pose: 'happy', text: 'Mika Rollout, product marketing. I ran the launch. The billboard is the awareness moment.' },
-    { t: 'say', who: 'ada', pose: 'think', text: '(Mika is twenty-four and has a launch plan for everything. Last week, lunch had a go-to-market.)' },
+    { t: 'say', who: 'ada', pose: 'think', text: '(Mika is twenty-four and has a launch plan for everything. Her out-of-office has three phases.)' },
     { t: 'say', who: 'hunch', pose: 'happy', text: "I like 94. It's the bigger number. In my experience the bigger number is usually right." },
     { t: 'say', who: 'skyler', text: 'Ingrid. The stand, please.' },
     { t: 'say', who: 'ingrid', pose: 'smug', text: 'I would love to. Sadly, I am fully booked. Busy is a brand.' },
@@ -122,7 +122,7 @@ export const case5: Case = {
       blocks: [
         {
           label: '12:05 Billboard unveiling',
-          prompt: 'First, the unveiling. Fourteen feet of proof. The billboard says 94, so the number is 94.',
+          prompt: 'First, the unveiling. Fourteen feet of proof. If there were another number, somebody would have written a report.',
           answer: { evidence: 'report' },
           onCorrect: [
             { t: 'say', who: 'ada', pose: 'point', text: 'Five hundred customers, picked at random, say 31. A billboard is not a source, Ingrid. It is a very large quote.' },
@@ -150,7 +150,7 @@ export const case5: Case = {
       witness: 'ingrid',
       statements: [
         {
-          text: 'NPS 94. Loved by everyone. It is on a billboard. Billboards do not lie.',
+          text: 'NPS 94. It is on a billboard, over the highway. In lights.',
           press: [
             { t: 'say', who: 'ingrid', pose: 'happy', text: 'Bold. Simple. Visible from the carpool lane.' },
             { t: 'say', who: 'ada', text: "(The 94 isn't made up. Two thousand people really did answer. So who were they?)" },
@@ -224,6 +224,13 @@ export const case5: Case = {
         },
         {
           text: 'A bigger sample is always more accurate. That is science.',
+          bonus: {
+            answer: { evidence: 'popup' },
+            steps: [
+              { t: 'say', who: 'ada', pose: 'point', text: 'The pop-up asked two thousand people who had just clicked a heart. Ask two million of them. You still only hear from the heart.' },
+              { t: 'say', who: 'brad', pose: 'sweat', text: 'But it would be two million hearts, Ada.' },
+            ],
+          },
           press: [
             { t: 'say', who: 'brad', text: 'More people, more truth. You cannot argue with more.' },
             { t: 'say', who: 'ada', pose: 'think', text: '(You can. Ask 2,000 people at a pizza party if they like pizza.)' },
@@ -242,7 +249,7 @@ export const case5: Case = {
     },
 
     { t: 'say', who: 'skyler', pose: 'think', text: 'Fine. I have a reporter calling at 12:30. I need ONE number.' },
-    { t: 'say', who: 'hunch', pose: 'happy', text: 'Re-cut time! The NPS table can show either group. Pick the one where everybody had a fair chance of being asked.' },
+    { t: 'say', who: 'hunch', pose: 'happy', text: 'Re-cut time! The NPS table can show either group. One of them has the bigger number. I know which one I would pick.' },
 
     {
       t: 'present',

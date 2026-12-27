@@ -48,5 +48,7 @@ export const titleArt = (stage: string) => urls.get(`title/${stage}`) ?? null;
 export const deskArt = (spot: Spot | string) => urls.get(`desk/${spot}`) ?? null;
 /** A case's cover, on its card and its case file: `src/assets/art/cover/<case id>.webp`. A New Game+ copy has the same one. */
 export const coverArt = (id: string) => urls.get(`cover/${id.replace(/\+$/, '')}`) ?? null;
+/** One shot of a season's opening or closing scene: `src/assets/art/film/<season>_<open|close><n>.webp`. */
+export const filmArt = (shot: string) => urls.get(`film/${shot}`) ?? null;
 /** A picture of one piece of evidence, shown in the Evidence Drive: `src/assets/art/prop/<pic>.webp` (see `Evidence.pic`). */
 export const propArt = (pic: string) => urls.get(`prop/${pic}`) ?? null;

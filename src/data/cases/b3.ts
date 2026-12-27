@@ -66,11 +66,11 @@ export const b3: Case = {
     },
     invoice: {
       id: 'invoice',
-      name: 'Brightwell Invoice, September',
+      name: 'Fernhill Invoice, September',
       icon: '🧾',
       pic: 'brightwell_invoice',
       summary: 'One customer, two line items.',
-      detail: 'INVOICE · Brightwell · September\n\n1. Platform subscription ...... $8,000\n   Billing frequency: MONTHLY\n\n2. Success Subscription ....... $5,000\n   Billing frequency: ONE-TIME\n   SKU: SETUP-FEE-01',
+      detail: 'INVOICE · Fernhill · September\n\n1. Platform subscription ...... $8,000\n   Billing frequency: MONTHLY\n\n2. Success Subscription ....... $5,000\n   Billing frequency: ONE-TIME\n   SKU: SETUP-FEE-01',
     },
     brief: {
       id: 'brief',
@@ -118,7 +118,7 @@ export const b3: Case = {
       witness: 'lena',
       statements: [
         {
-          text: 'ARR is roughly $12.4 million. Roughly meaning exactly, rounded up.',
+          text: 'The slide says roughly $12.4 million. Roughly meaning exactly, rounded up.',
           define: {
             word: "roughly",
             steps: [
@@ -139,6 +139,7 @@ export const b3: Case = {
             ],
           },
           contradiction: { evidence: 'invoice' },
+          also: [{ evidence: 'arr' }],
           objection: 'CHECK THE FREQUENCY!',
           press: [
             { t: 'say', who: 'lena', pose: 'smug', text: 'Subscription. From the Latin for "they keep paying". I assume.' },
@@ -146,7 +147,7 @@ export const b3: Case = {
           ],
           onCorrect: [
             { t: 'say', who: 'ada', pose: 'point', text: 'On the invoice, Success Subscription has a billing frequency: ONE-TIME. The SKU is still SETUP-FEE-01.' },
-            { t: 'say', who: 'ada', text: 'Brightwell paid $5,000 once. The deck has them paying it twelve times a year. Forever.' },
+            { t: 'say', who: 'ada', text: 'Fernhill paid $5,000 once. The deck has them paying it every month. Forever.' },
             { t: 'say', who: 'lena', pose: 'shock', text: 'One-time? It is called a SUBSCRIPTION. Who names a one-time fee a subscription?!' },
             { t: 'say', who: 'ingrid', pose: 'smug', text: 'I do. It tested forty percent better.' },
             { t: 'react', emoji: ['🔥', '🧾', '👀', '🦆'] },
@@ -165,7 +166,7 @@ export const b3: Case = {
       hints: [
         "Lena's formula is right. Look for the statement about WHICH lines got multiplied by twelve.",
         'She says Success Subscription recurs because of its name. An invoice shows how it is really billed.',
-        'Present the Brightwell Invoice against "every line we annualized recurs". Source: line 2, billing frequency.',
+        'Present the Fernhill Invoice against "every line we annualized recurs". Source: line 2, billing frequency.',
       ],
       wrong: [
         { t: 'say', who: 'lena', pose: 'smug', text: 'Roughly wrong, darling. Which is to say: wrong.' },
@@ -203,7 +204,7 @@ export const b3: Case = {
             { t: 'say', who: 'priya', pose: 'think', text: 'Situation: a fee. Task: rename it. Action: a mood board. Result: nine hundred thousand dollars of ARR. I need to study this.' },
           ],
           adds: {
-            text: 'The rename changed the label. Nothing else. Everyone who needed to know was told. Finance included.',
+            text: 'The rename was never a secret. Everyone who needed to know was told. Finance included.',
             contradiction: { evidence: 'brief' },
             objection: 'READ THE BRIEF!',
             press: [
@@ -237,20 +238,20 @@ export const b3: Case = {
     ], else: [
       { t: 'say', who: 'sam', pose: 'sweat', text: 'We should have a checklist for renames. I said that once. After the signups thing. Then I said other things.' },
     ] },
-    { t: 'say', who: 'bea', pose: 'point', text: 'Request 23b. I have two documents open. One fee appears in both, at two different sizes.' },
+    { t: 'say', who: 'bea', pose: 'point', text: 'Request 23b. I would like to introduce the ARR build to the September invoices. They have never met.' },
     {
       t: 'reconcile',
       who: 'bea',
       prompt: 'The same fee is in both documents, at two different sizes. Tap it in each.',
       docs: [
         { title: 'ARR Build (as in the deck)', icon: '🧮', text: 'ANNUALIZED, AS IN THE DECK\n\nPlatform subscription ...... $11.5M\nSuccess Subscription ....... $0.9M\n\nARR ........................ $12.4M' },
-        { title: 'September invoice lines, all customers', icon: '🧾', text: 'BILLED IN SEPTEMBER\n\nPlatform subscription ...... $958K\n  Billing frequency: MONTHLY\n\nSuccess Subscription ....... $75K\n  Billing frequency: ONE-TIME\n\nTotal billed ............... $1,033K' },
+        { title: 'September subscription lines, all customers', icon: '🧾', text: 'BILLED IN SEPTEMBER\n\nPlatform subscription ...... $958K\n  Billing frequency: MONTHLY\n\nSuccess Subscription ....... $75K\n  Billing frequency: ONE-TIME\n\nBoth lines ................. $1,033K' },
       ],
       answer: ['$0.9M', '$75K'],
       onCorrect: [
         { t: 'say', who: 'ada', pose: 'point', text: 'Billed once: $75K. Carried in ARR: $0.9M. The same fee, counted twelve times.' },
         { t: 'say', who: 'ada', text: 'The platform line is fair. $958K a month really is $11.5M a year. The fee is not a month of anything.' },
-        { t: 'say', who: 'lena', pose: 'sweat', text: 'Roughly twelve times too much. ...No. Exactly twelve times.' },
+        { t: 'say', who: 'lena', pose: 'sweat', text: 'Twelve times. For once I would have preferred to be rounding.' },
         { t: 'say', who: 'bea', pose: 'happy', text: 'Request 23b: closed. That is my $900K.' },
       ],
       hints: [
@@ -272,7 +273,7 @@ export const b3: Case = {
       objection: 'RE-CUT THE ARR!',
       onCorrect: [
         { t: 'say', who: 'ada', pose: 'point', text: 'Recurring billing only: $11.5 million. Exactly what Bea rebuilt from the invoices.' },
-        { t: 'say', who: 'ada', text: 'The $75,000 of setup fees is real money. It counts once, as services revenue. Not twelve times, as ARR.' },
+        { t: 'say', who: 'ada', text: 'The $75,000 of setup fees is real money. It counts once, as services revenue.' },
         { t: 'say', who: 'elliot', pose: 'happy', text: 'The rule for the class: define a metric on a field the business cannot rename. Billing frequency. Never the label.' },
         { t: 'say', who: 'lena', pose: 'think', text: '$11.5 million. ...Roughly twelve.' },
         { t: 'say', who: 'odalys', pose: 'point', text: 'ELEVEN POINT FIVE. *prints the tape*' },

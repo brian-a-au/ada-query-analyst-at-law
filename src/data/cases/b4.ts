@@ -64,7 +64,7 @@ export const b4: Case = {
       name: 'Investor Deck, Slide 6',
       icon: '📊',
       summary: 'New customers and lost customers.',
-      detail: 'SERIES B DATA ROOM · Slide 6\nSource: New Customers report\n\n"New customers in Q3: 14"\n"Largest new customer: Halden Holdings, $600K"\n\nSmaller print: "Customers lost in Q3: 3"',
+      detail: 'SERIES B DATA ROOM · Slide 6\nSource: New Customers report (sales contracts. Self-serve is on slide 8.)\n\n"New customers in Q3: 14"\n"Largest new customer: Halden Holdings, $600K"\n\nSmaller print: "Customers lost in Q3: 3"',
     },
     accounts: {
       id: 'accounts',
@@ -98,7 +98,7 @@ export const b4: Case = {
       name: 'New Customers Report',
       icon: '🧾',
       summary: 'The report behind "New customers in Q3: 14".',
-      detail: 'REPORT · new_customers.sql\nOwner: Ada Query. Built: September 2026 (her first month).\n\n-- a customer = one account_id\nselect count(distinct account_id) as new_customers\nfrom accounts\nwhere created_at >= quarter_start\n-- TODO: revisit when we have parent accounts. (A.Q.)\n\nQ3 result: 14',
+      detail: 'REPORT · new_customers.sql\nOwner: Ada Query. Built: September 2026 (her first month).\n\n-- a customer = one account_id\nselect count(distinct account_id) as new_customers\nfrom sales_accounts\nwhere created_at >= quarter_start\n-- TODO: revisit when we have parent accounts. (A.Q.)\n\nQ3 result: 14',
     },
     newdef: {
       id: 'newdef',
@@ -169,8 +169,9 @@ export const b4: Case = {
           ],
         },
         {
-          text: 'Field: prior relationship. Value: none. Before August 3 we had never sold Halden Holdings a thing.',
+          text: 'Field: contract type. Value: new business. Field: replaces. Value: empty. This deal replaces nothing.',
           contradiction: { evidence: 'order' },
+          also: [{ evidence: 'accounts', view: { group: 'parent' } }],
           objection: 'READ THE ORDER FORM!',
           press: [
             { t: 'say', who: 'omar', text: 'The account has no history. No history means new. That is how the report reads it.' },
@@ -187,8 +188,8 @@ export const b4: Case = {
       ],
       hints: [
         'Omar reads fields aloud. One of those fields is empty for a reason.',
-        'He says we never sold to Halden Holdings before. The order form says what the deal replaces.',
-        'Present the Halden Holdings Order Form against "prior relationship: none". Source: the line starting "Replaces".',
+        'He says the deal replaces nothing. The order form has a line about that.',
+        'Present the Halden Holdings Order Form against "This deal replaces nothing". Source: the line starting "Replaces".',
       ],
       wrong: [
         { t: 'say', who: 'omar', text: 'Validation error. That evidence is not a valid value for this field.' },
@@ -213,6 +214,7 @@ export const b4: Case = {
           adds: {
             text: 'Three separate customers chose to leave in a single quarter. That is a retention problem, and it is not in the deck.',
             contradiction: { evidence: 'press' },
+            also: [{ evidence: 'order' }, { evidence: 'accounts', view: { group: 'parent' } }],
             objection: 'THEY NEVER LEFT!',
             press: [
               { t: 'say', who: 'bea', text: 'Three closed accounts. Three lost customers. I count what the system counts.' },
@@ -223,7 +225,7 @@ export const b4: Case = {
               { t: 'say', who: 'ada', pose: 'point', text: 'Halden\'s own press release: "East, West and Labs are now one company. Nothing changes for our vendors, except the name on the invoice."' },
               { t: 'say', who: 'ada', text: 'Nobody left. Omar tried to merge the accounts. The CRM wanted four approvals. So he made a new one and closed the old three.' },
               { t: 'say', who: 'omar', pose: 'happy', text: 'Field: Parent account. Status: does not exist. Ticket: open since 2022. Priority: "nice to have".' },
-              { t: 'say', who: 'bea', pose: 'think', text: 'Withdrawn. One new logo too many, three lost customers too many. The errors cancel in dollars. Not in the story.' },
+              { t: 'say', who: 'bea', pose: 'think', text: 'Withdrawn. The reason was "other". The reason was a family reunion.' },
               { t: 'react', emoji: ['🔥', '📰', '👀', '🦆'] },
             ],
           },
@@ -335,7 +337,7 @@ export const b4: Case = {
           answers: [
             { text: 'I don\'t know yet. I will check every one of them by Friday and send you the list.', ok: true, steps: [{ t: 'say', who: 'hunch', pose: 'sorry', text: 'That is the honest answer. I know it well. It is usually a 404.' }, { t: 'say', who: 'bea', pose: 'happy', text: 'I can underwrite "I will check". I cannot underwrite "surely not".' }] },
             { text: 'No. Just this one.', steps: [{ t: 'say', who: 'bea', pose: 'point', text: 'You never revisited anything from that month. You said so. Then you cannot know it was just this one.' }] },
-            { text: 'Seven, and they are all fine.', steps: [{ t: 'say', who: 'bea', pose: 'point', text: '"All fine", says their author, who has not revisited them. That is a guess wearing a sentence.' }] },
+            { text: 'Seven, and they are all fine.', steps: [{ t: 'say', who: 'bea', pose: 'point', text: '"All fine", says their author, who has not revisited them. That is not an answer. That is a wish.' }] },
           ],
           hints: ['You said you never revisited. So what do you actually know about the other reports?', 'The only answer that fits "I never revisited" is the one that admits you have not checked yet.'],
         },
@@ -352,7 +354,7 @@ export const b4: Case = {
       objection: 'CONTRADICTION!',
       wrong: [{ t: 'say', who: 'observer', text: 'Credibility deducted. Under oath, too.' }],
     },
-    { t: 'say', who: 'bea', pose: 'happy', text: 'Five answers, no contradictions. You are the first witness this week I would hire.' },
+    { t: 'say', who: 'bea', pose: 'happy', text: 'Five questions, five answers I can underwrite. You are the first witness this week I would hire.' },
     { t: 'say', who: 'observer', text: 'The witness may step down.' },
     { t: 'say', who: 'ada', pose: 'sweat', text: '(It is so much easier to ask the questions.)' },
 
@@ -360,7 +362,7 @@ export const b4: Case = {
     { t: 'say', who: 'omar', pose: 'happy', text: 'Stage: Closed Won. Finally. Next step: lunch.' },
     { t: 'say', who: 'sam', pose: 'sweat', text: 'Can a missing field hold a mug? I nominate "Parent account". I will build it. I said that in 2022.' },
     { t: 'say', who: 'observer', pose: 'smug', text: 'Granted. Priority: no longer "nice to have".' },
-    { t: 'say', who: 'ada', pose: 'think', text: '(Rewriting my report tonight, as promised under oath. Customers get counted at the top of the tree.)' },
+    { t: 'say', who: 'ada', pose: 'think', text: '(One report to rewrite tonight. That is what I get for promising things under oath.)' },
     { t: 'say', who: 'brad', pose: 'happy', text: "(retitles his slide 'Key Wins'. Splits it into three slides. Counts three wins. Is told it is one. Dramatically.)" },
     {
       t: 'end',

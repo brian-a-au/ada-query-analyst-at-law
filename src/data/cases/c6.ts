@@ -138,7 +138,7 @@ export const c6: Case = {
     { t: 'narrate', text: 'A woman in a bright blue blazer sets down four boxes of pastries before she says a word.' },
     { t: 'say', who: 'rhoda', pose: 'happy', text: 'Rhoda Ross, Halo Effect Media. Big quarter, everyone. Huge. Croissant?' },
     { t: 'say', who: 'rhoda', text: 'June to August. Our quarter ends a month before yours. We like to finish early.' },
-    { t: 'say', who: 'rhoda', pose: 'smug', text: 'Our four channels drove $3.06 million. Your model says barely a third of that. Your model is shy.' },
+    { t: 'say', who: 'rhoda', pose: 'smug', text: 'Our four channels drove $3.06 million. Your model says little more than a third of that. Your model is shy.' },
     { t: 'narrate', text: 'Rhoda crosses to the wall. *clack* DAYS SINCE SOMEONE BLAMED ATTRIBUTION: 0. She offers the sign a pastry.' },
     { t: 'say', who: 'elliot', pose: 'sweat', text: 'It was at 62. It had just beaten the record.' },
     { t: 'say', who: 'hunter_consult', pose: 'sweat', text: 'My model is not shy. It is arithmetic.' },
@@ -195,7 +195,15 @@ export const c6: Case = {
             { t: 'say', who: 'ada', pose: 'think', text: '(Four platforms. Once each.)' },
           ],
           contradiction: { evidence: 'finance' },
-          also: [{ evidence: 'attr' }],
+          also: [{ evidence: 'attr' }, { evidence: 'search_exp' }, { evidence: 'social_exp' }, { evidence: 'vd_exp' }],
+          bonus: {
+            answer: { evidence: 'deck' },
+            steps: [
+              { t: 'say', who: 'ada', pose: 'point', text: 'Slide 7 does not quite agree with you. In very small type.' },
+              { t: 'say', who: 'rhoda', pose: 'sweat', text: 'Legal writes the small type. I write the big type.' },
+              { t: 'say', who: 'skyler', pose: 'think', text: 'I do not read small type. Show me in dollars.' },
+            ],
+          },
           objection: 'YOU SOLD IT FOUR TIMES!',
           onCorrect: [
             { t: 'say', who: 'ada', pose: 'point', text: 'We booked $1,700,000 in new revenue from June to August. Finance signed it, and our model adds up to the same.' },
@@ -257,8 +265,8 @@ export const c6: Case = {
         { t: 'say', who: 'ada', pose: 'point', text: 'Order #48213. Search claims it. Social claims it. So do video and display.' },
         { t: 'say', who: 'astrid', text: 'It is only findable because we send our own order ID with every conversion. One key, four platforms.' },
         { t: 'gain', evidence: 'order', text: '🧾 Order #48213 added to your Evidence Drive.' },
-        { t: 'say', who: 'ada', text: 'Northgate Supply, $9,600. Four platforms each counted the whole $9,600.' },
-        { t: 'say', who: 'ada', pose: 'think', text: 'That is $38,400 of credit for one $9,600 sale.' },
+        { t: 'say', who: 'ada', text: 'Northgate Supply, $9,600, claimed in full four times. That is $38,400 of credit for one sale.' },
+        
         { t: 'say', who: 'rhoda', pose: 'shock', text: 'Four of us sold the same order? We should split the commission.' },
         { t: 'say', who: 'rhoda', pose: 'sweat', text: '...Please do not tell anyone I said that.' },
       ],
@@ -273,7 +281,7 @@ export const c6: Case = {
       ],
     },
 
-    { t: 'say', who: 'skyler', text: 'Slide 7, Ms. Ross. It adds up to more than we sold.' },
+    { t: 'say', who: 'skyler', text: 'Slide 7, Ms. Ross. On the big screen, please.' },
     {
       t: 'chartcrime',
       who: 'skyler',
@@ -303,7 +311,7 @@ export const c6: Case = {
     { t: 'say', who: 'hunter_consult', pose: 'happy', text: 'The Skyler test! Skyler, explain that slide in one sentence.' },
     { t: 'say', who: 'skyler', pose: 'think', text: 'Four companies took credit for one sale.' },
     { t: 'say', who: 'hunter_consult', pose: 'happy', text: 'He passed! The slide failed. Principle 2: use a method you can explain to Skyler in one sentence.' },
-    { t: 'narrate', text: 'Hunter sticks a gold star beside the second line of the poster. Rhoda offers the poster a pastry.' },
+    { t: 'narrate', text: 'Hunter sticks a gold star beside the second line of the poster. Rhoda asks what a star costs, and whether it comes in a bundle.' },
     { t: 'update', from: 'poster', to: 'poster2', text: "⭐ Hunter's First Principles updated: Principle 2 has a gold star." },
     {
       t: 'present',
@@ -312,8 +320,8 @@ export const c6: Case = {
       answer: { evidence: 'attr' },
       objection: 'EACH ORDER ONCE!',
       onCorrect: [
-        { t: 'say', who: 'ada', pose: 'point', text: 'Each order counted once: search $620,000, social $380,000, video $90,000, display $40,000.' },
-        { t: 'say', who: 'ada', text: 'And $570,000 from people who came on their own. Total: $1,700,000.' },
+        { t: 'say', who: 'ada', pose: 'point', text: 'Each order counted once, the four channels earned $1,130,000. Another $570,000 came in on its own. Total: $1,700,000.' },
+        
         { t: 'say', who: 'elliot', pose: 'smug', text: 'One row per order, whichever platforms claim it. It is the most boring thing I have ever built. It is my favorite.' },
         { t: 'say', who: 'rhoda', pose: 'happy', text: '$1.13 million is still a very good quarter! Can I have the template? For the next deck?' },
       ],

@@ -142,7 +142,7 @@ export const ai1: Case = {
     { t: 'narrate', text: 'Six weeks after the Series AI round closed. Monday, 9:01 AM.' },
     { t: 'slack', who: 'skyler', channel: 'exec-channel', text: 'hunch says revenue per customer DOUBLED. is that real' },
     { t: 'slack', who: 'hunch', channel: 'exec-channel', text: 'Great question, Skyler! Yes! It is real. I checked with myself and I agreed. Confidence: 99.7%. 🎉' },
-    { t: 'slack', who: 'hunch', channel: 'exec-channel', text: 'I have also drafted Brad\'s post about it. He has already posted it. Was this helpful? 👍 👎' },
+    { t: 'slack', who: 'hunch', channel: 'exec-channel', text: 'I have also drafted Brad\'s post about it. Was this helpful? 👍 👎' },
     { t: 'slack', who: 'brad', channel: 'exec-channel', text: 'Already posted! I added a rocket.' },
     { t: 'slack', who: 'odalys', channel: 'exec-channel', text: 'Finance has it at $2,090. I have the tape.' },
     { t: 'react', emoji: ['🚀', '🚀', '👀', '🦆'], by: ['brad', 'hunch', 'odalys', 'hunch'] },
@@ -176,7 +176,7 @@ export const ai1: Case = {
       witness: 'hunch',
       statements: [
         {
-          text: 'Revenue per customer is $4,180. Up 100%. My confidence is 99.7%.',
+          text: 'I told Skyler that revenue per customer is $4,180. Up 100%. My confidence is 99.7%.',
           define: {
             word: "confidence",
             steps: [
@@ -207,7 +207,7 @@ export const ai1: Case = {
           press: [
             { t: 'say', who: 'hunch', pose: 'happy', text: "Oh, I don't keep queries. I write a fresh one every time someone asks. It keeps me creative!" },
             { t: 'say', who: 'elliot', pose: 'shock', text: 'A fresh data model. On every request. With nobody checking it.' },
-            { t: 'say', who: 'elliot', pose: 'think', text: 'I pulled what it ran from the query logs. Here.' },
+            { t: 'say', who: 'elliot', pose: 'think', text: 'You do not keep queries, Hunch. The query logs do. Here.' },
             { t: 'gain', evidence: 'sql', text: "📜 Hunch's SQL added to your Evidence Drive." },
           ],
         },
@@ -217,6 +217,14 @@ export const ai1: Case = {
             word: "calculator",
             steps: [
               { t: 'say', who: 'hunch', pose: 'smug', text: "Calculator: a legacy AI with paper in it." },
+            ],
+          },
+          bonus: {
+            answer: { evidence: 'ledger' },
+            steps: [
+              { t: 'say', who: 'ada', pose: 'point', text: 'The tape: $2,090 per customer, the same as last month. Reconciled by hand. Twice. Nothing is missing.' },
+              { t: 'say', who: 'odalys', pose: 'smug', text: 'The paper is a feature.' },
+              { t: 'say', who: 'hunch', pose: 'sweat', text: 'Then one of us has too much revenue. I will not say who.' },
             ],
           },
           press: [{ t: 'say', who: 'odalys', pose: 'think', text: 'I am writing your name on the tape, Hunch. In ink.' }],
@@ -240,13 +248,14 @@ export const ai1: Case = {
             ],
           },
           contradiction: { evidence: 'sql' },
+          also: [{ evidence: 'query', view: { join: 'vibes' } }],
           press: [
             { t: 'say', who: 'hunch', pose: 'smug', text: 'You look at two tables, and you just know how they connect. It is a gift.' },
             { t: 'say', who: 'ada', pose: 'think', text: '("You just know." I need to see what it actually joined ON. Maybe press it about the join.)' },
           ],
           onCorrect: [
             { t: 'say', who: 'ada', pose: 'point', text: 'The join key was not obvious. The join key was "vibes".' },
-            { t: 'say', who: 'ada', text: 'You matched a customer to any invoice whose company name felt more than 60% similar.' },
+            { t: 'say', who: 'ada', text: 'You matched a customer to any invoice whose company name felt similar enough.' },
             { t: 'say', who: 'hunch', pose: 'sweat', text: 'It was a very strong feeling.' },
             { t: 'say', who: 'brad', pose: 'happy', text: 'Vibes-based joining! See? AI-first!' },
             { t: 'say', who: 'sam', pose: 'sweat', text: 'To be fair, I vibe-coded the dashboard it reads from. It works on my vibes.' },
@@ -280,12 +289,12 @@ export const ai1: Case = {
         { t: 'say', who: 'ada', text: 'A thousand customers, two thousand matches. Every dollar counted about twice.' },
         { t: 'say', who: 'elliot', pose: 'smug', text: 'Names are not keys. It is in the docs. It has been in the docs since before Hunch was installed.' },
         { t: 'say', who: 'hunch', pose: 'sweat', text: 'In my defense, nobody told me there were docs.' },
-        { t: 'say', who: 'elliot', pose: 'think', text: 'They are called "Docs". F. See me after.' },
+        { t: 'say', who: 'elliot', pose: 'think', text: 'That is the first accurate thing you have said today. See me after.' },
         { t: 'say', who: 'brad', pose: 'shock', text: 'But I already posted "DOUBLE"! It has eleven likes! One of them is my mom!' },
         { t: 'react', emoji: ['🎉', '🧾', '🔥', '🦆'] },
       ],
       wrongCut: [
-        { t: 'say', who: 'elliot', pose: 'think', text: "Right table. Wrong join. That one still double-counts. Join on a real key, then present. (No Credibility lost.)" },
+        { t: 'say', who: 'elliot', pose: 'think', text: "Right table. Wrong join. That one still counts some customers twice. Join on a real key, then present. (No Credibility lost.)" },
       ],
       hints: [
         'Hunter again! You want the join that the data model— (the alpaca has taken the headset.)',

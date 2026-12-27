@@ -107,7 +107,7 @@ export const case3: Case = {
     { t: 'say', who: 'dana', pose: 'think', text: '// for the record, the old checkout had five "Are you sure?" popups. I was sure.' },
     { t: 'say', who: 'ada', pose: 'think', text: '(Dana speaks entirely in Figma comments. You get used to it.)' },
     { t: 'say', who: 'brad', pose: 'smug', text: 'Design is subjective, Skyler. Conversion is not. I made a slide. The arrow is pointing down. At Dana.' },
-    { t: 'say', who: 'hunch', pose: 'happy', text: 'Tip: charts can be re-cut during testimony too. Present the exact view that proves your point!' },
+    { t: 'say', who: 'hunch', pose: 'happy', text: 'My analysis blames the button. I have no data on the button. I have a feeling about the button.' },
     { t: 'say', who: 'brad', pose: 'happy', text: 'First, the slide. Conversion, before Dana and after Dana. I added an arrow so nobody gets lost.' },
     { t: 'say', who: 'hunch', pose: 'happy', text: 'Another Brad slide. You know the drill: object to the PART that misleads.' },
     { t: 'if', fix: 'nine-am-midnight:label', then: [
@@ -151,11 +151,11 @@ export const case3: Case = {
       ],
       wrong: [
         { t: 'say', who: 'skyler', pose: 'think', text: 'That part looks fine to me, Ada. To be fair, I am looking at the arrow.' },
-        { t: 'say', who: 'brad', pose: 'smug', text: 'The slide is flawless. I used a template.' },
+        { t: 'say', who: 'brad', pose: 'smug', text: 'I checked that part personally. With the arrow.' },
       ],
     },
 
-    { t: 'say', who: 'hunch', pose: 'happy', text: 'Tip! WATCH replays a statement in slow motion. People have tells. Brad has at least one. It is free to look.' },
+    { t: 'say', who: 'hunch', pose: 'happy', text: 'Two tips. WATCH a statement in slow motion: Brad has a tell. And charts can be re-cut during testimony. Present the exact view.' },
     {
       t: 'cross',
       title: 'The Checkout Crash',
@@ -184,6 +184,11 @@ export const case3: Case = {
             ],
           },
           contradiction: { evidence: 'checkout', view: { metric: 'visits' } },
+          // The calendar says what else changed that week, so it breaks "nothing else changed" just as well.
+          also: [{ evidence: 'calendar' }],
+          wrongCut: [
+            { t: 'say', who: 'hunch', pose: 'think', text: 'Right chart! Wrong cut. Brad said "same traffic", so show him the traffic. (No Credibility lost.)' },
+          ],
           objection: 'PULL UP THE TRAFFIC!',
           press: [
             { t: 'say', who: 'brad', text: "Same people, same site, same everything. Except Dana's button, which is now a different color." },
@@ -192,7 +197,7 @@ export const case3: Case = {
           onCorrect: [
             { t: 'say', who: 'ada', pose: 'point', text: 'Same traffic? Visits nearly tripled in week 3. From 52 thousand to 140 thousand.' },
             { t: 'say', who: 'ada', text: 'And almost all of the new visitors came from phones.' },
-            { t: 'say', who: 'brad', pose: 'shock', text: "Where did a hundred thousand people come from?! Nobody tells me anything! I'm the VP of Growth!" },
+            { t: 'say', who: 'brad', pose: 'shock', text: "Where did all those people come from?! Nobody tells me anything! I'm the VP of Growth!" },
             { t: 'say', who: 'chip', pose: 'happy', text: 'That was me! "Checkout Chaos" on TikTok. I had a customer who said it slapped.' },
             { t: 'react', emoji: ['🔥', '📱', '👀', '🦆'] },
           ],
@@ -221,7 +226,7 @@ export const case3: Case = {
       witness: 'chip',
       statements: [
         {
-          text: 'My campaign brought in a hundred thousand new mobile shoppers. Huge win. My idea.',
+          text: 'My campaign brought in a flood of mobile shoppers. Huge win. My idea.',
           press: [{ t: 'say', who: 'chip', pose: 'happy', text: "Top of funnel, baby! I had a customer who said I'm \"the funnel guy.\"" }],
         },
         {
@@ -235,6 +240,14 @@ export const case3: Case = {
         {
           text: "But Dana's design made it worse for phones. Mobile people hate it. You can see it in the total.",
           contradiction: { evidence: 'abtest' },
+          bonus: {
+            answer: { evidence: 'checkout', view: { metric: 'conversion', split: 'device' } },
+            steps: [
+              { t: 'say', who: 'ada', pose: 'point', text: 'Since the redesign, phones convert better, not worse. 1.4% in week 2. 2.0% by week 5.' },
+              { t: 'say', who: 'chip', pose: 'sweat', text: 'That is just MY shoppers! They came from TikTok! They are better shoppers!' },
+              { t: 'say', who: 'ada', pose: 'think', text: '(Fair. The crowd and the design changed in the same week. I need both designs shown to the same crowd.)' },
+            ],
+          },
           objection: 'OBJECTION!',
           press: [
             { t: 'say', who: 'chip', pose: 'sweat', text: "Look, I'm a sales guy. If the number goes down, somebody's design did it. That's just sales." },
@@ -275,7 +288,7 @@ export const case3: Case = {
         { t: 'say', who: 'ada', text: "The total went down because the mix changed. Before the campaign, 3 in 10 visitors were on phones. After, 7 in 10." },
         { t: 'say', who: 'ada', text: 'Phones convert lower, so flooding the site with phones drags the average down, even while every group is improving.' },
         { t: 'say', who: 'brad', pose: 'shock', text: 'So the total... was LYING?!' },
-        { t: 'say', who: 'ada', pose: 'smug', text: "The total wasn't lying. It was answering a different question." },
+        { t: 'say', who: 'ada', pose: 'smug', text: "The total wasn't lying. It mixed two crowds together and called them one customer." },
         { t: 'say', who: 'dana', pose: 'happy', text: '// told you. color of regret.' },
         { t: 'react', emoji: ['🎉', '📈', '🎨', '🦆'] },
       ],
