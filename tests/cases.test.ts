@@ -25,6 +25,10 @@ import intentFixture from './fixtures/intent';
 import journeyFixture from './fixtures/journey';
 import triageFixture from './fixtures/triage';
 import { REACTIONS, reactionFor } from '../src/data/reactions';
+// @ts-expect-error a plain script
+import { loudness } from '../tools/audio/gen.mjs';
+// @ts-expect-error a plain script
+import { PACK } from '../tools/audio/config.mjs';
 import loops from '../src/assets/audio/music/loops.json';
 import eyes from '../src/assets/art/eyes.json';
 import { slideParts } from '../src/ui/slide';
@@ -580,6 +584,17 @@ describe('voiced callouts', () => {
     // 16-bit mono at 24,000 samples a second, after a 44-byte header.
     const long = [...files].filter((f) => f.endsWith('.wav')).map((f) => [f, (statSync(joinPath(dir, f)).size - 44) / 48000] as const).filter(([f, s]) => s > (f.includes('/re-') ? 2.2 : 2.6));
     expect(long).toEqual([]);
+  });
+  it('has every clip at its loudness, so no voice booms and none is lost', () => {
+    const off = [...files].filter((f) => f.endsWith('.wav')).flatMap((f) => {
+      const b = readFileSync(joinPath(dir, f));
+      const pcm = new Int16Array(b.buffer.slice(b.byteOffset + 44, b.byteOffset + b.length));
+      const [who, name] = f.replace(/(\.\d+)?\.wav$/, '').split('/') as [string, string];
+      const want = name.startsWith('re-') && REACTIONS[who]?.[name.slice(3)] ? PACK.reaction : PACK.callout;
+      const is = loudness({ pcm, rate: 24000 });
+      return Math.abs(is - want) > 1 ? [`${f}: ${is.toFixed(1)}, not ${want} (npm run voice:pack)`] : [];
+    });
+    expect(off).toEqual([]);
   });
   it('has every take of every spoken reaction', () => {
     const bad = Object.entries(REACTIONS).flatMap(([who, set]) => Object.entries(set).filter(([name, r]) => takes(`${who}/re-${name}`) !== r.takes).map(([name, r]) => `${who}/re-${name}: ${takes(`${who}/re-${name}`)} of ${r.takes} takes (npm run voice:make)`));

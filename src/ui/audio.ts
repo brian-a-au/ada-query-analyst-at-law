@@ -19,7 +19,7 @@ export type Cue =
   | 'verdict' | 'gavel' | 'lead' | 'pin' | 'move' | 'stamp'
   | 'watch' | 'tell' | 'pop' | 'gong' | 'squeak' | 'static' | 'slack' | 'clack'
   | 'cannon' | 'boing' | 'rewind' | 'racks' | 'goodnight'
-  | 'breakdown' | 'slam' | 'bounce';
+  | 'breakdown' | 'slam' | 'bounce' | 'tension' | 'impact';
 
 /** How a character's text sounds. */
 export interface Voice {
@@ -65,6 +65,8 @@ let amb: GainNode;
 /** Pulls the music down for a moment while somebody shouts. */
 let musicDip: GainNode;
 let noiseBuf: AudioBuffer;
+/** Brings the effect being scheduled to its place in the mix (`TRIM`). */
+let trim = 1;
 let volume = 1;
 const samples = new Map<string, AudioBuffer>();
 let lastBlip = 0;
@@ -72,6 +74,23 @@ let lastBlip = 0;
 /** A 0..1 slider is not a gain: squaring it gives an even-feeling fade (about 40·log10 dB). */
 const sliderGain = (v: number) => (v <= 0 ? 0 : v * v);
 const vary = () => 0.94 + Math.random() * 0.12;
+
+/** The echo of a panelled room, just under a second long: noise dying away, losing its brightness first. */
+function walls(c: AudioContext): AudioBuffer {
+  const n = Math.round(c.sampleRate * 0.85);
+  const buf = c.createBuffer(2, n, c.sampleRate);
+  for (let ch = 0; ch < 2; ch++) {
+    const d = buf.getChannelData(ch);
+    let low = 0;
+    for (let i = 0; i < n; i++) {
+      const t = i / n;
+      low += (0.75 - 0.6 * t) * (Math.random() * 2 - 1 - low);
+      // The first 12 milliseconds are empty: the way to the nearest wall and back.
+      d[i] = i < c.sampleRate * 0.012 ? 0 : low * (1 - t) ** 3.2;
+    }
+  }
+  return buf;
+}
 
 function ensure(): AudioContext | null {
   if (ctx) return ctx;
@@ -100,6 +119,12 @@ function ensure(): AudioContext | null {
   musicDip = ctx.createGain();
   music.connect(musicDip).connect(master);
   for (const b of [sfx, ui, voice, amb]) b.connect(master);
+  // The room: a little of every effect and voice comes back off its walls. Buttons and text stay dry, being on the glass.
+  const room = ctx.createConvolver();
+  room.buffer = walls(ctx);
+  const send = ctx.createGain();
+  send.gain.value = 0.2;
+  sfx.connect(send).connect(room).connect(master);
   noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
   const d = noiseBuf.getChannelData(0);
   for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -118,7 +143,7 @@ let unlocked = false;
 export function unlockAudio() {
   unlocked = true;
   const c = ensure();
-  if (c && c.state === 'suspended') void c.resume();
+  if (c && c.state === 'suspended') c.resume().catch(() => undefined);
   resumeTrack();
 }
 
@@ -174,7 +199,7 @@ function tone(freq: number, o: ToneOpts) {
   osc.type = o.type ?? 'square';
   osc.frequency.setValueAtTime(freq, t);
   if (o.to) osc.frequency.exponentialRampToValueAtTime(Math.max(o.to, 1), t + o.dur);
-  const peak = o.gain ?? 0.3;
+  const peak = (o.gain ?? 0.3) * trim;
   g.gain.setValueAtTime(0.0001, t);
   g.gain.linearRampToValueAtTime(peak, t + (o.attack ?? 0.005));
   g.gain.exponentialRampToValueAtTime(0.0001, t + o.dur);
@@ -206,7 +231,7 @@ function noise(o: NoiseOpts) {
   if (o.to) f.frequency.exponentialRampToValueAtTime(o.to, t + o.dur);
   f.Q.value = o.q ?? 1;
   const g = c.createGain();
-  g.gain.setValueAtTime(o.gain ?? 0.3, t);
+  g.gain.setValueAtTime((o.gain ?? 0.3) * trim, t);
   g.gain.exponentialRampToValueAtTime(0.0001, t + o.dur);
   src.connect(f).connect(g).connect(o.bus ?? sfx);
   src.start(t, Math.random() * 0.5);
@@ -286,10 +311,13 @@ const SYNTH: Record<Cue, () => void> = {
     });
     tone(note(19), { at: 0.6, dur: 0.5, gain: 0.16, type: 'square' });
   },
+  // Hard wood on hard wood: a click, three short ringing notes that do not line up, and the bench under it.
   gavel: () => {
-    [0, 0.2].forEach((at) => {
-      noise({ at, dur: 0.07, filter: 'bandpass', freq: 900, q: 3, gain: 0.6 });
-      tone(180, { at, dur: 0.1, to: 110, gain: 0.4, type: 'triangle' });
+    [0, 0.21].forEach((at, i) => {
+      const f = i ? 0.97 : 1;
+      noise({ at, dur: 0.012, filter: 'highpass', freq: 2500, gain: 0.5 });
+      ([[395, 0.13, 0.5], [935, 0.07, 0.34], [1710, 0.04, 0.2]] as const).forEach(([hz, dur, gain]) => tone(hz * f, { at, dur, to: hz * f * 0.985, gain, type: 'sine', attack: 0.001 }));
+      tone(120, { at, dur: 0.16, to: 72, gain: 0.55, type: 'sine', attack: 0.002 });
     });
   },
   verdict: () => {
@@ -311,16 +339,36 @@ const SYNTH: Record<Cue, () => void> = {
   // A lie breaks: a falling whistle, a crash and a low thud under it.
   breakdown: () => {
     duck(1.4);
-    tone(1400, { dur: 0.7, to: 160, gain: 0.22, type: 'square' });
-    noise({ at: 0.05, dur: 0.6, filter: 'lowpass', freq: 5000, to: 300, gain: 0.5 });
-    tone(70, { at: 0.08, dur: 0.6, to: 34, gain: 0.7, type: 'sine', attack: 0.004 });
-    tone(note(-5), { at: 0.42, dur: 0.5, gain: 0.16, type: 'sawtooth' });
-    tone(note(-6), { at: 0.42, dur: 0.5, gain: 0.16, type: 'sawtooth' });
+    tone(1500, { dur: 0.62, to: 170, gain: 0.1, type: 'square' });
+    tone(1507, { dur: 0.62, to: 164, gain: 0.12, type: 'triangle' });
+    // The blow, and what it shakes loose.
+    tone(88, { at: 0.03, dur: 0.75, to: 30, gain: 0.8, type: 'sine', attack: 0.003 });
+    noise({ at: 0.03, dur: 0.1, filter: 'lowpass', freq: 7000, gain: 0.55 });
+    noise({ at: 0.05, dur: 0.75, filter: 'lowpass', freq: 4200, to: 240, gain: 0.4 });
+    for (let i = 0; i < 9; i++) tone(2100 + Math.random() * 2600, { at: 0.12 + i * 0.055 + Math.random() * 0.03, dur: 0.12, gain: 0.05 * (1 - i / 11), type: 'sine', attack: 0.001 });
+    [-5, -6, -17].forEach((n) => tone(note(n), { at: 0.42, dur: 0.75, gain: 0.13, type: 'sawtooth', attack: 0.02 }));
+  },
+  // The held breath before a lie breaks: a low note swelling, a thin high one closing in on it, and then nothing.
+  tension: () => {
+    tone(55, { dur: 0.95, to: 58, gain: 0.5, type: 'sine', attack: 0.8 });
+    tone(110, { dur: 0.95, to: 117, gain: 0.12, type: 'triangle', attack: 0.85 });
+    tone(note(27), { at: 0.1, dur: 0.85, to: note(28), gain: 0.05, type: 'sine', attack: 0.75 });
+    noise({ dur: 0.95, filter: 'bandpass', freq: 240, to: 1500, gain: 0.05, q: 0.8 });
   },
   // Evidence lands on the desk.
   slam: () => {
-    tone(95, { dur: 0.18, to: 45, gain: 0.65, type: 'sine', attack: 0.002 });
-    noise({ dur: 0.09, filter: 'lowpass', freq: 1800, gain: 0.5 });
+    noise({ dur: 0.02, filter: 'lowpass', freq: 5000, gain: 0.6 });
+    tone(92, { dur: 0.3, to: 40, gain: 0.75, type: 'sine', attack: 0.002 });
+    tone(215, { dur: 0.1, to: 200, gain: 0.3, type: 'sine', attack: 0.001 });
+    tone(505, { dur: 0.05, gain: 0.16, type: 'sine', attack: 0.001 });
+    // The paper settles.
+    noise({ at: 0.05, dur: 0.13, filter: 'highpass', freq: 3200, gain: 0.12 });
+  },
+  // Under a voiced callout, where the sting would be: the blow without the notes.
+  impact: () => {
+    tone(105, { dur: 0.42, to: 36, gain: 0.7, type: 'sine', attack: 0.002 });
+    noise({ dur: 0.22, filter: 'lowpass', freq: 2600, to: 260, gain: 0.35 });
+    noise({ at: 0.03, dur: 0.45, freq: 900, to: 4800, gain: 0.09, q: 0.6 });
   },
   // Evidence bounces off.
   bounce: () => {
@@ -422,6 +470,23 @@ const SYNTH: Record<Cue, () => void> = {
   },
 };
 
+/**
+ * Each effect's place in the mix, in dB on top of what its recipe gives, set by measuring (`npm run sound:levels`). A
+ * breakdown and a callout are the loudest things in the game, a verdict and a slam come next, then what a line of dialogue
+ * asks for, and a button is the quietest.
+ */
+const TRIM: Partial<Record<Cue, number>> = {
+  breakdown: 2, shout: 4, verdict: 2, slam: 1, testimony: 1, stamp: 1, cannon: 2, hurt: 3.5, gameover: 4, tension: -8,
+  press: 5, gain: 3, update: 2.5, lead: 5, bounce: 7, move: 4, squeak: 1, boing: 2, clack: 3, static: 3, rewind: 3,
+  confirm: 5, cancel: 6, slack: 5, select: 6, pin: 5, nav: 5, tick: 5, pop: 8, open: 9,
+};
+
+/** Everything there is to hear, for the tool that measures it (`npm run sound:levels`). */
+export const CUES = Object.keys(SYNTH) as Cue[];
+export const ROOMS = ['hum', 'clock', 'party', 'murmur', 'agents', 'fire', 'wind'];
+/** How loud a voice is beside a callout, which is 1. */
+export const LEVELS = { ruling: 1, reaction: 0.6 };
+
 /** Play a named cue. Safe to call before the first click: it just does nothing. */
 export function play(cue: Cue) {
   if (volume <= 0) return;
@@ -436,7 +501,9 @@ export function play(cue: Cue) {
     src.start();
     return;
   }
+  trim = 10 ** ((TRIM[cue] ?? 0) / 20);
   SYNTH[cue]();
+  trim = 1;
 }
 
 function loadVoice(key: string): Promise<AudioBuffer | null> {
@@ -474,7 +541,7 @@ export function preloadVoices(keys: string[]) {
  * Plays a voiced callout in place of the sting. Returns false when there is no clip for it (or sound cannot play yet),
  * so the caller plays the sting, and otherwise how long the clip runs in seconds (0 if it is still loading).
  */
-export function playVoice(line: string, level = 1): number | false {
+export function playVoice(line: string, level = 1, dip = 0.65 * level): number | false {
   const takes = takesOf.get(line);
   if (volume <= 0 || !takes) return false;
   const c = ensure();
@@ -487,7 +554,7 @@ export function playVoice(line: string, level = 1): number | false {
     src.connect(g).connect(sfx);
     src.start();
     // A shout has the floor: the music steps back for it. A quiet reaction only nudges it.
-    musicDip.gain.setTargetAtTime(1 - 0.65 * level, c.currentTime, 0.04);
+    musicDip.gain.setTargetAtTime(1 - dip, c.currentTime, 0.04);
     musicDip.gain.setTargetAtTime(1, c.currentTime + buf.duration, 0.35);
     duck(buf.duration + 0.25);
   };
@@ -681,6 +748,7 @@ const LOOPS: Record<Case['season'], Loop> = {
  */
 export type Track = 'title' | 'investigate' | 'puzzle' | 'reveal' | 'verdict' | `trial_${Case['season']}`;
 const trackFiles = import.meta.glob('../assets/audio/music/*.mp3', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+export const TRACKS = Object.keys(loopLengths) as Track[];
 const trackUrl = (t: string) => trackFiles[`../assets/audio/music/${t}.mp3`];
 const LAP = 0.25;
 /** Decoded music is large (about 25 MB a track), so only the last few are kept. */
@@ -774,8 +842,8 @@ function resumeTrack() {
 if (typeof document !== 'undefined')
   document.addEventListener('visibilitychange', () => {
     if (!ctx) return;
-    if (document.hidden) void ctx.suspend();
-    else if (unlocked) void ctx.resume();
+    if (document.hidden) ctx.suspend().catch(() => undefined);
+    else if (unlocked) ctx.resume().catch(() => undefined);
   });
 
 let loop: Loop | null = null;
@@ -842,7 +910,7 @@ let ambKind: string | null = null;
 
 function ambLevel() {
   if (!ctx) return;
-  amb.gain.setTargetAtTime(ambKind && musicOn ? 1 : 0, ctx.currentTime, 0.4);
+  amb.gain.setTargetAtTime(ambKind && musicOn ? 2 : 0, ctx.currentTime, 0.4);
 }
 
 function bed(filter: BiquadFilterType, freq: number, gain: number, q = 0.7) {

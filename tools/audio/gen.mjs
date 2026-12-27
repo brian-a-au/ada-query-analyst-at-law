@@ -56,6 +56,8 @@ const exists = async (p) => access(p).then(() => true, () => false);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const rel = (p) => path.relative(ROOT, p);
 let made = 0;
+/** Who has spoken reactions, and their names: they are packed quieter than a callout ("RE-CUT THE CHART!" also starts with re-). */
+const REACTORS = {};
 
 // ------------------------------------------------------------------ the lines
 
@@ -70,6 +72,7 @@ async function lines() {
     for (const c of [...cases.CASES, ...cases.PLUS_CASES, cases.PLUS_INTRO]) for (const s of walk.shoutsOf(c)) if (!all.has(s.key)) all.set(s.key, s);
     // The spoken reactions: re-order, re-order.2 and so on.
     const { REACTIONS } = await server.ssrLoadModule('/src/data/reactions.ts');
+    for (const [who, set] of Object.entries(REACTIONS)) REACTORS[who] = new Set(Object.keys(set));
     const reactions = Object.entries(REACTIONS).flatMap(([who, set]) =>
       Object.entries(set).flatMap(([name, r]) => Array.from({ length: r.takes }, (_, i) => ({ who, text: r.text, plain: true, line: `re-${name}`, slug: `re-${name}${i ? `.${i + 1}` : ''}`, key: `${who}/re-${name}`, note: `${r.note}${i ? ` Take ${i + 1}: noticeably different timing and pitch from the obvious reading.` : ''}` }))),
     );
@@ -90,7 +93,7 @@ export function spoken(text) {
   return lower.replace(/^[^a-zA-Z0-9]*[a-z]/, (m) => m.toUpperCase()).replace(/\bi\b/g, 'I');
 }
 
-const styleFor = (who, text, note, plain) => `${VOICES[who].style}${/\?/.test(text) && !plain ? ` ${QUESTION_STYLE}` : ''}${note ? ` ${note}` : ''}`;
+const styleFor = (who, text, note, plain) => `${(plain && VOICES[who].react) || VOICES[who].style}${/\?/.test(text) && !plain ? ` ${QUESTION_STYLE}` : ''}${note ? ` ${note}` : ''}`;
 
 // ------------------------------------------------------------------ Gemini
 
@@ -215,8 +218,43 @@ function wav({ pcm, rate }) {
   return b;
 }
 
-/** Cuts the quiet off both ends, brings the loudest sample to PACK.peak and fades the edges so nothing clicks. */
-export function tidy({ pcm, rate }) {
+/** One biquad over the samples. */
+function biquad(x, [b0, b1, b2, a1, a2]) {
+  const y = new Float64Array(x.length);
+  let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+  for (let i = 0; i < x.length; i++) {
+    y[i] = b0 * x[i] + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;
+    x2 = x1; x1 = x[i]; y2 = y1; y1 = y[i];
+  }
+  return y;
+}
+
+/**
+ * How loud a clip seems, in LUFS: its loudest 400 milliseconds after the filters of ITU-R BS.1770 (a lift above 1.7 kHz,
+ * a cut below 40 Hz). Two clips with the same peak can be 13 dB apart by this measure, a hum against a short "Ha!".
+ */
+export function loudness({ pcm, rate }) {
+  const x = Float64Array.from(pcm, (v) => v / 32768);
+  const shelf = () => {
+    const K = Math.tan((Math.PI * 1681.974) / rate), Q = 0.7071752, Vh = 10 ** (3.99984385 / 20), Vb = Vh ** 0.4996667741, a0 = 1 + K / Q + K * K;
+    return [(Vh + (Vb * K) / Q + K * K) / a0, (2 * (K * K - Vh)) / a0, (Vh - (Vb * K) / Q + K * K) / a0, (2 * (K * K - 1)) / a0, (1 - K / Q + K * K) / a0];
+  };
+  const high = () => {
+    const K = Math.tan((Math.PI * 38.13547) / rate), Q = 0.5003270, a0 = 1 + K / Q + K * K;
+    return [1, -2, 1, (2 * (K * K - 1)) / a0, (1 - K / Q + K * K) / a0];
+  };
+  const y = biquad(biquad(x, shelf()), high());
+  const n = Math.round(0.4 * rate);
+  let sum = 0, most = 0;
+  for (let i = 0; i < y.length; i++) {
+    sum += y[i] ** 2 - (i >= n ? y[i - n] ** 2 : 0);
+    most = Math.max(most, sum);
+  }
+  return -0.691 + 10 * Math.log10(most / n + 1e-12);
+}
+
+/** Cuts the quiet off both ends, brings the clip to a loudness (its peaks are rounded off, never past PACK.peak) and fades the edges so nothing clicks. */
+export function tidy({ pcm, rate }, lufs = PACK.callout) {
   let peak = 0;
   for (const s of pcm) peak = Math.max(peak, Math.abs(s));
   if (peak < 200) throw new Error('The take is silent.');
@@ -228,11 +266,15 @@ export function tidy({ pcm, rate }) {
   a = Math.max(0, a - Math.round((PACK.headMs / 1000) * rate));
   z = Math.min(pcm.length - 1, z + Math.round((PACK.tailMs / 1000) * rate));
   const out = new Int16Array(z - a + 1);
-  const gain = (PACK.peak * 32767) / peak;
+  const gain = 10 ** ((lufs - loudness({ pcm: pcm.subarray(a, z + 1), rate })) / 20);
+  // Straight up to three quarters of the ceiling, and bent towards it from there.
+  const top = PACK.peak;
+  const knee = top * 0.75;
+  const soft = (v) => (Math.abs(v) <= knee ? v : Math.sign(v) * (knee + (top - knee) * Math.tanh((Math.abs(v) - knee) / (top - knee))));
   const fade = Math.min(Math.round(0.006 * rate), out.length >> 1);
   for (let i = 0; i < out.length; i++) {
     const edge = Math.min(1, i / fade, (out.length - 1 - i) / fade);
-    out[i] = Math.max(-32767, Math.min(32767, Math.round(pcm[a + i] * gain * edge)));
+    out[i] = Math.round(soft((pcm[a + i] / 32768) * gain) * 32767 * edge);
   }
   return { pcm: out, rate };
 }
@@ -246,7 +288,7 @@ async function write(file, clip) {
 
 async function packOne(who, slug) {
   const raw = toPcm({ data: await readFile(path.join(RAW, who, `${slug}.wav`)), mime: '' });
-  const clip = tidy(raw);
+  const clip = tidy(raw, slug.startsWith('re-') && who in REACTORS && REACTORS[who].has(slug.replace(/^re-|\.\d+$/g, '')) ? PACK.reaction : PACK.callout);
   await write(path.join(OUT, who, `${slug}.wav`), clip);
   const s = seconds(clip);
   console.log(`  ✓ ${rel(path.join(OUT, who, `${slug}.wav`))}  ${s.toFixed(2)}s${s > PACK.maxSeconds ? '  ⚠ long: the model may have added words. Listen, then redo it with --only ' + slug + ' --force' : ''}`);
@@ -311,6 +353,7 @@ async function cmdMake() {
 }
 
 async function cmdPack() {
+  await lines();
   for (const who of (await exists(RAW)) ? await readdir(RAW) : []) {
     const dir = path.join(RAW, who);
     if (who.includes('.')) continue;

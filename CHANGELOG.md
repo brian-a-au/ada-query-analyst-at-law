@@ -8,6 +8,17 @@ The version numbers follow [Semantic Versioning](https://semver.org/). In this g
 - The second number changes when a release adds cases or features.
 - The third number changes when a release only fixes bugs or wording.
 
+## 1.3.0 (2026-12-26)
+
+This release improves how the game looks and sounds, above all on a large screen. Saved games are not affected.
+
+- A case now fills a wide browser window. On a large screen the text, the buttons and the panels grow with the window. Phones and small laptops keep their sizes.
+- The camera moves. It drifts in during a conversation, closes in on a nervous witness, and goes quiet for a moment just before a lie breaks.
+- Ada, Bea, Ingrid and Hunter now have short spoken reactions too.
+- The sound is balanced again. Every voice has the same loudness, the gavel and the impacts are stronger, and the room has a little echo.
+- A list or a table that scrolls can always be scrolled from the keyboard, also on a slow device.
+- All 36 cases were played from start to finish by an automated player in Safari's engine and in Firefox.
+
 ## 1.2.0 (2026-12-26)
 
 This release adds recorded music, more voices and saved copies. Saved games are not affected.

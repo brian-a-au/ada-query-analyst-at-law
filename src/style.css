@@ -30,18 +30,37 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 #app {
   position: relative;
   height: 100dvh;
-  max-width: 1180px;
+  /* As wide as the window. Only a window much wider than it is tall gets bars at the sides: the rooms are 16:9
+     pictures, and past this shape too much of their top and bottom would be cut off. */
+  max-width: max(1180px, calc((100dvh - 190px * var(--ui)) * 2.6));
   margin: 0 auto;
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto;
   background: #000;
 }
 
+/* A big window (src/ui/fit.ts): the words and the controls grow with the picture. `--ui` in a case, `--menu` on the full
+   screens; both are 1 on a laptop or a phone. A length in vw, vh or dvh inside one of these is divided by its factor. */
+:root { --ui: 1; --menu: 1; }
+#box, #hud, #goal, #toast, #gallery, #locks, #slack .win, #shout, #banner .bar, #banner .txt, #puzzle, #invest .pin, #invest .panel,
+#modal .panel, #sheet .panel, #stage > .slam, #stage > .case-tip, #stage > .intro-card, #app > .season-card > * { zoom: var(--ui); }
+#screen > * { zoom: var(--menu); }
+
 /* ================================================================ stage */
 
 /* clip, not hidden: a hidden box can still be scrolled by focus(), which left the picture shifted after a wrong puzzle answer. */
 #stage { position: relative; overflow: hidden; overflow: clip; isolation: isolate; cursor: pointer; }
 #scene { position: absolute; inset: 0; }
+/* The camera (src/ui/camera.ts): `--cam` is how far in it is, `--px` and `--py` where the mouse is, from -1 to 1. */
+#scene { --cam: 0; --cam-t: 0s; --px: 0; --py: 0; }
+#bg, #desk { transition: scale var(--cam-t) cubic-bezier(.3, 0, .3, 1), translate .5s ease-out; }
+#bg { transform-origin: 50% 36%; scale: calc(1.02 + .035 * var(--cam)); translate: calc(var(--px) * -5px) calc(var(--py) * -2px); }
+#desk { transform-origin: 50% -80%; scale: calc(1.01 + .12 * var(--cam)); translate: calc(var(--px) * 7px) 0; }
+#scene.looking #bg, #scene.looking #portrait, #scene.looking #desk, #scene.screen #bg, #scene.screen #portrait, #scene.screen #desk { scale: none; translate: none; transition: none; }
+/* The edges of the room go dark in the moment before a lie breaks. */
+#scene::after { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(ellipse at 50% 38%, transparent 26%, rgba(4, 6, 24, .82) 88%); transition: opacity .35s ease-out; }
+#scene.tense::after { opacity: 1; transition: opacity .7s ease-in; }
+@media (prefers-reduced-motion: reduce) { #bg, #portrait, #desk { scale: none !important; translate: none !important; } }
 #scene.pan-r { animation: panR 0.32s cubic-bezier(.2, .8, .2, 1); }
 #scene.pan-l { animation: panL 0.32s cubic-bezier(.2, .8, .2, 1); }
 #scene.fade { animation: fadeIn 0.4s ease-out; }
@@ -56,7 +75,10 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
   height: 100%; aspect-ratio: 400 / 480;
   --x: -50%;
   transform: translateX(var(--x));
-  transition: transform .2s ease-out;
+  /* Grows about the face. The half-width shift keeps it centred, because --x moves it after it has grown. */
+  transform-origin: 50% 34%; scale: calc(1 + .075 * var(--cam));
+  translate: calc(var(--cam) * 3.75% + var(--px) * 1.5px) 0;
+  transition: transform .2s ease-out, scale var(--cam-t) cubic-bezier(.3, 0, .3, 1), translate var(--cam-t) cubic-bezier(.3, 0, .3, 1);
   pointer-events: none;
 }
 #portrait svg { width: 100%; height: 100%; display: block; overflow: visible; }
@@ -333,7 +355,7 @@ body.no-shake #stage, body.no-shake #portrait.jolt { animation: none !important;
   display: grid; place-items: center; padding: 14px;
 }
 .panel {
-  width: min(900px, 100%); max-height: 92dvh;
+  width: min(900px, 100%); max-height: calc(92dvh / var(--ui));
   display: flex; flex-direction: column;
   background: #0f1638; border: 3px solid var(--box-edge); box-shadow: 0 0 0 3px var(--ink);
   border-radius: 12px; overflow: hidden;
@@ -404,7 +426,7 @@ body.no-shake #stage, body.no-shake #portrait.jolt { animation: none !important;
 
 #sheet .panel { width: min(620px, 100%); }
 #sheet .content { overflow: auto; padding: 14px 16px 18px; }
-.log { max-height: 62dvh; overflow: auto; display: grid; gap: 10px; }
+.log { max-height: calc(62dvh / var(--ui)); overflow: auto; display: grid; gap: 10px; }
 .log .line b { display: block; font-size: 13px; color: var(--muted); }
 .log .line span { font-weight: 600; }
 .log .testimony span { color: var(--testimony); }
@@ -448,7 +470,7 @@ body.no-shake #stage, body.no-shake #portrait.jolt { animation: none !important;
   position: relative;
   min-height: 100%;
   display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); align-items: center; gap: 2vw;
-  padding: 0 max(4vw, calc((100% - 1160px) / 2));
+  padding: 0 max(4vw / var(--menu), calc((100% - 1160px) / 2));
   background: linear-gradient(90deg, rgba(5, 6, 15, .82) 0%, rgba(5, 6, 15, .55) 42%, rgba(5, 6, 15, 0) 68%);
   overflow: hidden;
 }
@@ -496,15 +518,15 @@ body.no-shake #stage, body.no-shake #portrait.jolt { animation: none !important;
      room at its sides (`--side`), so the line-up first moves right into it (`--shift`) and only then gets smaller. */
   .title-screen .hero.group {
     --k: .96;
-    --room: calc(min(92vw, 1160px) - 480px);
-    --side: calc(max(4vw, (100vw - 1160px) / 2) - 4vw);
-    --h: min(90dvh, 760px, calc((var(--room) + var(--side)) / var(--k)));
+    --room: calc(min(92vw / var(--menu), 1160px) - 480px);
+    --side: calc(max(4vw / var(--menu), (100vw / var(--menu) - 1160px) / 2) - 4vw / var(--menu));
+    --h: min(90dvh / var(--menu), 700px, calc((var(--room) + var(--side)) / var(--k)));
     --shift: clamp(0px, calc(var(--h) * var(--k) - var(--room)), var(--side));
     translate: var(--shift) 0;
   }
   .title-screen .hero.group.n4 { --k: .99; }
 }
-.title-screen .hero { --h: min(90dvh, 760px); align-self: end; height: var(--h); position: relative; z-index: 1; }
+.title-screen .hero { --h: min(90dvh / var(--menu), 760px); align-self: end; height: var(--h); position: relative; z-index: 1; }
 /* The line-up: the lead on the right, pointing back across the others, who step down to the left.
    Offsets are in hero heights, so the group keeps its shape at any size. */
 .title-screen .hero .m { position: absolute; bottom: 0; aspect-ratio: 3 / 4; }
@@ -1168,7 +1190,7 @@ html[data-text='larger'] #text.failed .fail-msg { font-size: clamp(18px, 2.3vw, 
 .msg-screen.preread .kicker { text-align: center; }
 .msg-screen.preread h1 { font-size: clamp(34px, 6vw, 60px); color: var(--paper); text-align: center; transform: rotate(-1deg); }
 .msg-screen.preread .menu { justify-self: center; }
-.msg-screen.preread .doc { margin: 10px 0 4px; padding: 16px 20px; background: var(--paper); color: var(--ink); border: 3px solid var(--ink); border-radius: 10px; box-shadow: 0 6px 0 rgba(0, 0, 0, .4); white-space: pre-wrap; font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: 14px; line-height: 1.6; max-height: 52vh; overflow: auto; }
+.msg-screen.preread .doc { margin: 10px 0 4px; padding: 16px 20px; background: var(--paper); color: var(--ink); border: 3px solid var(--ink); border-radius: 10px; box-shadow: 0 6px 0 rgba(0, 0, 0, .4); white-space: pre-wrap; font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: 14px; line-height: 1.6; max-height: calc(52vh / var(--menu)); overflow: auto; }
 .msg-screen.preread .median { font-size: 14px; color: var(--muted); text-align: center; }
 
 /* Hunch's memory. */
@@ -1444,7 +1466,7 @@ body.no-shake #portrait.breakdown { animation: none; }
 .gallery-screen .thumb.locked { display: grid; place-items: center; min-height: 120px; color: var(--muted); border-style: dashed; cursor: default; }
 .gallery-screen .viewer { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; align-content: center; gap: 10px; padding: 3vh 3vw; background: rgba(4, 6, 20, .94); }
 .gallery-screen .viewer[hidden] { display: none; }
-.gallery-screen .viewer img { max-width: 100%; max-height: 76vh; object-fit: contain; border-radius: 8px; }
+.gallery-screen .viewer img { max-width: 100%; max-height: calc(76vh / var(--menu)); object-fit: contain; border-radius: 8px; }
 .gallery-screen .viewer .cap { margin: 0; font-weight: 800; color: #dfe4ff; }
 .gallery-screen .viewer .row { display: flex; gap: 10px; }
 .gallery-screen .viewer button { min-width: 48px; min-height: 44px; padding: 6px 16px; border-radius: 8px; border: 2px solid #fff; background: #1c2a6b; color: #fff; font: inherit; font-weight: 800; }

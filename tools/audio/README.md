@@ -54,9 +54,13 @@ How it fits together:
 
 These are new performances in stock voices. Never ask the model to imitate an actor or the delivery of another game, and never use clips ripped from one.
 
+## Loudness
+
+Every clip is packed to a set loudness (`PACK` in `config.mjs`), so a hum and a short laugh seem equally loud. `npm run voice:pack` packs every clip again from the raw takes, free. `npm run sound:levels` plays the effects, voices, music and room tones through the game's own mixer and prints how loud each one is. Run it after you add or change a sound. An effect's own place in the mix is in `TRIM` in `src/ui/audio.ts`.
+
 ## Spoken reactions
 
-Skyler, Brad, Elliot and Hunch also gasp, chuckle, hum and give rulings. The lines are in `src/data/reactions.ts`, with a delivery note and a number of takes for each. `npm run voice:make` records them with the callouts, as `voice/<who>/re-<name>.wav`. The speech model allows 100 requests a day on the first paid tier. When that runs out, set `GEMINI_TTS_MODEL` to the next model in `MODELS`, and record the whole of one speaker with the same model so that the voice stays the same.
+Skyler, Brad, Elliot, Hunch, Ada, Bea, Ingrid and Hunter also gasp, chuckle, hum and give rulings. The lines are in `src/data/reactions.ts`, with a delivery note and a number of takes for each. `npm run voice:make` records them with the callouts, as `voice/<who>/re-<name>.wav`. The speech model allows 100 requests a day on the first paid tier. When that runs out, set `GEMINI_TTS_MODEL` to the next model in `MODELS`, and record the whole of one speaker with the same model so that the voice stays the same.
 
 ## Music
 

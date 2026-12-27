@@ -257,6 +257,11 @@ export class Game {
     this.track = track;
     this.view.setMusic(track);
   }
+  /** The beat before the shout that breaks a testimony: the music stops. */
+  private async quiet(witness: Character) {
+    this.setTrack(null);
+    await this.view.tension(witness);
+  }
   private async scored(track: Track, play: () => Promise<void>): Promise<void> {
     const before = this.track;
     this.setTrack(track);
@@ -502,6 +507,7 @@ export class Game {
             if (st.define?.answers && a.evidence === st.define.answers) {
               this.view.setGoal(null);
               await this.slam(a.evidence, true);
+              await this.quiet(speaker);
               await this.view.shout(player, st.define.objection ?? st.objection ?? SHOUTS.objection, this.spotOf(player.id));
               await this.view.breakdown(speaker);
               this.setTrack('reveal');
@@ -531,6 +537,7 @@ export class Game {
             if (matches(a, st.contradiction) || st.also?.some((x) => matches(a, x))) {
               this.view.setGoal(null);
               await this.slam(a.evidence, true);
+              await this.quiet(speaker);
               await this.view.shout(player, st.objection ?? SHOUTS.objection, this.spotOf(player.id));
               await this.view.breakdown(speaker);
               this.setTrack('reveal');

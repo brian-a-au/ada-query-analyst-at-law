@@ -193,7 +193,7 @@ npm test               # unit tests, the case validator and an auto-player for e
 npm run play:browser   # plays whole cases in a headless browser
 ```
 
-`npm run play:browser` needs Chromium for Playwright. Install it once with `npx playwright install chromium`.
+`npm run play:browser` needs Chromium for Playwright. Install it once with `npx playwright install chromium`. Add `-- --webkit` or `-- --firefox` to play in another browser, after you install that one the same way, and `-- --wide` for a large window.
 
 The live site updates when a release is made. Pushing a tag such as `v1.0.0` runs `.github/workflows/release.yml`. It builds the game, creates a GitHub Release with the notes from [CHANGELOG.md](CHANGELOG.md) and a zip of the build, and publishes the build to GitHub Pages.
 
