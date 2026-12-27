@@ -8,9 +8,9 @@ The version numbers follow [Semantic Versioning](https://semver.org/). In this g
 - The second number changes when a release adds cases or features.
 - The third number changes when a release only fixes bugs or wording.
 
-## Unreleased
+## 1.4.0 (2026-12-26)
 
-This release adds three ways to play. Saved games are not affected.
+This release adds three ways to play and a cover for every case. Saved games are not affected.
 
 - A closed case now opens on its case file. The file shows how you did, and it lists the parts of the case. You can go straight to one part, e.g., to find an extra you missed. Your grade does not change when you start from a part.
 - Every case has an illustrated cover. You see it on the case list and on the case file.
