@@ -2,6 +2,9 @@ import type { Spot } from './types';
 
 export type TextSpeed = 'slow' | 'normal' | 'fast' | 'instant';
 
+/** How long auto-play leaves a line up. */
+export type AutoSpeed = 'slow' | 'normal' | 'fast';
+
 export interface Settings {
   textSpeed: TextSpeed;
   shake: boolean;
@@ -15,6 +18,8 @@ export interface Settings {
   textSize?: 'normal' | 'large' | 'larger';
   /** Testers only: opens New Game+ before every case is closed. Toggled by poking the title logo ten times. */
   plusTest?: boolean;
+  /** Lines move on by themselves, at reading speed. Missing means off. */
+  auto?: AutoSpeed;
 }
 
 /** Where to pick a case back up. Saved at every top-level step. */
@@ -33,6 +38,8 @@ export interface Checkpoint {
   tried?: Record<string, string[]>;
   /** The case's one-time rescue (`Case.rescue`) has been used. */
   rescued?: boolean;
+  /** Started from a part in the case file (`parts.ts`), so its verdict is not a grade for the whole case. */
+  part?: boolean;
   /**
    * The shape of the case script when this was saved (`scriptKey`). Steps are saved by position, so a game
    * update that adds or removes a step would resume at the wrong one: a different shape starts the case over.
@@ -92,7 +99,7 @@ function readCheckpoint(v: unknown): Checkpoint | null {
   return {
     caseId: v.caseId, step: Math.floor(v.step), credibility: v.credibility, owned: ids(v.owned), seen: ids(v.seen), spot: v.spot as Spot,
     retry: { step: Math.floor(r.step), owned: ids(r.owned), spot: r.spot as Spot },
-    ...(inv ? { inv } : {}), ...(tried ? { tried } : {}), ...(v.rescued === true ? { rescued: true } : {}), ...(isId(v.script) ? { script: v.script } : {}),
+    ...(inv ? { inv } : {}), ...(tried ? { tried } : {}), ...(v.rescued === true ? { rescued: true } : {}), ...(v.part === true ? { part: true } : {}), ...(isId(v.script) ? { script: v.script } : {}),
   };
 }
 

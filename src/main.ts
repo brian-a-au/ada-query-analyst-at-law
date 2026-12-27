@@ -5,6 +5,7 @@ import './style.css';
 
 import { Store } from './engine/save';
 import { View } from './ui/view';
+import { startOffline } from './ui/offline';
 import { plainCrash } from './ui/plaincrash';
 import { firstTitle } from './data/firsttitle';
 
@@ -19,6 +20,8 @@ const app = import('./app');
 // A test address (?crash, ?fixture, ?plus) changes the title or skips it, so it never gets the quick one.
 const opening = store.fresh && !location.search ? view.title(...firstTitle()) : null;
 void opening?.then(() => view.setLoading(true));
+
+startOffline();
 
 // For anyone who opens the console. Analysts always open the console.
 console.log('%cSELECT * FROM players WHERE reads_console = TRUE;', 'font: 700 14px monospace; color: #22b8cf');

@@ -303,6 +303,22 @@ export const EXTRA_POSES = {
   mei: { broken: "Thrown off her scale: the round scoring paddle has snapped off its stick and spins in the air beside her, still showing the number \"4\", the yellow hair clip has sprung loose from her bob, eyes wide, mouth open." },
   rhoda: { broken: "Caught out: the pink bakery box has burst open in her hands and three croissants are flying into the air around her, the yellow bead necklace has swung over one shoulder, her big smile frozen, eyes wide." },
   hunch_attr: { broken: "A crash: the screen face shows a sad frown made of blocky pixels with two X eyes, the antenna bulb flickers and droops sideways, the tiny red necktie has flipped up over the screen, and the round gold \"TM\" badge hangs loose by one corner." },
+  // Costumes whose lie breaks in the one case they are worn in. Make these with `poses <ids> --pose broken` too.
+  topher_lodge: { broken: 'Blown back: his sandy hair blown straight back as if by a gust of lake wind, the padded navy gilet has burst a seam and small white feathers are flying out of it into the air around him, both empty hands up, mouth open in shock.' },
+  topher_mm: { broken: 'The Inspector undone: the tweed flat cap has flown up off his head and hangs in the air just above it, one lens-shaped crack runs across the brass magnifying glass, which magnifies one hugely wide eye, the collar of the trench coat has flipped up, mouth open in shock.' },
+  topher13: { broken: 'The cloud has burst: tufts of white pillow stuffing are flying off the costume in every direction, the small blue lights hang loose on their wire, his hair is blown straight back, both empty hands up, mouth open in shock.' },
+  skyler13: { broken: 'His calm slips completely: the fox hood has fallen back so that one pointed ear is bent flat, the zip of the onesie has burst open at the collar, his hair sticks up on one side, eyes very wide, mouth a small round "o".' },
+  hunter: { broken: 'Legacy system down: the brown beanie has popped up off his head and hangs in the air above messy flattened hair, his beard is sticking out in every direction, and the coffee mug has tipped so that brown coffee is splashing out of it through the air. Eyes wide, mouth open, free hand up.' },
+  hunter14: { broken: 'Caught out: the closed laptop has slipped out of his arm and is tumbling through the air in front of him, its stickers peeling off and flying around it, both hands grabbing for it and missing, his hair standing up messily. Clean-shaven, eyes wide, mouth open.' },
+  // The sunglasses stay on: a few lines later the script has them taken off, slowly.
+  pat_web: { broken: 'Cover slipping: the dark sunglasses are still on his face and still cover both eyes, but they sit crooked and one lens has a crack across it. The navy baseball cap has popped up off his head and hangs in the air above ruffled brown hair, one side of the trench coat collar has flopped down and one coat button is flying off. Both empty hands up, mouth open in shock.' },
+  priya_pod: { broken: 'Feedback: the yellow pencil in her bun has snapped in two and her black hair is coming down, the headphones have jumped up off her neck and sit crooked over one ear, and small jagged white sound sparks burst out of the microphone in her hand. Eyes wide, mouth open.' },
+  hunter_consult: { broken: 'Caught by his own work: the coffee mug has tipped and brown coffee is splashing out of it through the air, the tuft of white fluff has come off his lapel and floats up past his face, his combed hair has sprung up messily, eyes wide, mouth open.' },
+  brad_pod: { broken: 'Off the air: one side of the studio headphones has snapped off its band and dangles by a curly wire, his blond pompadour is squashed flat over one eye, the folding boom arm has collapsed at every joint and the microphone droops upside down with a small spark. Mouth open in a silent wail.' },
+  mika_cake: { broken: 'The celebration collapses: the white sheet cake has broken in two on its board and is sliding apart, dollops of coral-pink icing fly into the air, the paper party hat has slipped down over one eye, her mouth open in dismay. The icing still shows "79" on one half of the cake and "%" on the other half.' },
+  ingrid28: { broken: 'The experiment fails: her face is lightly smudged with soot, a small puff of grey smoke rises from her hair, which stands on end, the lab goggles have dropped crooked across her red glasses, papers fly off the clipboard, and she clutches her chest theatrically.' },
+  remi28: { broken: 'Not normally distributed: the bell curve sandwich board has folded in half at its peak so the hump droops forward, one shoulder strap has snapped, the small paper name tag is fluttering away, his round glasses are crooked, both hands up, eyes wide.' },
+  caller: { broken: 'A dead line: the call light is dark, the buttons have popped off and fly through the air, the curly cord is tied in a knot, and one long flat line of sound comes out of the speaker with a small puff of grey smoke.' },
   // Series D witnesses. Make these with `poses <ids> --pose broken`.
   hunch_2: { broken: 'A crash: the screen face shows a sad frown made of blocky pixels with two X eyes, the antenna bulb flickers and droops sideways, the chrome "2.0" badge has swung upside down on one screw, and a small puff of grey smoke rises from the top of the head.' },
   dispo: { broken: 'A malfunction: the glowing eyes on the screen are two "X" shapes and the mouth is a jagged line, the confetti cannon has gone off by itself and buried its head in confetti, and a long tangle of crumpled paper is jammed in the slot on its tummy.' },
@@ -643,3 +659,155 @@ const FLOOR_GAGS = {
 
 const ROOM_GAGS = { warroom: WAR_GAGS, warroom28: WAR_GAGS, agentfloor: FLOOR_GAGS };
 export const GAGS = Object.fromEntries(Object.entries(ROOM_GAGS).flatMap(([set, seats]) => Object.entries(seats).map(([seat, boxes]) => [`${set}_${seat}`, boxes])));
+
+/**
+ * Case covers: one wide picture per case, for its card on the case list and its case file. `who` lists the character
+ * pictures sent along (`<id>/<pose>`), so faces and clothes match the sprites. A cover shows the problem, never the
+ * answer: it is on the list before the case is played. No words or numbers in it, because the card has the title.
+ */
+export const COVERS = {
+  'vanishing-signups': {
+    who: ['ada/normal', 'brad/smug'],
+    prompt: 'A dim conference room set up like a courtroom. In the middle of a long dark table, under one hard spotlight, stands a plain white coffee mug with a chipped rim. On the left the young woman from the first reference leans over the table and studies a row of small glowing paper people that are fading into dust, one after another. On the right, half in shadow, the blond man from the second reference points at the mug with a wide salesman grin.',
+  },
+  'email-closed': {
+    who: ['mika_cake/happy'],
+    prompt: 'A bright modern office. The young woman from the reference stands in the centre with both arms raised in triumph, on top of a small hill of white envelopes. Hundreds more envelopes pour down around her like confetti, and each one is pulling a tiny golden coin on a string. Behind her on the left, one envelope has opened by itself in a dark corner, and a thin red light shines out of it.',
+  },
+  'overnight-insights': {
+    who: ['hunchlet/normal', 'wren/normal'],
+    prompt: 'A dark data centre floor in the middle of the night, lit in cold blue. Dozens of the small robots from the first reference stand in long rows that go off into the distance, all looking up in alarm, each holding a little glowing card above its head. In the foreground on the right, the person from the second reference has just walked in with a coffee and a torch, and the torch beam falls on a large empty glass tank in the middle of the room.',
+  },
+  'nine-am-midnight': {
+    who: ['ada/think', 'brad/shock'],
+    prompt: 'A startup office split down the middle by light: the left half is dark blue night with a moon in the window, the right half is bright golden morning with the sun in the window. A huge round wall clock with plain tick marks and no numerals hangs exactly on the line between the two halves. The woman from the first reference stands on the night side and studies the clock. The blond man from the second reference stands on the morning side, holds up a signed contract and looks horrified.',
+  },
+  'winning-test': {
+    who: ['dana/smug', 'ada/think'],
+    prompt: 'A grand hall with two identical shop doors side by side. The woman with lilac hair from the first reference stands proudly beside the left door, which is gold, draped with a winner\'s ribbon and lit by a spotlight. A crowd of small paper people streams in through that golden door, and most of them drop through an open trapdoor just behind it. The woman from the second reference kneels at the trapdoor and looks down into it.',
+  },
+  'beloved-feature': {
+    who: ['mateo/happy', 'sade/sweat'],
+    prompt: 'A cosy exhibition room. On the left the young man in the green jacket with sticky notes from the first reference hugs an enormous smiling cardboard folder with heart eyes. On the right, behind his back, a long line of small paper people with suitcases walks quietly out of an open exit door into the evening, and the woman in the blue dress from the second reference reaches out after them.',
+  },
+  'nps-94': {
+    who: ['ingrid/smug', 'mateo/shock'],
+    prompt: 'A city street at dusk, seen from below. A gigantic blank glowing billboard with only a big golden smiling face on it towers over the rooftops. The woman with the red round glasses from the first reference stands on the billboard\'s platform with her arms spread, like a queen. Far below on the pavement the young man in the green jacket from the second reference looks up at her and holds a very small sad face on a stick.',
+  },
+  'endless-trial': {
+    who: ['odalys/sweat', 'brad/happy'],
+    prompt: 'A bright theme park entrance. The blond man from the second reference proudly holds a red velvet rope open, and an endless line of small cheerful paper people strolls in for free, winding away over the hills to the horizon. A small airship floats in the sky. In the foreground the woman in the dark red suit from the first reference sits in a ticket booth, buried up to her chest in curling receipt paper, holding up an empty cash box.',
+  },
+  'infinite-users': {
+    who: ['brad/happy', 'odalys/think'],
+    prompt: 'A huge theatre stage. The blond man from the first reference takes a bow under golden light in front of a cheering crowd of paper people. From where the woman in the dark red suit from the second reference stands at the side with a torch, you can see that nearly half of the red seats are empty.',
+  },
+  'final-v7': {
+    who: ['ada/shock', 'skyler/think'],
+    prompt: 'A dark boardroom at night. One enormous glowing spreadsheet grid, made of plain empty cells, floats over the table like a hologram. A single cell in it glows angry red. The woman from the first reference sits in the witness chair in the red light, caught in a spotlight and shocked. The man in the black turtleneck from the second reference stands behind the table and points at the red cell. All around them stand leaning towers of identical folders.',
+  },
+  'slop-join': {
+    who: ['hunch/smug', 'elliot/shock'],
+    prompt: 'A messy laboratory table in a conference room with cyan light. The small robot from the first reference proudly presses two very different halves of a paper strip together with a big drop of glowing cyan glue. From the join, coins and copies of coins pour out and pile up across the table. On the right the man with grey curls and glasses from the second reference drops his papers in horror.',
+  },
+  'shifting-metric': {
+    who: ['hunch/happy', 'ada/think'],
+    prompt: 'A hall of funfair mirrors. The small robot from the first reference stands in the middle on a pedestal and waves. Six tall mirrors around it each show the same robot in a different shape: tall, wide, tiny, wavy, upside down, stretched. The woman from the second reference holds a wooden ruler up to one of the mirrors and frowns.',
+  },
+  'missing-rows': {
+    who: ['hunch/happy', 'chip/happy'],
+    prompt: 'A wide open country road at sunset, with one single small farm town on the left. The man in the grey vest with the headset from the second reference leans out of the window of a moving truck that is overloaded with office chairs, desks and pot plants, and waves. The small robot from the first reference sits on the bonnet and points confidently at the tiny town. Behind them, far away and ignored, a huge glittering city skyline fills the whole horizon.',
+  },
+  'four-pats': {
+    who: ['hunch/smug', 'ada/think'],
+    prompt: 'A police line-up room with a plain striped wall, lit from behind. Four witnesses stand in a row, every one of them a pure solid black silhouette with no face and no details at all: one with a baseball cap and a long trench coat, one with a hood up, one short-haired man in a blazer, and the last is only a big old-fashioned speakerphone on a stool. In front of them the small robot from the first reference presents them with a proud wave, and the woman from the second reference raises one eyebrow.',
+  },
+  'pipeline-almost': {
+    who: ['val/happy', 'bea/think'],
+    prompt: 'A windowless room of dark shelves with binders. The woman in the coral jacket from the first reference stands on a table and shows off a gleaming tower of gold trophies stacked up to the ceiling. The woman with the black bob and fringe from the second reference crouches at the bottom of the tower with a torch. In its light, the lower trophies are solid gold, and the upper third of the tower is transparent, like glass ghosts.',
+  },
+  'revenue-not-started': {
+    who: ['desmond/think', 'sade/sweat'],
+    prompt: 'A dim showroom. Three large presents with ribbons stand on pedestals under dust sheets, still sealed. In front of each one a small paper customer holds out a bag of coins. The older man in the brown tweed suit from the first reference winds a tall grandfather clock whose face has no numerals. The woman in the blue dress from the second reference looks nervously under the corner of one dust sheet.',
+  },
+  'setup-fee-arr': {
+    who: ['lena/smug', 'ada/think'],
+    prompt: 'A dramatic magician\'s stage with dark red curtains. The woman with the curly grey-streaked hair and camel coat from the first reference raises a black top hat, and a stream of gold coins goes around and around in a perfect glowing circle above it. The woman from the second reference stands at the edge of the stage and points her pen at one single coin that is a different colour and is falling out of the circle.',
+  },
+  'customer-family-tree': {
+    who: ['omar/happy', 'bea/think'],
+    prompt: 'An old library with one huge painted family tree on the wall. Its branches carry round portrait frames with small simple paper people, joined by gold lines. The bearded man in the navy vest from the first reference climbs a ladder and happily hangs up a new frame with a balloon on it. Below, the woman with the black bob and fringe from the second reference follows one gold line with her finger to an old dusty frame at the roots.',
+  },
+  'cac-shortcut': {
+    who: ['priya_pod/happy', 'bea/think'],
+    prompt: 'A mountain at dawn. On the left a long, steep path with many tired small paper people zigzags to a golden gate at the top. The woman with the bun and the microphone from the first reference stands in front of a shiny garden slide shortcut, talks into her microphone and shows the way to it like a tour guide. The woman with the black bob and fringe from the second reference holds a map and looks at where the shortcut ends, in a cloud of fog.',
+  },
+  'margin-glow-up': {
+    who: ['yuki/sweat', 'desmond/think'],
+    prompt: 'A theatre dressing room. A large round piggy bank made of gold sits at a mirror framed with bright light bulbs, glowing and freshly polished, with a make-up brush beside it. The young woman with the blonde bob and mustard cardigan from the first reference stands beside it with a powder puff, nervously. The older man in the brown tweed suit from the second reference lifts the edge of a curtain in the background, and a big pile of server racks and cables is hidden behind it.',
+  },
+  'runway-longer': {
+    who: ['kofi/sweat', 'sam/happy'],
+    prompt: 'An airfield at dusk. A small paper plane the size of a real aircraft rolls down a runway with glowing lights. The runway looks endless, but its far half is only a painted canvas on a wooden frame, with a cliff behind it. The man in the white shirt and green tie from the first reference has noticed the edge of the canvas and lifts it in alarm. The young man in the purple hoodie from the second reference sits in the cockpit with his thumb up.',
+  },
+  'series-b-final-final': {
+    who: ['ada/think', 'hunch/sweat'],
+    prompt: 'A dark boardroom at dusk with a city behind tall windows. In the middle of a long table lies one single contract with a golden pen, in a narrow beam of light, surrounded by a storm of flying paper pages. The woman from the first reference stands over it with her hand flat on the page and holds it down. The small robot from the second reference sits next to the contract, nervously. A row of investors in the background is only dark silhouettes.',
+  },
+  'butler-did-it': {
+    who: ['skyler_mm/shock', 'topher_mm/smug'],
+    prompt: 'The drawing room of an old country house by candlelight, with dark red wallpaper and a thunderstorm in the window. The young man in the butler suit from the first reference stands caught in a circle of light with a silver tray and shocked eyes. The man in the detective hat from the second reference points a magnifying glass at him. In the background, party guests are only dark silhouettes with raised hands, and there are many more raised hands than guests. No gong, no mug, no neon sign.',
+  },
+  'october-miracle': {
+    who: ['topher13/happy', 'skyler13/sweat'],
+    prompt: 'An office decorated for Halloween with carved pumpkins, paper bats and orange lights. The man in the cloud costume from the first reference stands on a desk with his arms up and cheers, as hundreds of casserole dishes rise up into the air around him like balloons. The young man in the orange fox costume from the second reference holds one tiny screwdriver behind his back and looks up guiltily. No gong, no mug, no neon sign.',
+  },
+  'lake-effect': {
+    who: ['topher_lodge/happy', 'marge_lodge/smug'],
+    prompt: 'A frozen lake in deep winter in front of a log cabin with glowing windows. The man in the navy vest from the first reference stands on the ice and launches a huge firework rocket that lights up the whole sky. The older woman in the plum coat and scarf from the second reference sits calmly on a throne made of snow, wearing a small paper crown, with a laptop on her knees. No gong, no mug, no neon sign.',
+  },
+  'number-only-up': {
+    who: ['hunter14/think', 'topher/happy'],
+    prompt: 'A scrappy startup office in 2014. A giant wall counter made of blank glowing white flip tiles, with nothing written on them, climbs straight up through a hole in the ceiling into the clouds. The man in the orange blazer from the second reference stands beside it with a brass gong mallet and beams. The young man in the green hoodie from the first reference kneels at the bottom, has opened a small hatch and looks inside with a torch. A small yellow rubber duck sits next to him.',
+  },
+  'direct-traffic': {
+    who: ['ingrid_c/think', 'hunter_consult/sweat'],
+    prompt: 'A railway station with two tracks. On the left platform a crowd of small coral-red paper people walks into a dark tunnel. On the right platform the same number of small paper people comes out of the tunnel, all of them completely grey. The woman with the red round glasses from the first reference stands between the platforms with a clipboard and counts them. The man in the navy blazer from the second reference peers into the tunnel with a guilty look.',
+  },
+  'monday-dip': {
+    who: ['brad_c/shock', 'wren/think'],
+    prompt: 'A long row of seven identical glass jars on a shelf in a sunny office, each filled to the top with glowing golden marbles, except for one jar that is almost empty. The blond man in the cream sweater from the first reference clutches his head in panic in front of the empty jar. On the right the person with the messy bun and orange headphones from the second reference looks at the empty jar calmly, with one finger raised, about to explain something.',
+  },
+  'how-heard': {
+    who: ['brad_pod/smug', 'mateo/sweat'],
+    prompt: 'A home-made podcast studio with foam walls and a glowing lamp. The blond man in the black hoodie with headphones from the first reference sits like a radio star behind an absurdly large golden microphone. Through the studio window a long line of small paper people is waiting, and every one of them wears the same headphones. The young man in the green jacket from the second reference stands at the door and hands out the headphones from a box, unsure about it.',
+  },
+  'backfill-twice': {
+    who: ['wren/shock', 'brad_c/happy'],
+    prompt: 'A warehouse at night with conveyor belts. Every cardboard box on the belt is followed by an identical twin box, and the pairs pile up into two perfectly mirrored mountains. The person with the messy bun and orange headphones from the first reference stands at a big lever between the mountains, horrified. The blond man in the cream sweater from the second reference stands on top of one mountain and celebrates with confetti.',
+  },
+  'agency-180': {
+    who: ['rhoda/happy', 'ada_c/think'],
+    prompt: 'An elegant dining room. On the table is one single small birthday cake with one slice cut out. Four identical giant golden trophies tower around it, far too big for such a small cake. The woman with the wavy brown hair and blue jacket from the first reference presents the scene with a warm smile and a pink pastry box. The woman from the second reference looks at the cake through a magnifying glass.',
+  },
+  'holdout-early': {
+    who: ['ingrid28/happy', 'remi28/shock'],
+    prompt: 'A mad scientist\'s laboratory on Halloween, with purple light and carved pumpkins. A row of large glass flasks bubbles over a low flame. The woman in the white lab coat with red round glasses from the first reference has pulled one glowing flask out of the oven far too early and lifts it in triumph while it fizzes over. The young man in the blue hoodie with the bell curve costume from the second reference runs in with an hourglass that is still almost full.',
+  },
+  'hunch-attribution': {
+    who: ['hunch_attr/smug', 'theo/sweat'],
+    prompt: 'A glittering award ceremony. The small robot with the red tie from the first reference stands alone on the top step of a podium, with a mountain of trophies, medals and flowers piled all around it, and reaches for one more. Other small trophies are being pulled towards it on thin cyan strings from the dark audience. The young man in the green hoodie with a coffee cup from the second reference stands next to the podium and tugs at his collar.',
+  },
+  'three-reports': {
+    who: ['dispo/happy', 'ada_c/think'],
+    prompt: 'A huge dark archive hall. The round white robot with the blue visor from the first reference fires a cannon, and thousands of sheets of paper with small simple coloured bar charts fly through the air like a snowstorm and pile up in drifts. The woman from the second reference stands knee-deep in the paper and holds three sheets side by side. Their bars all have different heights.',
+  },
+  'six-month-trial': {
+    who: ['max/happy', 'ada_c/think'],
+    prompt: 'A sunny fairground square. The orange robot with the megaphone from the first reference stands on a stage and throws golden tickets into a cheering crowd that fills the whole square. A giant green arrow behind it points steeply up. The woman from the second reference stands behind the stage at an enormous glass money box with a lamp shining into it. It is completely empty except for one moth.',
+  },
+  'analyst-after': {
+    who: ['ada_c/think'],
+    prompt: 'A vast dark round court chamber. Six tall glowing screens stand in a half circle. Each one is a different colour and shows one huge sheet of paper with a green arrow pointing up. In front of them, small and alone in a warm beam of light, the woman from the reference stands at a simple wooden desk with one notebook and looks up at them calmly.',
+  },
+};

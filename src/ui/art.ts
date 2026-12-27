@@ -46,5 +46,7 @@ export const backgroundArt = (spot: Spot | string) => urls.get(`bg/${spot}`) ?? 
 /** Optional key art for the title screen at one stage of the game (see `src/data/titles.ts`). */
 export const titleArt = (stage: string) => urls.get(`title/${stage}`) ?? null;
 export const deskArt = (spot: Spot | string) => urls.get(`desk/${spot}`) ?? null;
+/** A case's cover, on its card and its case file: `src/assets/art/cover/<case id>.webp`. A New Game+ copy has the same one. */
+export const coverArt = (id: string) => urls.get(`cover/${id.replace(/\+$/, '')}`) ?? null;
 /** A picture of one piece of evidence, shown in the Evidence Drive: `src/assets/art/prop/<pic>.webp` (see `Evidence.pic`). */
 export const propArt = (pic: string) => urls.get(`prop/${pic}`) ?? null;

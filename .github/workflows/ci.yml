@@ -5,7 +5,7 @@
 # browser: plays whole cases in headless Chromium by clicking the real buttons (npm run play:browser),
 #          at the laptop size and then at the phone size.
 #          It is a separate job so that a slow or stuck browser never hides the result of `check`.
-# more:    a few cases in Safari's engine and Firefox, and in a large window. Run every case there by hand before a release
+# more:    a few cases in Safari's engine and Firefox, and in a large window, and playing without a connection. Run every case there by hand before a release
 #          (npm run play:browser -- --all --webkit, and --firefox).
 name: CI
 
@@ -83,6 +83,9 @@ jobs:
       - run: npm run play:browser -- slop-join fixture-triage --webkit --phone
       - run: npm run play:browser -- direct-traffic --firefox
       - run: npm run play:browser -- backfill-twice --wide
+      - run: npm run build
+      - run: npm run play:offline
+      - run: npm run play:offline -- --webkit
       - name: Keep the report and screenshots when a case fails
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

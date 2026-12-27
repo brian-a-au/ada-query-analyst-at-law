@@ -645,6 +645,69 @@ async function newPlayer() {
   return bad;
 }
 
+// ---------------------------------------------------------------- a closed case's file, and auto-play
+// A closed case opens on its file. A part starts the case there with full Credibility, auto-play reads its lines by itself
+// and stops at the question, and the grade the player had is still there.
+async function caseFile() {
+  const bad = [];
+  const ctx = await browser.newContext({ viewport: phone ? { width: 360, height: 640 } : DESK, ...(phone ? PHONE : {}) });
+  const page = await ctx.newPage();
+  page.on('console', (m) => m.type() === 'error' && bad.push(m.text().slice(0, 300)));
+  page.on('pageerror', (e) => bad.push(e.message));
+  const axe = async (where) => {
+    const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+    for (const v of r.violations) bad.push(`${where}: axe ${v.id}: ${v.help} (${v.nodes.slice(0, 2).map((n) => n.target.join(' ')).join(', ')})`);
+  };
+  const id = MAIN[0];
+  await page.goto(url);
+  await page.waitForSelector('#screen [data-go=select]');
+  await page.evaluate((c) => localStorage.setItem('objection-handling.save.v1', JSON.stringify({ version: 1, completed: [c], best: { [c]: 2 }, checkpoint: null, settings: { textSpeed: 'instant', shake: true } })), id);
+  await page.reload();
+  await page.waitForSelector('#screen [data-go=select]');
+  await page.waitForTimeout(700); // a screen takes no tap in its first moments
+  await page.click('#screen [data-go=select]');
+  await page.click(`#screen [data-go="${id}"]`);
+  await page.waitForSelector('.file-screen .parts');
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: `${out}/casefile.png` });
+  await axe('case file');
+  const wide = await page.evaluate(() => document.querySelector('#screen').scrollWidth - document.querySelector('#screen').clientWidth);
+  if (wide > 0) bad.push(`the case file is ${wide}px too wide`);
+  const small = await page.locator('.file-screen button').evaluateAll((list) => list.filter((b) => b.getBoundingClientRect().height < 40).length);
+  if (small) bad.push(`${small} buttons on the case file are under 40px tall`);
+  await page.click('.file-screen [data-go="part:1"]');
+  await page.waitForSelector('#box.waiting');
+  // Auto-play is turned on the way a player does it: A on a keyboard, the Menu on a phone.
+  if (phone) {
+    await page.click('#settings-btn');
+    await page.click('#sheet [data-auto=fast]');
+    await page.screenshot({ path: `${out}/menu.png` });
+    await axe('Menu');
+    await page.click('#sheet .resume');
+  } else await page.keyboard.press('a');
+  if (await page.locator('#auto').isHidden()) bad.push('auto-play is on, and the AUTO tag does not show');
+  const first = await page.textContent('#text');
+  // Nobody touches anything from here on. The lines have to move, and stop at the first question.
+  await page.waitForFunction((was) => document.querySelector('#text').textContent !== was, first, { timeout: 15_000 }).catch(() => bad.push('auto-play does not move the first line on'));
+  await axe('auto-play');
+  await page.screenshot({ path: `${out}/auto.png` });
+  // The drive holds the clock.
+  await page.waitForSelector('#box.waiting');
+  await page.click('#drive-btn');
+  const held = await page.textContent('#text');
+  await page.waitForTimeout(6000);
+  if ((await page.textContent('#text')) !== held) bad.push('auto-play moves a line on behind the Evidence Drive');
+  await page.click('#modal .close');
+  if (!phone) await page.keyboard.press('a');
+  else await page.click('#auto');
+  if (await page.locator('#auto').isVisible()) bad.push('auto-play does not turn off');
+  const save = await page.evaluate(() => JSON.parse(localStorage.getItem('objection-handling.save.v1')));
+  if (save.best[id] !== 2) bad.push(`the grade changed to ${save.best[id]}`);
+  if (save.checkpoint?.part !== true || save.checkpoint.credibility !== 5) bad.push(`the saved game is not a part of the case with full Credibility: ${JSON.stringify(save.checkpoint)?.slice(0, 160)}`);
+  await ctx.close();
+  return bad;
+}
+
 // ---------------------------------------------------------------- run
 const report = {};
 let failed = 0;
@@ -662,6 +725,13 @@ if (phone && engine !== firefox) {
   report.newPlayer = { result: bad.length ? 'failed' : 'ok', layout: bad };
   if (bad.length) failed++;
   console.log(`${bad.length ? 'FAIL' : 'ok  '} a new player's title, and a save copied out and back`);
+  for (const x of bad) console.log(`       ${x}`);
+}
+{
+  const bad = await caseFile().catch((e) => [`crash: ${String(e).split('\n')[0].slice(0, 200)}`]);
+  report.caseFile = { result: bad.length ? 'failed' : 'ok', layout: bad };
+  if (bad.length) failed++;
+  console.log(`${bad.length ? 'FAIL' : 'ok  '} a closed case's file, one of its parts, and auto-play`);
   for (const x of bad) console.log(`       ${x}`);
 }
 for (const c of cases) {

@@ -174,10 +174,15 @@ It is 2029. The company has put away the data team's definitions, notes and tabl
 | Evidence Drive | Evidence Drive | E |
 | Pick evidence | Tap an item | Up, Down, then Enter |
 | Skip lines already read | Skip | S |
+| Auto-play lines, on or off | Menu, or the AUTO tag to stop | A |
 | Dialogue log | Log | L |
 | Menu, or close a panel | Menu | Esc |
 
-Text speed, dialogue size, and screen shake (which also covers vibration on phones) are in the menu, along with Return to Title Screen. Cases unlock one at a time; Settings has an "All unlocked" switch for demos and replays, and it also shows Series C and Series D on every menu.
+A closed case opens on its case file, where you can play it again or go straight to one of its parts.
+
+Settings on the title screen can save the whole game on your device, about 70 MB, so you can play without a connection. You can also install the game like an app. In Chrome and Edge there is a button for it in Settings, and on an iPhone or iPad you use Add to Home Screen in the Share menu.
+
+Text speed, auto-play, dialogue size, and screen shake (which also covers vibration on phones) are in the menu, along with Return to Title Screen. Cases unlock one at a time; Settings has an "All unlocked" switch for demos and replays, and it also shows Series C and Series D on every menu.
 
 [Accessibility](docs/ACCESSIBILITY.md) lists what the game does for keyboard and screen reader players. It also has a screen reader walk-through to run by hand, and the accessibility statement, which says what was tested, what is known not to work, and how to report a problem.
 
@@ -207,6 +212,7 @@ src/
   app.ts                title, case select and the case loop
   engine/types.ts       the script format: steps, statements, evidence, charts, cases
   engine/game.ts        runs a case: camera, credibility, checkpoints
+  engine/parts.ts       the parts of a closed case, and a saved game at the start of each
   engine/save.ts        autosave, settings, best grades (localStorage)
   ui/view.ts            everything on screen: dialogue, shouts, Evidence Drive, menus
   ui/chart.ts           the re-cuttable charts and tables
@@ -219,7 +225,8 @@ src/
 tests/                  unit tests, the case validator and the auto-player
 tools/art/              the art pipeline
 tools/audio/            the pipeline for the music, the callouts and the spoken reactions
-tools/play/             the browser smoke test
+tools/play/             the browser smoke test, and the test for playing without a connection
+tools/offline/          the service worker, and the build step that lists its files
 taste/ada-query/        the look of the game on one page: colours, fonts and interface pieces
 docs/design.md          game design, review notes and ideas
 docs/ACCESSIBILITY.md   what the game does for keyboard and screen reader players

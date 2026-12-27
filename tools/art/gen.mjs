@@ -10,7 +10,8 @@
  *   node tools/art/gen.mjs talk [ids…]          optional mouth-open frames for talking
  *   node tools/art/gen.mjs scenes [spots…]      backgrounds and desks
  *   node tools/art/gen.mjs props [ids…]         pictures of evidence (the Shame Mug)
- *   node tools/art/gen.mjs pack                 key out + resize into src/assets/art
+ *   node tools/art/gen.mjs fix <spot> "…"       correct one background, keeping the old one in art-src/bg-before
+ *   node tools/art/gen.mjs pack [names…]        key out + resize into src/assets/art
  *   node tools/art/gen.mjs review               build art-src/review.html to look at everything
  *
  * Raw generations live in art-src/ (git-ignored). Packed art lives in
@@ -21,7 +22,7 @@ import { readFile, writeFile, mkdir, readdir, copyFile, access } from 'node:fs/p
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { STYLE, CHARACTERS, POSES, ROBOT_POSES, SCENES, DESKS, POSE_NOTES, PERSONAS, CALLER_POSES, DUCK_POSES, POSE_SETS, EXTRA_POSES, PROPS, AGENTS, AGENT_POSES } from './config.mjs';
+import { COVERS, STYLE, CHARACTERS, POSES, ROBOT_POSES, SCENES, DESKS, POSE_NOTES, PERSONAS, CALLER_POSES, DUCK_POSES, POSE_SETS, EXTRA_POSES, PROPS, AGENTS, AGENT_POSES } from './config.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const RAW = path.join(ROOT, 'art-src');
@@ -299,6 +300,33 @@ async function cmdScenes() {
   }
 }
 
+/** Case covers, by case id (every one that is still missing without a name). */
+async function cmdCovers() {
+  for (const id of rest.length ? rest : Object.keys(COVERS)) {
+    const c = COVERS[id];
+    if (!c) throw new Error(`No cover is written for "${id}" in COVERS.`);
+    const f = path.join(RAW, 'cover', `${id}.png`);
+    if (!flags.force && (await exists(f))) continue;
+    console.log(`Cover: ${id}`);
+    const refs = await Promise.all(c.who.map((w) => readFile(path.join(RAW, 'poses', `${w}.png`))));
+    const prompt = `Cover illustration for one episode of a comedy courtroom visual novel game. Wide cinematic scene, in the exact drawing style of the reference pictures: the same clean ink outlines, cel shading and colours. The references show who is in the picture${refs.length > 1 ? ', in this order' : ''}. Keep each face, hair, skin tone, body shape and outfit exactly as in its reference, but draw them in a new pose inside the scene. Leave out the flat magenta background. ${c.prompt} One clear focal point that still reads when the picture is only 300 pixels wide. Dramatic light, a little funny. Full scene to every edge, no border. No words, letters, numbers, logos or signatures anywhere.`;
+    await save(f, await generate(prompt, { refs, aspect: '16:9' }));
+  }
+}
+
+/** Corrects one background or case cover: `fix witness "what to change"`. The picture it was made from is kept beside it, numbered. */
+async function cmdFix() {
+  const [spot, what] = rest;
+  const f = path.join(RAW, COVERS[spot] ? 'cover' : 'bg', `${spot}.png`);
+  if (!spot || !what || !(await exists(f))) throw new Error('Usage: fix <background or case id> "what to change", e.g. fix witness "Remove the shadow across the floor."');
+  let n = 1;
+  while (await exists(path.join(RAW, 'bg-before', `${spot}-${n}.png`))) n++;
+  await mkdir(path.join(RAW, 'bg-before'), { recursive: true });
+  await copyFile(f, path.join(RAW, 'bg-before', `${spot}-${n}.png`));
+  const prompt = `Edit this ${COVERS[spot] ? 'illustration' : 'background painting'}. ${what} Everything else must stay exactly the same: every person, every object, every word and its spelling, the camera angle, the light, the colors, the line work and the framing.`;
+  await save(f, await generate(prompt, { refs: [await readFile(f)], aspect: '16:9' }));
+}
+
 // ------------------------------------------------------------------ packing
 
 /**
@@ -460,9 +488,18 @@ function mouthBox(still, talk, W, H) {
 
 async function cmdPack() {
   const sharp = (await import('sharp')).default;
+  // With names (a person, a room, a desk or a piece of evidence): only those.
+  const found = new Set();
+  const wanted = (name) => {
+    const n = name.replace('.png', '');
+    if (rest.length && !rest.includes(n)) return false;
+    found.add(n);
+    return true;
+  };
   const posesDir = path.join(RAW, 'poses');
   if (existsSync(posesDir)) {
     for (const id of await readdir(posesDir)) {
+      if (!wanted(id)) continue;
       for (const f of await readdir(path.join(posesDir, id))) {
         if (!f.endsWith('.png') || f.endsWith('_talk.png')) continue;
         const src = path.join(posesDir, id, f);
@@ -478,7 +515,7 @@ async function cmdPack() {
   const bgDir = path.join(RAW, 'bg');
   if (existsSync(bgDir)) {
     for (const f of await readdir(bgDir)) {
-      if (!f.endsWith('.png')) continue;
+      if (!f.endsWith('.png') || !wanted(f)) continue;
       const dest = path.join(OUT, 'bg', f.replace('.png', '.webp'));
       await mkdir(path.dirname(dest), { recursive: true });
       await sharp(path.join(bgDir, f)).resize(1600, 900, { fit: 'cover' }).webp({ quality: 80 }).toFile(dest);
@@ -488,7 +525,7 @@ async function cmdPack() {
   const deskDir = path.join(RAW, 'desk');
   if (existsSync(deskDir)) {
     for (const f of await readdir(deskDir)) {
-      if (!f.endsWith('.png')) continue;
+      if (!f.endsWith('.png') || !wanted(f)) continue;
       // Trim the empty space above the desk; the game pins the desk's top edge at a fixed height.
       const keyed = await keyOut(await readFile(path.join(deskDir, f)));
       const trimmed = await sharp(keyed).trim({ threshold: 1 }).toBuffer();
@@ -498,10 +535,20 @@ async function cmdPack() {
       console.log(`  ✓ ${path.relative(ROOT, dest)}`);
     }
   }
+  const coverDir = path.join(RAW, 'cover');
+  if (existsSync(coverDir)) {
+    for (const f of await readdir(coverDir)) {
+      if (!f.endsWith('.png') || !wanted(f)) continue;
+      const dest = path.join(OUT, 'cover', f.replace('.png', '.webp'));
+      await mkdir(path.dirname(dest), { recursive: true });
+      await sharp(path.join(coverDir, f)).resize(960, 540, { fit: 'cover' }).webp({ quality: 80, effort: 6 }).toFile(dest);
+      console.log(`  ✓ ${path.relative(ROOT, dest)}`);
+    }
+  }
   const propDir = path.join(RAW, 'prop');
   if (existsSync(propDir)) {
     for (const f of await readdir(propDir)) {
-      if (!f.endsWith('.png')) continue;
+      if (!f.endsWith('.png') || !wanted(f)) continue;
       const keyed = await keyOut(await readFile(path.join(propDir, f)));
       const trimmed = await sharp(keyed).trim({ threshold: 1 }).toBuffer();
       const dest = path.join(OUT, 'prop', f.replace('.png', '.webp'));
@@ -510,6 +557,8 @@ async function cmdPack() {
       console.log(`  ✓ ${path.relative(ROOT, dest)}`);
     }
   }
+  const unknown = rest.filter((n) => !found.has(n));
+  if (unknown.length) throw new Error(`Nothing is called ${unknown.join(', ')}. Name a person (every pose is packed), a case (its cover), a background, a desk or a piece of evidence.`);
   console.log('\nPacked. Run npm run dev to see the art in the game.');
 }
 
@@ -545,16 +594,16 @@ async function cmdReview() {
 
 // ------------------------------------------------------------------ main
 
-const COMMANDS = { test: cmdTest, refs: cmdRefs, pick: cmdPick, personas: cmdPersonas, poses: cmdPoses, talk: cmdTalk, scenes: cmdScenes, props: cmdProps, pack: cmdPack, review: cmdReview };
+const COMMANDS = { test: cmdTest, refs: cmdRefs, pick: cmdPick, personas: cmdPersonas, poses: cmdPoses, talk: cmdTalk, scenes: cmdScenes, covers: cmdCovers, props: cmdProps, fix: cmdFix, pack: cmdPack, review: cmdReview };
 
 async function main() {
   await loadEnv();
   const run = COMMANDS[cmd];
   if (!run) {
-    console.log('Commands: test, refs, pick, personas, poses, talk, scenes, props, pack, review. See tools/art/README.md.');
+    console.log('Commands: test, refs, pick, personas, poses, talk, scenes, covers, props, fix, pack, review. See tools/art/README.md.');
     process.exit(cmd ? 1 : 0);
   }
-  const needsKey = ['test', 'refs', 'personas', 'poses', 'talk', 'scenes', 'props'].includes(cmd);
+  const needsKey = ['test', 'refs', 'personas', 'poses', 'talk', 'scenes', 'covers', 'props', 'fix'].includes(cmd);
   if (needsKey && !process.env.GEMINI_API_KEY) {
     console.error('No GEMINI_API_KEY. Add a line GEMINI_API_KEY=... to the .env file in the project folder.');
     process.exit(1);

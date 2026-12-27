@@ -646,7 +646,7 @@ describe('blinks', () => {
     const table = eyes as unknown as Record<string, [number, number, number, number, string, string][]>;
     const bad: string[] = [];
     // Nobody can see a caller's or a duck's eyes, and the pictures of rooms and things have none.
-    for (const dir of readdirSync(ART, { withFileTypes: true }).filter((d) => d.isDirectory() && !/^(bg|desk|prop|card|title|caller|duck.*)$/.test(d.name)))
+    for (const dir of readdirSync(ART, { withFileTypes: true }).filter((d) => d.isDirectory() && !/^(bg|cover|desk|prop|card|title|caller|duck.*)$/.test(d.name)))
       for (const f of readdirSync(joinPath(ART, dir.name)).filter((n) => n.endsWith('.webp') && !n.includes('_talk'))) {
         const key = `${dir.name}/${f.replace('.webp', '')}`;
         const e = table[key];

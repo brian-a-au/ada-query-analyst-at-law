@@ -2,6 +2,7 @@ import type { Accuse, Answer, Case, Character, ChartCrime, CrossExam, Investigat
 import { DICTIONARY } from '../data/dictionary';
 import type { Checkpoint, Store } from './save';
 import { answerKey, extrasOf, joinRows, journeyTabs, MAX_CREDIBILITY, pileKey, pollCounts, scriptKey, SHOUTS } from './walk';
+import { asks } from './parts';
 import { seasonRecap } from './progress';
 import { idleLine } from '../data/idle';
 import { tipsFor } from '../data/tips';
@@ -47,6 +48,8 @@ export class Game {
   private tried = new Map<string, Set<string>>();
   /** The case's one-time rescue has been used (see `Case.rescue`). */
   private rescued = false;
+  /** This run began at a part of the case, not at its start (see `parts.ts`): the verdict keeps no grade. */
+  private part = false;
 
   /** Tells, extra objections and thorough searches in this case, keyed by where they live. */
   private extras: ReturnType<typeof extrasOf>;
@@ -115,8 +118,8 @@ export class Game {
     await this.view.say(null, `(Previously, in ${this.c.title}: ${where} Credibility: ${cp.credibility} of ${this.max}.)`);
   }
 
-  /** Plays the case to the verdict, from the start or from a saved checkpoint. */
-  async play(saved?: Checkpoint): Promise<void> {
+  /** Plays the case to the verdict, from the start or from a saved checkpoint. `opening` is the first line of a run from a part, in place of "Previously". */
+  async play(saved?: Checkpoint, opening?: string): Promise<void> {
     const from = saved && (this.usable(saved) ?? undefined);
     /** The saved game no longer fits this case: it starts over, and says why. */
     let restarted = !!saved && !from;
@@ -135,7 +138,8 @@ export class Game {
     for (;;) {
       this.begin(start);
       try {
-        if (resuming) await this.previously(from!);
+        if (resuming && opening) await this.view.say(null, opening);
+        else if (resuming) await this.previously(from!);
         if (restarted) await this.view.say(null, `(${this.c.title} has changed since your game was saved, so it starts again from the top. Closed cases and extras are kept.)`);
         resuming = restarted = false;
         await this.runTop(start?.step ?? 0);
@@ -173,6 +177,7 @@ export class Game {
       retry: this.retry,
       tried: this.triedRecord(),
       rescued: this.rescued,
+      ...(this.part ? { part: true } : {}),
       script: this.script,
     };
   }
@@ -185,6 +190,7 @@ export class Game {
     this.resumeInv = from?.inv;
     this.tried = new Map(Object.entries(from?.tried ?? {}).map(([k, v]) => [k, new Set(v)]));
     this.rescued = !!from?.rescued;
+    this.part = !!from?.part;
     this.view.setRescued(this.rescued);
     this.witness = null;
     // The room is whatever the last scene before the resume point set it to.
@@ -204,7 +210,7 @@ export class Game {
   private async runTop(from: number) {
     for (let i = from; i < this.c.steps.length; i++) {
       const s = this.c.steps[i]!;
-      if (s.t === 'cross' || s.t === 'present' || s.t === 'locks' || s.t === 'investigate' || s.t === 'reconcile' || s.t === 'chartcrime' || s.t === 'join' || s.t === 'testify' || s.t === 'vote' || s.t === 'accuse' || s.t === 'journey' || s.t === 'triage' || s.t === 'intent') this.retry = { step: i, owned: [...this.owned], spot: this.view.currentSpot };
+      if (asks(this.c, s)) this.retry = { step: i, owned: [...this.owned], spot: this.view.currentSpot };
       this.store.setCheckpoint({
         caseId: this.c.id,
         step: i,
@@ -215,6 +221,7 @@ export class Game {
         retry: this.retry,
         tried: this.triedRecord(),
         rescued: this.rescued,
+        ...(this.part ? { part: true } : {}),
         script: this.script,
         // Only the step being resumed keeps its investigation progress.
         ...(i === from && this.resumeInv ? { inv: this.resumeInv } : {}),
@@ -378,10 +385,11 @@ export class Game {
           extras: this.extras.list.length ? { found: this.extras.list.length - missed.length, total: this.extras.list.length, missed } : null,
           choices: s.choices ?? null,
           chosen: this.store.fixOf(this.baseId),
+          part: this.part,
           share: { who: this.who(this.c.player), caseTitle: this.c.title, label: this.c.label ?? String(this.c.number), line: this.c.tagline },
         });
         if (pick) this.store.setFix(this.baseId, pick);
-        this.store.setBest(this.c.id, this.credibility);
+        if (!this.part) this.store.setBest(this.c.id, this.credibility);
         // The verdict closes the case. The saved game is kept until the script ends, so closing the tab during
         // what follows a verdict (Case 0's credits) leaves a closed case and a Continue that picks the credits up.
         this.store.close(this.c.id);

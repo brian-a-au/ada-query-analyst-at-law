@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { defineConfig } from 'vite';
+import { offline } from './tools/offline/plugin.mjs';
 
 // The version shown in Settings and on the crash screen is the one in package.json.
 const { version } = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string };
@@ -7,6 +8,7 @@ const { version } = JSON.parse(readFileSync(new URL('./package.json', import.met
 // Relative base so the build works on GitHub Pages or any static host.
 export default defineConfig({
   base: './',
+  plugins: [offline(version)],
   define: { __APP_VERSION__: JSON.stringify(version) },
   build: {
     // Pictures are always files of their own. The talking frames are under 4 kB each, and Vite would otherwise pack all

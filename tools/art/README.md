@@ -145,6 +145,12 @@ npm run art -- props release_notes warehouse_readme ab_readout survey_sendlist p
 npm run art:pack
 ```
 
+Fourteen costumes and guests have a breakdown face too: `hunter`, `hunter14`, `pat_web`, `priya_pod`, `topher_lodge`, `topher_mm`, `topher13`, `skyler13`, `hunter_consult`, `brad_pod`, `mika_cake`, `ingrid28`, `remi28` and `caller` (the same `poses <ids> --pose broken`). Run `npm run art:eyes` after new faces, so they can blink.
+
+To make a case cover, write its scene in `COVERS` in `config.mjs`, then run `npm run art -- covers <case id>` and `npm run art -- pack <case id>`. Look at every cover: it must not give the case away, and it must have no words or numbers in it.
+
+To change one thing in a finished background or cover, use `npm run art -- fix <spot or case id> "what to change"`. It edits the picture and keeps the old one in `art-src/bg-before/`. `npm run art -- pack <names>` packs only what you name.
+
 Check each prop against its evidence text: a picture never shows a word or number the evidence does not. Topher's broken pose is Case 0 only, so a snapped mallet is fine there.
 
 ## Series AI art
