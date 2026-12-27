@@ -19,7 +19,8 @@ export type Cue =
   | 'verdict' | 'gavel' | 'lead' | 'pin' | 'move' | 'stamp'
   | 'watch' | 'tell' | 'pop' | 'gong' | 'squeak' | 'static' | 'slack' | 'clack'
   | 'cannon' | 'boing' | 'rewind' | 'racks' | 'goodnight'
-  | 'breakdown' | 'slam' | 'bounce' | 'tension' | 'impact';
+  | 'breakdown' | 'slam' | 'bounce' | 'tension' | 'impact'
+  | 'gasp' | 'uproar' | 'applause' | 'season' | 'ring' | 'join' | 'page' | 'perfect';
 
 /** How a character's text sounds. */
 export interface Voice {
@@ -355,6 +356,38 @@ const SYNTH: Record<Cue, () => void> = {
     tone(note(27), { at: 0.1, dur: 0.85, to: note(28), gain: 0.05, type: 'sine', attack: 0.75 });
     noise({ dur: 0.95, filter: 'bandpass', freq: 240, to: 1500, gain: 0.05, q: 0.8 });
   },
+  // The gallery. These three are recordings (`npm run crowd:make`); what is here is only for when they cannot be fetched.
+  gasp: () => noise({ dur: 0.5, filter: 'bandpass', freq: 900, to: 1500, q: 0.9, gain: 0.16 }),
+  uproar: () => noise({ dur: 1.6, filter: 'bandpass', freq: 420, to: 300, q: 1.2, gain: 0.12 }),
+  applause: () => {
+    for (let i = 0; i < 60; i++) noise({ at: Math.random() * 2.4, dur: 0.02, filter: 'bandpass', freq: 900 + Math.random() * 1400, q: 2, gain: 0.12 });
+  },
+  // A season opens: a low swell, a chord that rises out of it, and a shimmer over the title.
+  season: () => {
+    duck(2.6);
+    tone(note(-26), { dur: 2.8, gain: 0.5, type: 'sine', attack: 0.7 });
+    noise({ dur: 1.1, filter: 'bandpass', freq: 260, to: 4200, q: 0.7, gain: 0.14 });
+    tone(70, { at: 0.95, dur: 0.9, to: 34, gain: 0.7, type: 'sine', attack: 0.003 });
+    [-7, 0, 5, 9, 12].forEach((s, i) => tone(note(s), { at: 0.95 + i * 0.045, dur: 2.4 - i * 0.1, gain: 0.12, type: 'triangle', attack: 0.02 }));
+    [24, 29, 33, 36].forEach((s, i) => tone(note(s), { at: 1.25 + i * 0.13, dur: 1.1, gain: 0.035, type: 'sine', attack: 0.01 }));
+  },
+  // A video call rings twice, and somebody picks up.
+  ring: () => {
+    [0, 0.62].forEach((at) => [12, 16, 19, 16].forEach((s, i) => tone(note(s), { at: at + i * 0.105, dur: 0.22, gain: 0.17, type: 'sine', attack: 0.004 })));
+    noise({ at: 1.24, dur: 0.05, filter: 'bandpass', freq: 1600, q: 1, gain: 0.14 });
+  },
+  // Somebody joins the meeting.
+  join: () => {
+    tone(note(14), { dur: 0.16, gain: 0.16, type: 'sine', attack: 0.004 });
+    tone(note(21), { at: 0.12, dur: 0.34, gain: 0.16, type: 'sine', attack: 0.004 });
+  },
+  // A sheet of paper, picked up.
+  page: () => {
+    noise({ dur: 0.09, filter: 'highpass', freq: 2200 * vary(), to: 4600, gain: 0.16, bus: ui });
+    noise({ at: 0.07, dur: 0.05, filter: 'bandpass', freq: 1500 * vary(), q: 0.8, gain: 0.12, bus: ui });
+  },
+  // Not guilty, and not one bar of Credibility lost: a run of small bells over the verdict.
+  perfect: () => [24, 28, 31, 36, 40, 43, 48].forEach((s, i) => tone(note(s), { at: i * 0.075, dur: 0.7, gain: 0.07, type: 'sine', attack: 0.003 })),
   // Evidence lands on the desk.
   slam: () => {
     noise({ dur: 0.02, filter: 'lowpass', freq: 5000, gain: 0.6 });
@@ -476,7 +509,7 @@ const SYNTH: Record<Cue, () => void> = {
  * asks for, and a button is the quietest.
  */
 const TRIM: Partial<Record<Cue, number>> = {
-  breakdown: 2, shout: 4, verdict: 2, slam: 1, testimony: 1, stamp: 1, cannon: 2, hurt: 3.5, gameover: 4, tension: -8,
+  season: -4, applause: 1, breakdown: 2, shout: 4, verdict: 2, slam: 1, testimony: 1, stamp: 1, cannon: 2, hurt: 3.5, gameover: 4, tension: -8,
   press: 5, gain: 3, update: 2.5, lead: 5, bounce: 7, move: 4, squeak: 1, boing: 2, clack: 3, static: 3, rewind: 3,
   confirm: 5, cancel: 6, slack: 5, select: 6, pin: 5, nav: 5, tick: 5, pop: 8, open: 9,
 };
@@ -485,7 +518,7 @@ const TRIM: Partial<Record<Cue, number>> = {
 export const CUES = Object.keys(SYNTH) as Cue[];
 export const ROOMS = ['hum', 'clock', 'party', 'murmur', 'agents', 'fire', 'wind'];
 /** How loud a voice is beside a callout, which is 1. */
-export const LEVELS = { ruling: 1, reaction: 0.6 };
+export const LEVELS = { ruling: 1, reaction: 0.6, cry: 1.35 };
 
 /** Play a named cue. Safe to call before the first click: it just does nothing. */
 export function play(cue: Cue) {
@@ -496,8 +529,10 @@ export function play(cue: Cue) {
   if (buf) {
     const src = c.createBufferSource();
     src.buffer = buf;
-    src.playbackRate.value = cue === 'select' || cue === 'nav' || cue === 'tick' || cue === 'pop' ? vary() : 1;
-    src.connect(sfx);
+    src.playbackRate.value = cue === 'select' || cue === 'nav' || cue === 'tick' || cue === 'pop' || cue === 'gasp' || cue === 'uproar' ? vary() : 1;
+    const g = c.createGain();
+    g.gain.value = 10 ** ((TRIM[cue] ?? 0) / 20);
+    src.connect(g).connect(sfx);
     src.start();
     return;
   }
@@ -540,8 +575,9 @@ export function preloadVoices(keys: string[]) {
 /**
  * Plays a voiced callout in place of the sting. Returns false when there is no clip for it (or sound cannot play yet),
  * so the caller plays the sting, and otherwise how long the clip runs in seconds (0 if it is still loading).
+ * `pan` is where in the room it comes from: -1 is the far left, 1 the far right.
  */
-export function playVoice(line: string, level = 1, dip = 0.65 * level): number | false {
+export function playVoice(line: string, level = 1, dip = 0.65 * level, pan = 0): number | false {
   const takes = takesOf.get(line);
   if (volume <= 0 || !takes) return false;
   const c = ensure();
@@ -551,7 +587,7 @@ export function playVoice(line: string, level = 1, dip = 0.65 * level): number |
     src.buffer = buf;
     const g = c.createGain();
     g.gain.value = level;
-    src.connect(g).connect(sfx);
+    src.connect(g).connect(side(pan, sfx));
     src.start();
     // A shout has the floor: the music steps back for it. A quiet reaction only nudges it.
     musicDip.gain.setTargetAtTime(1 - dip, c.currentTime, 0.04);
@@ -568,6 +604,15 @@ export function playVoice(line: string, level = 1, dip = 0.65 * level): number |
   }
   void loadVoice(key).then((b) => b && start(b));
   return 0;
+}
+
+/** A way into a bus from one side of the room. Straight in from the middle, or where the browser cannot place a sound. */
+function side(pan: number, bus: GainNode): AudioNode {
+  if (!pan || !ctx!.createStereoPanner) return bus;
+  const p = ctx!.createStereoPanner();
+  p.pan.value = pan;
+  p.connect(bus);
+  return p;
 }
 
 /** One letter of dialogue. Rate-limited, so fast text does not buzz. */
@@ -746,7 +791,7 @@ const LOOPS: Record<Case['season'], Loop> = {
  * (tools/audio/music.mjs). `trial_<season>` plays in that season's testimonies. The file holds the loop and then its
  * first half second again, so looping from LAP to LAP + length is seamless whatever padding the decoder leaves.
  */
-export type Track = 'title' | 'investigate' | 'puzzle' | 'reveal' | 'verdict' | `trial_${Case['season']}`;
+export type Track = 'title' | 'investigate' | 'puzzle' | 'reveal' | 'verdict' | 'finale' | 'gameover' | `trial_${Case['season']}`;
 const trackFiles = import.meta.glob('../assets/audio/music/*.mp3', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 export const TRACKS = Object.keys(loopLengths) as Track[];
 const trackUrl = (t: string) => trackFiles[`../assets/audio/music/${t}.mp3`];

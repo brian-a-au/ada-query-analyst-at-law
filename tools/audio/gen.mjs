@@ -74,7 +74,11 @@ async function lines() {
     const { REACTIONS } = await server.ssrLoadModule('/src/data/reactions.ts');
     for (const [who, set] of Object.entries(REACTIONS)) REACTORS[who] = new Set(Object.keys(set));
     const reactions = Object.entries(REACTIONS).flatMap(([who, set]) =>
-      Object.entries(set).flatMap(([name, r]) => Array.from({ length: r.takes }, (_, i) => ({ who, text: r.text, plain: true, line: `re-${name}`, slug: `re-${name}${i ? `.${i + 1}` : ''}`, key: `${who}/re-${name}`, note: `${r.note}${i ? ` Take ${i + 1}: noticeably different timing and pitch from the obvious reading.` : ''}` }))),
+      Object.entries(set).flatMap(([name, r]) => Array.from({ length: r.takes }, (_, i) => {
+        // A take after the first has words of its own (`more`), or says the same thing another way.
+        const [text, note] = i ? (r.more?.[i - 1] ?? [r.text, `${r.note} Take ${i + 1}: noticeably different timing and pitch from the obvious reading.`]) : [r.text, r.note];
+        return { who, text, note, plain: true, line: `re-${name}`, slug: `re-${name}${i ? `.${i + 1}` : ''}`, key: `${who}/re-${name}` };
+      })),
     );
     return [...reactions, ...[...all.values()].flatMap((s) => {
       const line = s.key.split('/')[1];
@@ -279,6 +283,29 @@ export function tidy({ pcm, rate }, lufs = PACK.callout) {
   return { pcm: out, rate };
 }
 
+/** A cry is quick: silence inside it longer than PACK.pauseMs is cut down to that, which cannot be heard, since both sides of the cut are silent. */
+export function hurry({ pcm, rate }) {
+  const win = Math.round(0.01 * rate);
+  let peak = 0;
+  for (const s of pcm) peak = Math.max(peak, Math.abs(s));
+  const quiet = (i) => {
+    for (let k = i; k < Math.min(i + win, pcm.length); k++) if (Math.abs(pcm[k]) > peak * 0.03) return false;
+    return true;
+  };
+  const most = Math.round((PACK.pauseMs / 1000 / 0.01));
+  const keep = [];
+  for (let i = 0; i < pcm.length; ) {
+    let n = 0;
+    while (i + n * win < pcm.length && quiet(i + n * win)) n++;
+    // The quiet at either end is the clip's own edge, and tidy sees to it.
+    const inside = i > 0 && i + n * win < pcm.length;
+    const take = inside && n > most ? most : Math.max(n, 1);
+    for (let k = i; k < Math.min(i + take * win, pcm.length); k++) keep.push(pcm[k]);
+    i += Math.max(n, 1) * win;
+  }
+  return { pcm: Int16Array.from(keep), rate };
+}
+
 const seconds = (c) => c.pcm.length / c.rate;
 
 async function write(file, clip) {
@@ -288,7 +315,7 @@ async function write(file, clip) {
 
 async function packOne(who, slug) {
   const raw = toPcm({ data: await readFile(path.join(RAW, who, `${slug}.wav`)), mime: '' });
-  const clip = tidy(raw, slug.startsWith('re-') && who in REACTORS && REACTORS[who].has(slug.replace(/^re-|\.\d+$/g, '')) ? PACK.reaction : PACK.callout);
+  const clip = tidy(/^re-broken\b/.test(slug) ? hurry(raw) : raw, slug.startsWith('re-') && who in REACTORS && REACTORS[who].has(slug.replace(/^re-|\.\d+$/g, '')) ? PACK.reaction : PACK.callout);
   await write(path.join(OUT, who, `${slug}.wav`), clip);
   const s = seconds(clip);
   console.log(`  ✓ ${rel(path.join(OUT, who, `${slug}.wav`))}  ${s.toFixed(2)}s${s > PACK.maxSeconds ? '  ⚠ long: the model may have added words. Listen, then redo it with --only ' + slug + ' --force' : ''}`);

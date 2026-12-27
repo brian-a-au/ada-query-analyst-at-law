@@ -1,6 +1,6 @@
 # Sound
 
-Every sound effect in the game is synthesised in the browser by `src/ui/audio.ts`, using Web Audio, and every sound is original. The only audio files are the optional voiced callouts (below).
+Almost every sound effect in the game is synthesised in the browser by `src/ui/audio.ts`, using Web Audio, and every sound is original. The audio files are the voices, the music and the three crowd sounds (all below).
 
 ## Cues
 
@@ -13,6 +13,11 @@ Every sound effect in the game is synthesised in the browser by `src/ui/audio.ts
 | `gain`, `update` | Evidence is added, or replaced mid-trial. |
 | `hurt`, `gameover` | Credibility is lost; Credibility hits zero. |
 | `verdict` | The verdict screen. |
+| `gasp`, `uproar` | A lie breaks: the gallery gasps, the witness cries out, and the room murmurs. |
+| `applause`, `perfect` | The verdict, and a verdict with full Credibility. |
+| `season` | A season's title card. |
+| `ring`, `join` | A video call: it rings the first time in a case, and after that somebody only joins. |
+| `page` | Picking up an item in the Evidence Drive, or a case file. |
 | `gavel` | A ruling from the bench: a line said from the judge's seat that starts with Order, Overruled or Sustained. |
 | `lead`, `pin`, `move` | Investigation: a lead is settled, a pin is examined, a door. |
 | `tick`, `stamp` | Reconcile and Chart Crimes: a number or part is picked; the crime is stamped. |
@@ -38,7 +43,7 @@ A callout ("OBJECTION!", "HOLD IT!", "WHERE'S THE DENOMINATOR?!") can be shouted
 | --- | --- | --- | --- |
 | 1. See the lines | `npm run voice:list` | Every callout in every case, by speaker, and which clips exist. No key needed | 0 |
 | 2. Check the key | `npm run voice:test` | Two takes of "Objection!" in `art-src/voice/`: plain, and with the model's shout tag | 2 |
-| 3. Make them | `npm run voice:make` | Generates every missing clip, trims and levels it | 191 in all |
+| 3. Make them | `npm run voice:make` | Generates every missing clip, trims and levels it | 418 in all |
 | 4. Listen | `npm run voice:review` | Builds `art-src/voice.html` with a player and a redo command beside each line | 0 |
 | 5. Play | `npm run dev` | | |
 
@@ -60,7 +65,11 @@ Every clip is packed to a set loudness (`PACK` in `config.mjs`), so a hum and a 
 
 ## Spoken reactions
 
-Skyler, Brad, Elliot, Hunch, Ada, Bea, Ingrid and Hunter also gasp, chuckle, hum and give rulings. The lines are in `src/data/reactions.ts`, with a delivery note and a number of takes for each. `npm run voice:make` records them with the callouts, as `voice/<who>/re-<name>.wav`. The speech model allows 100 requests a day on the first paid tier. When that runs out, set `GEMINI_TTS_MODEL` to the next model in `MODELS`, and record the whole of one speaker with the same model so that the voice stays the same.
+Most of the cast also gasp, chuckle and hum, and Skyler gives rulings. The lines are in `src/data/reactions.ts`, with a delivery note and a number of takes for each. The one called `broken` is the cry of a witness whose lie has just broken. Everyone whose lie can break has one, and `npm test` checks. `more` lists takes that say something else, and `SOUNDS_LIKE` says which people share a voice. Keep a cry under two seconds. The packer cuts long pauses out of it (`PACK.pauseMs`). `npm run voice:make` records them with the callouts, as `voice/<who>/re-<name>.wav`. The speech model allows 100 requests a day on the first paid tier. When that runs out, set `GEMINI_TTS_MODEL` to the next model in `MODELS`, and record the whole of one speaker with the same model so that the voice stays the same.
+
+## The crowd
+
+`npm run crowd:make` mixes the gasp, the murmur and the applause (`src/assets/audio/gasp.mp3`, `uproar.mp3` and `applause.mp3`). It is free. The people in it are the cast's own reactions, and the claps are made from noise. Run it again after you change one of the reactions it uses.
 
 ## Music
 

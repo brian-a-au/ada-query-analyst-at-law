@@ -37,6 +37,8 @@ export const TRACKS = {
   investigate: { bpm: 84, text: 'Looking for clues in an empty office at night. Curious and hushed: vibraphone, double bass, soft shaker, muted trumpet far away. Very sparse, lots of space.' },
   puzzle: { bpm: 100, text: 'Working out a puzzle on paper. Light, focused, curious: pizzicato strings, woodblock, plucked bass, celesta. Very light drums. Neutral mood, never tense.' },
   reveal: { bpm: 138, text: 'The lie has just been exposed and the truth comes out. Fast, triumphant, driving: brass section playing the main motif, slap bass, wah guitar, energetic live drums, strings running underneath.' },
+  finale: { bpm: 132, text: 'Cross-examination in the last case of a season, with everything at stake. Bold, urgent, still playful: low brass and strings trading a determined motif in D minor, driving slap bass, tight fast live drums, wah guitar, timpani under the turns. Proud, never grim.' },
+  gameover: { bpm: 72, text: 'The hero has lost the argument, for now. Rueful and funny, not sad: a slow walking upright bass, a muted trumpet that sighs, soft brushes, a few shrugging piano chords. Very sparse. It should make the player smile and try again.' },
   verdict: { bpm: 104, text: 'Not guilty. Warm, happy, relieved, a small party in an office: horns, hand claps, organ, bright guitar, relaxed live drums.' },
 };
 

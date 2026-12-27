@@ -707,8 +707,8 @@ export const COVERS = {
     prompt: 'A dark boardroom at night. One enormous glowing spreadsheet grid, made of plain empty cells, floats over the table like a hologram. A single cell in it glows angry red. The woman from the first reference sits in the witness chair in the red light, caught in a spotlight and shocked. The man in the black turtleneck from the second reference stands behind the table and points at the red cell. All around them stand leaning towers of identical folders.',
   },
   'slop-join': {
-    who: ['hunch/smug', 'elliot/shock'],
-    prompt: 'A messy laboratory table in a conference room with cyan light. The small robot from the first reference proudly presses two very different halves of a paper strip together with a big drop of glowing cyan glue. From the join, coins and copies of coins pour out and pile up across the table. On the right the man with grey curls and glasses from the second reference drops his papers in horror.',
+    who: ['hunch/smug', 'brad/happy', 'ada/think'],
+    prompt: 'An office canteen at lunch, with steam and warm lamps over a long steel counter. The small robot from the first reference stands behind the counter in a tall white chef hat, enormously proud, and pours a huge ladle of thick glowing turquoise slop onto a tray. Gold coins and scraps of torn spreadsheet with empty cells float in the slop, and it spills over the edges of the tray. The blond man from the second reference holds out the tray with both hands and beams at his double portion. The woman from the third reference stands next in the queue with an empty tray, and looks at a dripping spoonful with one eyebrow raised.',
   },
   'shifting-metric': {
     who: ['hunch/happy', 'ada/think'],
@@ -775,8 +775,8 @@ export const COVERS = {
     prompt: 'A railway station with two tracks. On the left platform a crowd of small coral-red paper people walks into a dark tunnel. On the right platform the same number of small paper people comes out of the tunnel, all of them completely grey. The woman with the red round glasses from the first reference stands between the platforms with a clipboard and counts them. The man in the navy blazer from the second reference peers into the tunnel with a guilty look.',
   },
   'monday-dip': {
-    who: ['brad_c/shock', 'wren/think'],
-    prompt: 'A long row of seven identical glass jars on a shelf in a sunny office, each filled to the top with glowing golden marbles, except for one jar that is almost empty. The blond man in the cream sweater from the first reference clutches his head in panic in front of the empty jar. On the right the person with the messy bun and orange headphones from the second reference looks at the empty jar calmly, with one finger raised, about to explain something.',
+    who: ['brad_c/shock', 'wren/normal'],
+    prompt: 'A thrilling low-angle view of a rollercoaster in the early morning sun. The track runs flat and high across the sky, then plunges straight down in one sudden deep dip in the foreground, and climbs back up to the same height behind it. One small red car is going over the edge of the dip. In it the blond man in the cream sweater from the first reference screams with both arms in the air, hair and red tie flying straight up. In the seat right next to him the person with the messy bun and orange headphones from the second reference sits completely calm and relaxed and sips from a paper coffee cup. Clouds and a small office skyline far below.',
   },
   'how-heard': {
     who: ['brad_pod/smug', 'mateo/sweat'],
