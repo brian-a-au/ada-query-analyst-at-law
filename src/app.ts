@@ -1,3 +1,4 @@
+import { FILMS } from './data/films';
 import { Game } from './engine/game';
 import { definitionsOf, extrasOf, MAX_CREDIBILITY, peopleIn, walkSteps } from './engine/walk';
 import { partCheckpoint, partsOf, type Part } from './engine/parts';
@@ -111,6 +112,18 @@ for (const team of ORG) for (const p of team.people) for (const [id] of p.looks)
  * The Gallery: the sprites of everyone met (every outfit), the rooms of closed cases, the pictures of their
  * evidence, and the season cards of seasons begun. Each section says how many pictures are still locked.
  */
+/** The season scenes to watch again: an opening once its season has a closed case, and a closing once its last case is closed. */
+function scenes() {
+  return (Object.keys(FILMS) as Case['season'][]).flatMap((s) => {
+    const cases = CASES.filter((c) => c.season === s);
+    const name = SEASONS[s].split(' · ')[0];
+    return [
+      ...(cases.some((c) => store.isCompleted(c.id)) ? [{ id: `${s}_open`, label: `${name}, opening` }] : []),
+      ...(store.isCompleted(cases.at(-1)!.id) ? [{ id: `${s}_close`, label: `${name}, closing` }] : []),
+    ];
+  });
+}
+
 function gallery() {
   const closed = [...CASES, ...PLUS_CASES].filter((c) => store.isCompleted(c.id));
   const met = metPeople();
@@ -469,7 +482,16 @@ async function titleLoop(opening: Promise<string> | null) {
       }
     }
     else if (choice === 'endorse') await view.endorsements(endorsements());
-    else if (choice === 'gallery') await view.showGallery(gallery());
+    else if (choice === 'gallery') {
+      // A season's scenes can be watched again from here. Each comes back to this page.
+      for (;;) {
+        const go = await view.showGallery(gallery(), scenes());
+        if (!go.startsWith('film:')) break;
+        const [season, which] = go.slice(5).split('_') as [Case['season'], 'open' | 'close'];
+        await view.film(`${season}_${which}`, FILMS[season][which], `${SEASONS[season]}: ${which === 'open' ? 'opening' : 'closing'} scene`);
+        view.endFilm();
+      }
+    }
     else if (choice === 'settings') await view.settingsScreen();
   }
 }

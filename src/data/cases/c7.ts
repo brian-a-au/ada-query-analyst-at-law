@@ -54,7 +54,7 @@ export const c7: Case = {
       name: 'Holdout Lift by Day',
       icon: '📈',
       summary: 'How much more the ad regions sold than the regions with ads off. Change how many days it shows.',
-      detail: 'HOLDOUT LIFT BY DAY\n12 matched regions: ads off in 6, on in 6. Started September 11.\nLift: how much more the ad regions have sold than the holdout regions, since day 1.\n\nDay 9: +212% (p = 0.04)\nDay 42: +14% (95% interval: +4% to +24%; p < 0.01)\nBefore day 30, p was under 0.05 on one day only: day 9.',
+      detail: 'HOLDOUT LIFT BY DAY\n12 matched regions: ads off in 6, on in 6. Started September 11.\nLift: how much more the ad regions sold than the holdout regions. Each point is one day on its own. The last one, day 42, is the whole test.\n\nDay 9: +212% (p = 0.04)\nDay 42, the whole test: +14% (95% interval: +4% to +24%; p < 0.01)\nBefore day 30, p was under 0.05 on one day only: day 9.',
       chart: {
         unit: '%',
         controls: [{ id: 'days', label: 'Days shown', options: [{ id: 'nine', label: 'Days 1–9 (as Ingrid saw it)' }, { id: 'all', label: 'All 42 days' }] }],
@@ -162,7 +162,7 @@ export const c7: Case = {
           ],
         },
         {
-          text: 'We ran the test until it was finished.',
+          text: 'By day 9 the test was finished, so we called it.',
           tell: {
             word: 'finished',
             steps: [
@@ -175,6 +175,13 @@ export const c7: Case = {
             { t: 'say', who: 'ada', pose: 'think', text: '(Who decides when a test is finished? Somebody wrote that down.)' },
           ],
           contradiction: { evidence: 'prereg' },
+          bonus: {
+            answer: { evidence: 'lift' },
+            steps: [
+              { t: 'say', who: 'ada', pose: 'point', text: 'The chart goes on to day 42. A finished test does not have thirty-three more days in it.' },
+              { t: 'say', who: 'ingrid', pose: 'happy', text: 'Those are bonus days! Nobody ever told me when it was supposed to end.' },
+            ],
+          },
           objection: "IT WASN'T FINISHED!",
           onCorrect: [
             { t: 'say', who: 'ada', pose: 'point', text: "Remi's plan, written three days before launch: 42 days, decide on day 42, do not stop early." },
@@ -202,13 +209,13 @@ export const c7: Case = {
             word: 'undervalues',
             steps: [{ t: 'say', who: 'ingrid', text: 'Undervalues: values less than I would. I value things very highly. It is a gift.' }],
           },
-          press: [{ t: 'say', who: 'ingrid', pose: 'happy', text: 'I have already rewritten the budget request. In a bold serif. Very persuasive.' }],
+          press: [{ t: 'say', who: 'ingrid', pose: 'happy', text: 'I have already rewritten the budget request. The 3 is four inches tall.' }],
         },
       ],
       hints: [
         'Ingrid says the test was finished. Who decided when it would finish?',
         'Remi wrote the plan before the test began. Press statement 2 if you do not hold it yet.',
-        "Present Remi's Pre-registration against statement 3, \"until it was finished\". Pressing statement 2 hands it over.",
+        "Present Remi's Pre-registration against statement 3, \"by day 9 the test was finished\". Pressing statement 2 hands it over.",
       ],
       wrong: [
         { t: 'say', who: 'ingrid', pose: 'sweat', text: 'That is not science. I would know. I am wearing the coat.' },
@@ -248,7 +255,9 @@ export const c7: Case = {
           objection: 'THEY STOPPED ON DAY 9!',
           onCorrect: [
             { t: 'say', who: 'ada', pose: 'point', text: 'Somebody did. The dashboard was opened 31 times in nine days, every morning at 8:50, and never again.' },
-            { t: 'say', who: 'ada', text: 'And in #growth on day 9: "WE DID IT, day 9!! Test over."' },
+            { t: 'gain', evidence: 'viewlog', text: '👀 Holdout Dashboard View Log added to your Evidence Drive.' },
+            { t: 'say', who: 'ada', text: 'And in #growth on day 9: "WE DID IT, day 9!!" and "Test over."' },
+            { t: 'gain', evidence: 'slack', text: '💬 #growth, September 19 (day 9) added to your Evidence Drive.' },
             { t: 'say', who: 'remi', pose: 'shock', text: 'I muted that channel. I never saw it.' },
             { t: 'say', who: 'ingrid', pose: 'sweat', text: 'I posted it. In bold. With a party popper.' },
             { t: 'say', who: 'remi', pose: 'sweat', text: 'Then the only one who waited for day 42 was me. And the config.' },
@@ -301,7 +310,7 @@ export const c7: Case = {
       objection: 'READ IT TO THE END!',
       wrongCut: [{ t: 'say', who: 'elliot', text: 'Those are the nine days Ingrid saw. Show all 42, then present. (No Credibility lost.)' }],
       onCorrect: [
-        { t: 'say', who: 'ada', pose: 'point', text: 'All 42 days. The line jumps to 212% on day 9, then settles.' },
+        { t: 'say', who: 'ada', pose: 'point', text: 'All 42 days. One spike on day 9, then a month that nobody looked at.' },
         { t: 'say', who: 'ada', text: 'Day 42: plus 14%, somewhere between plus 4% and plus 24%.' },
         { t: 'say', who: 'ada', pose: 'happy', text: 'The ads work. They just do not triple anything.' },
         { t: 'say', who: 'remi', pose: 'happy', text: '14%. I said it with a straight face. In a bell curve.' },
@@ -334,8 +343,8 @@ export const c7: Case = {
           prompt: 'Friday: "Triple the ad budget." The test said three times. I am busy tripling.',
           answer: { evidence: 'lift' },
           onCorrect: [
-            { t: 'say', who: 'ada', pose: 'point', text: '14%, not 200%. That is the whole test, read at the end.' },
-            { t: 'say', who: 'ingrid', pose: 'sweat', text: '...Declined.' },
+            { t: 'say', who: 'ada', pose: 'point', text: 'The whole test said plus 14%. That is not a three. That is barely a one.' },
+            { t: 'say', who: 'ingrid', pose: 'sweat', text: '...Declined. It was a beautiful three.' },
           ],
           hints: ['She wants to triple the budget because of the test. What did the whole test say?', 'Present the Holdout Lift by Day.'],
         },
@@ -345,7 +354,7 @@ export const c7: Case = {
           answer: { evidence: 'prereg' },
           onCorrect: [
             { t: 'say', who: 'ada', pose: 'point', text: 'The plan said decide on day 42. The slide decided on day 9.' },
-            { t: 'say', who: 'ingrid', pose: 'sweat', text: 'Declined.' },
+            { t: 'say', who: 'ingrid', pose: 'sweat', text: 'Declined. I had put bats on that slide.' },
           ],
           hints: ['She says the result was already decided. When was it meant to be decided?', "Present Remi's Pre-registration."],
         },
@@ -354,7 +363,7 @@ export const c7: Case = {
           prompt: 'Tuesday: "Archive Remi\'s readout." The test ended in September. His readout is about a test that was over.',
           answer: { evidence: 'holdcfg' },
           onCorrect: [
-            { t: 'say', who: 'ada', pose: 'point', text: 'The test ran all 42 days, to October 22. The readout is the only result that waited for the end.' },
+            { t: 'say', who: 'ada', pose: 'point', text: 'Your party was in September. The test ran to October 22.' },
             { t: 'say', who: 'ingrid', pose: 'sweat', text: '...Declined. I will read it. In bold.' },
           ],
           hints: ['She says the test ended in September. One document says how long it really ran.', 'Present the Holdout Config.'],

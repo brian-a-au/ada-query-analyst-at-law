@@ -16,7 +16,7 @@ import { B_SPOTS } from './b1';
 function trace(v: ChartView) {
   const once = v.fx === 'once';
   return {
-    head: ['Step', 'Kestrel GmbH', 'All euro contracts', 'Total ARR'],
+    head: ['Step', 'Lindenhof GmbH', 'All euro contracts', 'Total ARR'],
     rows: [
       ['1. Contract (source)', '€100,000', '€2.78M', ''],
       ['2. Billing export, column "amount"', '$108,000', '$3.00M', ''],
@@ -70,10 +70,10 @@ export const b8: Case = {
     },
     contract: {
       id: 'contract',
-      name: 'Kestrel GmbH Contract',
+      name: 'Lindenhof GmbH Contract',
       icon: '📝',
       summary: 'A signed order from a German customer.',
-      detail: 'ORDER FORM · Kestrel GmbH\n\nAnnual value: €100,000\nCurrency: EUR\n\nSigned. With a pen. Sade has met the dog. (Brezel.)',
+      detail: 'ORDER FORM · Lindenhof GmbH\n\nAnnual value: €100,000\nCurrency: EUR\n\nSigned. With a pen. Sade has met the dog. (Brezel.)',
     },
     export: {
       id: 'export',
@@ -81,7 +81,7 @@ export const b8: Case = {
       icon: '📤',
       pic: 'export_spec',
       summary: 'What the billing system sends to finance.',
-      detail: 'BILLING EXPORT · column notes\n\ncustomer:          Kestrel GmbH\ncurrency_original: EUR\namount:            108000\n\nNote: "amount is ALREADY converted to USD at the month-end rate (1.08). Do not convert again."\nNote location: page 6 of a PDF. Not in the column name.',
+      detail: 'BILLING EXPORT · column notes\n\ncustomer:          Lindenhof GmbH\ncurrency_original: EUR\namount:            108000\n\nNote: "amount is ALREADY converted to USD at the month-end rate (1.08). Do not convert again."\nNote location: page 6 of a PDF. Not in the column name.',
     },
     mug: {
       id: 'mug',
@@ -145,8 +145,8 @@ export const b8: Case = {
               id: 'boxes', label: "Banker's boxes", x: 27, y: 50, lead: 'euro', needs: 'ask',
               steps: [
                 { t: 'say', who: 'ada', text: '(Signed orders, one box per region. The Europe box is the thin one.)' },
-                { t: 'say', who: 'ada', pose: 'think', text: '(Kestrel GmbH. Signed with a pen. Priced in euros.)' },
-                { t: 'gain', evidence: 'contract', text: '📝 Kestrel GmbH Contract added to your Evidence Drive.' },
+                { t: 'say', who: 'ada', pose: 'think', text: '(Lindenhof GmbH. Signed with a pen. Priced in euros.)' },
+                { t: 'gain', evidence: 'contract', text: '📝 Lindenhof GmbH Contract added to your Evidence Drive.' },
                 { t: 'say', who: 'ada', text: '(If one contract can be followed from this page to the slide, so can the rest.)' },
               ],
             },
@@ -318,13 +318,15 @@ export const b8: Case = {
         {
           text: 'Column D. =C * 1.08, on the European rows. Purpose: converts euros into dollars. Exactly once.',
           contradiction: { evidence: 'export' },
+          also: [{ evidence: 'trace' }],
           objection: 'ALREADY CONVERTED!',
           press: [
             { t: 'say', who: 'hunch', text: 'Comment on the cell: "EU amounts are in EUR, convert to USD." Author: unknown. Confidence: high. I recognize the tone.' },
             { t: 'say', who: 'ada', pose: 'think', text: '(It assumes column C is in euros. What does the billing system say it puts in "amount"?)' },
           ],
           onCorrect: [
-            { t: 'say', who: 'ada', pose: 'point', text: 'The export spec: "amount is ALREADY converted to USD. Do not convert again." Kestrel\'s €100,000 arrives as 108,000.' },
+            { t: 'gain', evidence: 'export', text: '📤 Billing Export Spec added to your Evidence Drive.' },
+            { t: 'say', who: 'ada', pose: 'point', text: 'The export spec: "amount is ALREADY converted to USD. Do not convert again." Lindenhof\'s €100,000 arrives as 108,000.' },
             { t: 'say', who: 'ada', text: 'Then column D multiplies it by 1.08 a second time. The same conversion, twice.' },
             { t: 'say', who: 'brad', pose: 'think', text: 'So the two conversions are... not orthogonal?' },
             { t: 'say', who: 'elliot', pose: 'shock', text: 'CORRECT. They are the same thing applied twice. That is the first time you have used that word properly. I am going to sit down.' },
@@ -354,11 +356,11 @@ export const b8: Case = {
       stakes: 2,
       objection: 'CONVERT ONCE!',
       onCorrect: [
-        { t: 'say', who: 'ada', pose: 'point', text: 'Kestrel GmbH. Signed for €100,000. Exported as $108,000. That is the number. Not $116,640.' },
+        { t: 'say', who: 'ada', pose: 'point', text: 'Lindenhof GmbH. Signed for €100,000. Exported as $108,000. That is the number. Not $116,640.' },
         { t: 'say', who: 'ada', text: 'Across every euro contract: $3.0 million, not $3.24. Total ARR is $11.5 million.' },
         { t: 'say', who: 'ada', pose: 'think', text: 'The deck is wrong by $240,000. The true number is lower. I am not going to argue for the higher one.' },
         { t: 'say', who: 'odalys', pose: 'happy', text: 'Eleven point five. To the dollar. *prints the tape, hands it to Bea*' },
-        { t: 'say', who: 'bea', pose: 'happy', text: 'Request 99: closed. Eight requests. Eight corrections. Every one went against you, and every one was volunteered.' },
+        { t: 'say', who: 'bea', pose: 'happy', text: 'Request 99: closed. Eight days, eight corrections. Almost all of them went against you, and you volunteered every one.' },
         { t: 'say', who: 'bea', text: 'I audit forty companies a year. The numbers are always wrong. What I am really checking is what happens when someone finds out.' },
         { t: 'say', who: 'elliot', pose: 'happy', text: 'Last lesson. A column called "amount" is a question. Put the unit in the name, convert once, and write the test.' },
         { t: 'react', emoji: ['🎉', '🧵', '🎉', '🦆'] },
@@ -404,11 +406,11 @@ export const b8: Case = {
           onCorrect: [
             { t: 'say', who: 'ada', pose: 'point', text: "Because the customer signed in euros. Whoever built column D made a sensible assumption." },
           ],
-          hints: ["Where does it say what currency the customer signed in? Present the Kestrel contract."],
+          hints: ["Where does it say what currency the customer signed in? Present the Lindenhof contract."],
         },
         {
           label: "no unit",
-          prompt: "Why did they have to guess at all? Show me what the column is called.",
+          prompt: "Why did they have to guess at all? Show me the file they had in front of them, and its header.",
           answer: { evidence: 'workbook' },
           onCorrect: [
             { t: 'say', who: 'ada', pose: 'point', text: "Because column C is called \"amount\". No unit. The truth was on page 6 of a PDF." },

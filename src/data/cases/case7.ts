@@ -62,7 +62,7 @@ export const case7: Case = {
         unit: 'K',
         controls: [{ id: 'accounts', label: 'Accounts', options: [{ id: 'all', label: 'All accounts' }, { id: 'real', label: 'Exclude test accounts' }] }],
         series: (v) => [{ name: 'Total users (thousands)', values: v.accounts === 'real' ? REAL : ALL, color: v.accounts === 'real' ? '#69db7c' : '#ffd43b' }],
-        note: (v) => (v.accounts === 'real' ? 'Without test accounts: 60,400 users, growing steadily.' : 'All accounts: a jump of 40,000 in October, to 100,400.'),
+        note: (v) => (v.accounts === 'real' ? 'Without test accounts: 60,400 users, growing steadily.' : 'All accounts: a jump of 40,000 in October, and 100,400 by November.'),
       },
     },
     press: {
@@ -77,7 +77,7 @@ export const case7: Case = {
       name: "Odalys's Audit Memo",
       icon: '🧮',
       summary: "Finance's count of real accounts.",
-      detail: 'To: Skyler. Re: "100,000 users". Per my last email.\n\nAccounts claimed:              100,400\nAccounts with a real login:     60,400\nUnexplained:                    40,000\n\nA number that cannot be reconciled is not a number.',
+      detail: 'To: Skyler. Re: "100,000 users". Per my last email.\n\nAccounts on the dashboard:     100,400\nAccounts with a real login:     60,400\nUnexplained:                    40,000\n\nA number that cannot be reconciled is not a number.',
     },
     log: {
       id: 'log',
@@ -88,7 +88,7 @@ export const case7: Case = {
       chart: {
         controls: [{ id: 'view', label: 'Show', options: [{ id: 'recent', label: 'Signups on Oct 14' }, { id: 'domains', label: 'Top email domains' }] }],
         table: log,
-        note: (v) => (v.view === 'domains' ? 'The biggest email domain, by far, is asdf.com: exactly 40,000 accounts.' : 'At 2 AM on October 14, thousands of asdf+N@asdf.com accounts signed up, several per second.'),
+        note: (v) => (v.view === 'domains' ? 'The biggest email domain, by far, is asdf.com: exactly 40,000 accounts.' : 'At 2 AM on October 14, asdf+N@asdf.com accounts signed up faster than any person can type.'),
       },
     },
     ticket: {
@@ -140,7 +140,7 @@ export const case7: Case = {
       witness: 'odalys',
       statements: [
         {
-          text: 'The press release claims 100,400 users. Per the dashboard Mr. Upward owns.',
+          text: 'The press release claims over 100,000 users. Per the dashboard Mr. Upward owns.',
           press: [
             { t: 'say', who: 'odalys', text: 'The dashboard is named "Up And To The Right". I did not name it.' },
             { t: 'say', who: 'brad', spot: 'cocounsel', pose: 'sweat', text: 'It is an aspirational name!' },
@@ -182,7 +182,7 @@ export const case7: Case = {
       ],
       wrong: [
         { t: 'say', who: 'odalys', pose: 'smug', text: 'Irrelevant. I will be noting that. In an email. With you copied.' },
-        { t: 'say', who: 'skyler', text: "Ada. I have a hard stop at 12:30. Credibility: docked." },
+        { t: 'say', who: 'skyler', text: "Ada, you are defending Brad. You cannot afford to guess. Docked." },
       ],
     },
 
@@ -199,12 +199,14 @@ export const case7: Case = {
           text: 'INTERN-1 was my very first ticket! Sign up 40,000 fake users, see if anything falls over. Nothing did!',
           press: [
             { t: 'say', who: 'tavi', pose: 'happy', text: 'I wrote a script. It took four minutes. Then I had six weeks left, so I read the whole codebase.' },
-            { t: 'say', who: 'elliot', pose: 'think', text: '(The whole codebase. I have been here three years and I have not done that.)' },
+            { t: 'say', who: 'elliot', pose: 'think', text: '(The whole codebase. I have been here since spring and I have not done that.)' },
           ],
         },
         {
           text: "I ran it in the test environment, obviously. Not on the real site. You'd never do that on the real site.",
           contradiction: { evidence: 'ticket' },
+          // The log is the production table, and the asdf accounts are in it.
+          also: [{ evidence: 'log' }],
           objection: 'READ THE TICKET!',
           press: [
             { t: 'say', who: 'tavi', pose: 'think', text: 'I mean... the tool picked the environment. I assumed it picked a safe one. Tools do that. Right?' },
@@ -219,9 +221,9 @@ export const case7: Case = {
           ],
         },
         {
-          text: "And test accounts never count as users anyway. There's a filter for that. Right?",
+          text: "And there's a filter that leaves test accounts out of the count. I read the code for it!",
           press: [
-            { t: 'say', who: 'tavi', pose: 'think', text: "There is! I found it when I read the codebase. It's been switched off on Brad's dashboard since 2024." },
+            { t: 'say', who: 'tavi', pose: 'think', text: "It works great! It's just been switched off on Brad's dashboard since 2024." },
             { t: 'say', who: 'tavi', text: 'I filed a ticket about it. INTERN-2. Nobody has replied to that one either.' },
             { t: 'say', who: 'tavi', pose: 'happy', text: 'I counted the asdf accounts myself, in DuckDB, on my laptop. 40,000. It took less time than the dashboard takes to load.' },
             { t: 'say', who: 'brad', spot: 'cocounsel', pose: 'think', text: 'A duck database. ...Is THAT who keeps reacting in Slack?' },
@@ -236,11 +238,126 @@ export const case7: Case = {
       ],
       wrong: [
         { t: 'say', who: 'tavi', pose: 'think', text: "Ooh, is that wrong? It felt wrong. I'm learning so much." },
-        { t: 'say', who: 'skyler', text: "Focus, Ada. I'm docking your credibility." },
+        { t: 'say', who: 'skyler', text: "Ada, this is somebody's first tribunal. Set an example. Docked." },
       ],
     },
 
-    { t: 'say', who: 'odalys', spot: 'prosecution', pose: 'think', text: 'Then the 40,000 are test rows. The question stands. How many users does this company actually have?' },
+    { t: 'say', who: 'elliot', pose: 'think', text: 'Before we go on. Nobody broke a rule here. The ticket did not have one. I would like to grade the ticket.' },
+    { t: 'say', who: 'odalys', spot: 'prosecution', pose: 'smug', text: 'Seconded. I will hold it by the corner.' },
+    { t: 'say', who: 'hunch', pose: 'happy', text: 'New trick! A ticket with gaps. Pick a phrase for each one. Trying is free: Tavi will tell you what would happen. Handing it in is what counts.' },
+    {
+      t: 'intent',
+      who: 'elliot',
+      prompt: 'Rewrite INTERN-1 so that it can only be done one way. Tavi will do exactly what it says.',
+      goal: 'Sign up 40,000 fake users ___. Make sure they are ___. When it is done, ___.',
+      reader: 'tavi',
+      sides: ['sam', 'odalys'],
+      give: 'Give it to Tavi',
+      gaps: [
+        {
+          label: 'Where it runs',
+          evidence: 'ticket',
+          options: [
+            {
+              text: 'somewhere safe',
+              says: [
+                { t: 'say', who: 'tavi', pose: 'happy', text: 'I asked the tool which one is safest. It said production! It has backups!' },
+                { t: 'say', who: 'sam', pose: 'shock', text: 'That is... not wrong. Please stop.' },
+              ],
+            },
+            {
+              text: 'when nobody is looking',
+              says: [
+                { t: 'say', who: 'tavi', pose: 'happy', text: 'Two in the morning! Got it! Same as last time!' },
+                { t: 'say', who: 'odalys', pose: 'smug', text: 'I am always looking.' },
+              ],
+            },
+            {
+              text: 'in the test environment only',
+              ok: true,
+              says: [
+                { t: 'say', who: 'tavi', pose: 'happy', text: 'It has a name! I can type a name!' },
+                { t: 'say', who: 'sam', pose: 'think', text: 'And "only". I never think of "only".' },
+              ],
+            },
+          ],
+        },
+        {
+          label: 'How we tell them apart',
+          evidence: 'users',
+          options: [
+            {
+              text: 'easy to spot',
+              says: [
+                { t: 'say', who: 'tavi', pose: 'think', text: 'I thought asdf WAS easy to spot.' },
+                { t: 'say', who: 'odalys', pose: 'think', text: 'It took me two counts and two emails.' },
+              ],
+            },
+            {
+              text: 'marked as test accounts',
+              ok: true,
+              says: [
+                { t: 'say', who: 'tavi', pose: 'happy', text: 'One checkbox, 40,000 times! Then a filter can find every one!' },
+                { t: 'say', who: 'odalys', pose: 'happy', text: 'A label. On the actual row. I may need a moment.' },
+              ],
+            },
+            {
+              text: 'realistic',
+              says: [
+                { t: 'say', who: 'tavi', pose: 'happy', text: 'I named them all Gerald!' },
+                { t: 'say', who: 'odalys', pose: 'shock', text: 'One of those Geralds pays us.' },
+              ],
+            },
+          ],
+        },
+        {
+          label: 'How it ends',
+          evidence: 'ticket',
+          options: [
+            {
+              text: 'delete them the same day',
+              ok: true,
+              says: [
+                { t: 'say', who: 'tavi', pose: 'happy', text: 'All of them? By tonight? I do not even have to ask!' },
+                { t: 'say', who: 'odalys', pose: 'smug', text: 'An end date. In writing. Sign it twice.' },
+              ],
+            },
+            {
+              text: 'check with Sam',
+              says: [
+                { t: 'say', who: 'tavi', pose: 'think', text: 'I did that one! In October! With the eyes emoji!' },
+                { t: 'say', who: 'sam', pose: 'sweat', text: 'I was going to reply. In a way, I still am.' },
+              ],
+            },
+            {
+              text: 'tidy up a little',
+              says: [
+                { t: 'say', who: 'tavi', pose: 'happy', text: 'I tidied up one! It felt great!' },
+                { t: 'say', who: 'odalys', pose: 'think', text: 'Leaving 39,999. I have started a new tape.' },
+              ],
+            },
+          ],
+        },
+      ],
+      objection: 'READ IT BACK!',
+      onCorrect: [
+        { t: 'say', who: 'tavi', pose: 'happy', text: 'I read it three times, and it said the same thing every time! Is that allowed?' },
+        { t: 'say', who: 'sam', pose: 'happy', text: 'I would reply to that ticket.' },
+        { t: 'say', who: 'elliot', pose: 'smug', text: 'Full marks. For the ticket. The student was always fine.' },
+        { t: 'react', emoji: ['✍️', '🎫', '🎉', '🦆'] },
+      ],
+      wrong: [
+        { t: 'say', who: 'tavi', pose: 'happy', text: 'Done! Exactly what it said! ...Why is everyone making that face?' },
+        { t: 'say', who: 'skyler', text: "That is the same ticket with more words. I'm docking your credibility." },
+      ],
+      hints: [
+        'Add "please" and "carefully". In my experience that covers everything.',
+        'For each gap, ask: could Tavi do exactly that, and still end up in this room? Then it is too vague.',
+        'Pick "in the test environment only", "marked as test accounts" and "delete them the same day".',
+      ],
+    },
+
+    { t: 'say', who: 'odalys', spot: 'prosecution', pose: 'think', text: 'That takes care of the next 40,000. This 40,000 I am striking by hand. And I still need a number for my binder.' },
     { t: 'say', who: 'hunch', pose: 'happy', text: 'Re-cut time! Although I still say 100,400 is the nicer number. Rounder. Friendlier.' },
     { t: 'say', who: 'ada', pose: 'think', text: '(...Hunch has been very sure of itself lately. Somebody should keep an eye on that.)' },
 
@@ -252,7 +369,7 @@ export const case7: Case = {
       objection: 'EXCLUDE THE TESTS!',
       onCorrect: [
         { t: 'say', who: 'ada', pose: 'point', text: 'With test accounts excluded: 60,400 users. Exactly what Finance counted.' },
-        { t: 'say', who: 'ada', text: "Brad didn't invent anyone. He read his dashboard, and his dashboard was counting 40,000 copies of asdf." },
+        { t: 'say', who: 'ada', text: "Brad read his dashboard out loud. His dashboard was counting 40,000 copies of asdf." },
         { t: 'say', who: 'elliot', pose: 'happy', text: 'And the answer to the pop quiz: a user is a person. Not a row.' },
         { t: 'say', who: 'brad', spot: 'cocounsel', pose: 'shock', text: "So I am... innocent? I have never been innocent before. It's incredible. Is this how Priya felt?!" },
         { t: 'react', emoji: ['🎉', '👥', '🔥', '🦆'] },
@@ -275,7 +392,7 @@ export const case7: Case = {
       prompt: 'The press release and the cleaned-up dashboard disagree. Tap the claim, and the count that should replace it.',
       docs: [
         { evidence: 'press' },
-        { title: 'Users Dashboard, test accounts excluded', icon: '👥', text: 'USERS · end of October\n\nAll accounts ............ 100,400\nTest accounts ............ 40,000\nReal users ............... 60,400' },
+        { title: 'Users Dashboard, test accounts excluded', icon: '👥', text: 'USERS · end of November\n\nAll accounts ............ 100,400\nTest accounts ............ 40,000\nReal users ............... 60,400' },
       ],
       answer: ['100,000', '60,400'],
       objection: 'ISSUE A CORRECTION!',
@@ -292,7 +409,7 @@ export const case7: Case = {
       ],
       wrong: [
         { t: 'say', who: 'odalys', spot: 'prosecution', text: 'Those two are not the correction. Find the claim in print, and the count of real users.' },
-        { t: 'say', who: 'skyler', text: "Interesting. Wrong, but interesting. I'm docking your credibility." },
+        { t: 'say', who: 'skyler', text: "A correction that needs correcting. I'm docking your credibility." },
       ],
     },
 

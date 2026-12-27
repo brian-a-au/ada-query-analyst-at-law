@@ -56,7 +56,7 @@ The main story is Series A, Series AI, Series B and Pre-Seed. Close its 24 cases
 
 - **Series C** has eight more cases, about who gets the credit for a sale.
 - **Series D** has four more cases, about what AI agents were never told. You can play Series C and Series D in either order.
-- **New Game+, "The Case Studies",** is a harder second run with three bars of Credibility, metered hints and a new lie in every first testimony. A case study for Series C or Series D opens when you close its case.
+- **New Game+, "The Case Studies",** is a harder second run with three bars of Credibility, metered hints and a new lie in every testimony. A case study for Series C or Series D opens when you close its case.
 
 There are a few easter eggs. The people on the title screen do not like being poked.
 

@@ -45,7 +45,7 @@ export const case6: Case = {
       name: 'Trials Dashboard',
       icon: '⏳',
       summary: 'Weekly free trials and how many turn into paying customers.',
-      detail: 'Dashboard: "Trial Funnel"\nTrial-to-paid = trials that became paying ÷ trials started.\n\nYou can re-cut this chart: change the metric and how it splits.',
+      detail: 'Dashboard: "Trial Funnel"\nTrial-to-paid = trials that became paying ÷ trials started.\nA week is added once its trials have ended.\n\nYou can re-cut this chart: change the metric and how it splits.',
       chart: {
         labels: WEEKS,
         controls: [
@@ -56,7 +56,7 @@ export const case6: Case = {
         note: (v) => {
           if (v.split === 'coupon') {
             return v.metric === 'signups'
-              ? 'HUSTLE100 trials went from 5 a week to 1,900. The other two groups are steady.'
+              ? 'HUSTLE100 trials went from 5 a week to 1,900. TRYSIGH jumped once, at launch, and then held. No code is steady.'
               : 'TRYSIGH converts at 22–23%. No code: 20%. HUSTLE100: 0%, every week.';
           }
           return v.metric === 'signups' ? 'Total new trials went from 445 a week to 2,600.' : 'Overall trial-to-paid fell from 20% to under 6% starting in week 3.';
@@ -76,7 +76,7 @@ export const case6: Case = {
       name: 'Campaign Brief',
       icon: '📢',
       summary: 'Ingrid\'s campaign: "Try Before You Sigh."',
-      detail: '"TRY BEFORE YOU SIGH."\n\nLaunched: week 3\nCode: TRYSIGH\nOffer: 14-day free trial, then standard pricing\nChannels: billboards, bus shelters, one blimp',
+      detail: '"TRY BEFORE YOU SIGH."\n\nLaunched: week 3\nCode: TRYSIGH (live early, for friends of the blimp)\nOffer: 14-day free trial, then standard pricing\nChannels: billboards, bus shelters, one blimp',
     },
     forum: {
       id: 'forum',
@@ -128,10 +128,10 @@ export const case6: Case = {
       statements: [
         {
           text: 'Ingrid\'s campaign launched in week 3. "Try Before You Sigh."',
-          press: [{ t: 'say', who: 'brad', text: "Week 3. I remember because the blimp blocked my parking spot. From above. Somehow." }],
+          press: [{ t: 'say', who: 'brad', text: "It launched over my parking spot. The blimp blocked it. From above. Somehow." }],
         },
         {
-          text: 'That same week, trial-to-paid conversion fell off a cliff. 20% down to 6%.',
+          text: 'Since that week, trial-to-paid conversion has fallen off a cliff. 20% down to 6%.',
           pressShout: "WHERE'S THE DENOMINATOR?!",
           press: [
             { t: 'say', who: 'brad', pose: 'sweat', text: 'You ALWAYS ask that! Fine. Paying customers divided by trials started. Happy?' },
@@ -139,7 +139,7 @@ export const case6: Case = {
           ],
         },
         {
-          text: 'So the campaign is a disaster. Blimp to the blimp store.',
+          text: 'Somebody has to say it. Blimp to the blimp store.',
           press: [{ t: 'say', who: 'ingrid', pose: 'smug', text: 'The blimp is a lease. The blimp stays.' }],
         },
         {
@@ -148,11 +148,19 @@ export const case6: Case = {
             word: 'Directionally',
             steps: [
               { t: 'narrate', text: "(In slow motion: on the word \"directionally\", Brad's hand drifts up and straightens his tie.)" },
-              { t: 'say', who: 'ada', pose: 'think', text: '(There. He fixes his tie every time he says "directionally". It means he has not checked the number.)' },
+              { t: 'say', who: 'ada', pose: 'think', text: '(There goes the tie. Whatever he said next, he has not checked it.)' },
               { t: 'say', who: 'elliot', pose: 'smug', text: '"Directionally" is what people say when they have the arrow but not the amount. Go find the amount.' },
             ],
           },
           contradiction: { evidence: 'ledger' },
+          bonus: {
+            answer: { evidence: 'trials', view: { split: 'coupon' } },
+            steps: [
+              { t: 'say', who: 'ada', pose: 'point', text: 'Split by coupon, the people using her code pay more often than the people with no code at all. Those are not freeloaders.' },
+              { t: 'say', who: 'brad', pose: 'sweat', text: 'Then SOMEBODY is a freeloader! Directionally!' },
+              { t: 'say', who: 'elliot', pose: 'think', text: 'Somebody is. Hold on to that chart. But he also said fewer people are paying. Who counts the payers?' },
+            ],
+          },
           press: [
             { t: 'say', who: 'brad', text: "It's obvious. Conversion down means money down. They're the same arrow." },
             { t: 'say', who: 'ada', pose: 'think', text: '(Are they? Someone in Finance counts the actual paying subscriptions. By hand.)' },
@@ -206,7 +214,7 @@ export const case6: Case = {
         'Tap the bottom axis. The slide stops at week 2, the week before the campaign launched.',
       ],
       wrong: [
-        { t: 'say', who: 'skyler', pose: 'think', text: 'That part seems fine, Ada. Two bars. I can count two bars.' },
+        { t: 'say', who: 'skyler', pose: 'think', text: 'I have no notes on that part, Ada. I have no notes on any part. I have a hard stop.' },
         { t: 'say', who: 'brad', pose: 'smug', text: 'Flat chart, flat objection.' },
       ],
     },
@@ -222,7 +230,7 @@ export const case6: Case = {
       witness: 'odalys',
       statements: [
         {
-          text: 'New paid subscriptions are up 60% since week 2. I reconcile them weekly. By hand.',
+          text: 'New paid subscriptions are up more than 50% since week 2. I reconcile them weekly. By hand.',
           press: [
             { t: 'say', who: 'odalys', pose: 'smug', text: 'On tape. I do not trust a number until it has been printed, torn off and initialed.' },
             { t: 'say', who: 'ada', pose: 'think', text: "(Her numbers are right. They're always right. So what is she assuming?)" },
@@ -244,8 +252,8 @@ export const case6: Case = {
           },
         },
         {
-          text: 'And every coupon we have ever issued has expired on schedule. I would know.',
-          press: [{ t: 'say', who: 'odalys', pose: 'think', text: "I approve every coupon. Since I joined. In 2022. ...Why are you both looking at me like that?" }],
+          text: 'And I have initialed every coupon since the day I joined. I would know.',
+          press: [{ t: 'say', who: 'odalys', pose: 'think', text: 'I joined in 2022. Nothing has gone out without my initials since. ...Why are you both looking at me like that?' }],
         },
       ],
       hints: [
@@ -255,7 +263,7 @@ export const case6: Case = {
       ],
       wrong: [
         { t: 'say', who: 'odalys', pose: 'smug', text: 'Incorrect. I will be noting that. In an email.' },
-        { t: 'say', who: 'skyler', text: "That's a no. I'm docking your credibility, and I'm late for a board call." },
+        { t: 'say', who: 'skyler', text: "No. And Odalys is already typing. I'm docking your credibility." },
       ],
     },
 
@@ -269,7 +277,7 @@ export const case6: Case = {
       answer: { evidence: 'trials', view: { split: 'coupon' } },
       objection: 'SPLIT BY COUPON!',
       onCorrect: [
-        { t: 'say', who: 'ada', pose: 'point', text: 'Split by coupon. HUSTLE100 went from 5 trials a week to 1,900, the same week the forum post went up.' },
+        { t: 'say', who: 'ada', pose: 'point', text: 'Split by coupon. HUSTLE100 went from 5 trials a week to 1,900. The climb starts the week the forum post went up.' },
         { t: 'say', who: 'ada', text: 'Its conversion is 0%. Of course it is. Those accounts are free forever, so they never need to pay.' },
         { t: 'say', who: 'ada', text: "Ingrid's code, TRYSIGH, converts at 22%. That's better than people with no code at all." },
         { t: 'say', who: 'elliot', pose: 'happy', text: 'One group sank the whole average. Ada showed her work. A-plus.' },

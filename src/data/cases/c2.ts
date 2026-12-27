@@ -43,7 +43,7 @@ export const c2: Case = {
       icon: '📊',
       summary: 'The same chart of the same week, two days later.',
       detail:
-        'GROWTH DASHBOARD · Conversions by day, last week\nViewed Wednesday, 9:00\n\nMon 540 · Tue 552 · Wed 548 · Thu 531 · Fri 526 · Sat 538 · Sun 531\n\nA normal day: about 540.\nSunday: −2% vs. a normal day.\n\n(Footer, in 9-point type)\nData complete through Tuesday 23:59.',
+        'GROWTH DASHBOARD · Conversions by day, last week\nViewed Wednesday, 9:00\n\nMon 540 · Tue 552 · Wed 548 · Thu 531 · Fri 526 · Sat 538 · Sun 531\n\nA normal day: about 540.\nSunday: −2% vs. a normal day.\n\n(Footer, in 9-point type)\nData complete through Monday 23:59.',
     },
     loadlog: {
       id: 'loadlog',
@@ -95,7 +95,7 @@ export const c2: Case = {
     { t: 'say', who: 'hunter_consult', pose: 'sweat', text: 'Nobody has a favorite line. What is on line 212?' },
     { t: 'say', who: 'wren', pose: 'smug', text: 'You will see.' },
     { t: 'say', who: 'elliot', pose: 'think', text: 'For the class: a number that falls on the same day every week is usually a calendar, not a catastrophe.' },
-    { t: 'say', who: 'ada', pose: 'think', text: '(Sunday fell 61% overnight, every Monday. A number that falls on schedule is usually not falling.)' },
+    { t: 'say', who: 'ada', pose: 'think', text: '(Sunday ended nine hours ago. Brad is already holding the funeral.)' },
 
     {
       t: 'cross',
@@ -131,7 +131,7 @@ export const c2: Case = {
             { t: 'say', who: 'brad', pose: 'shock', text: 'There is a footer?!' },
             { t: 'say', who: 'elliot', pose: 'sweat', text: 'I added it in 2027, in 9-point type. That one is on me.' },
             { t: 'say', who: 'brad', pose: 'sweat', text: 'Then why is Sunday on the chart at all?' },
-            { t: 'say', who: 'elliot', pose: 'think', text: 'Because the chart shows seven days. It does not say which ones are finished.' },
+            { t: 'say', who: 'elliot', pose: 'think', text: 'Because the chart always draws seven days. It draws the unfinished one exactly like the rest.' },
             { t: 'react', emoji: ['🔍', '📅', '😬', '🦆'] },
           ],
         },
@@ -142,6 +142,13 @@ export const c2: Case = {
             steps: [{ t: 'say', who: 'brad', pose: 'smug', text: 'Cliff: a dip with better branding.' }],
           },
           press: [{ t: 'say', who: 'brad', pose: 'happy', text: 'I have named it the Sunday Cliff. It has its own slide, and the slide has a cliff on it.' }],
+          bonus: {
+            answer: { evidence: 'dashboard' },
+            steps: [
+              { t: 'say', who: 'ada', pose: 'point', text: 'You are comparing six whole days with one that is nine hours old. I would not name it yet.' },
+              { t: 'say', who: 'brad', pose: 'smug', text: 'It is on the chart, and the chart is final. I have said so under oath.' },
+            ],
+          },
         },
         {
           text: 'It happens every single Monday.',
@@ -173,7 +180,7 @@ export const c2: Case = {
         'Present the Monday Dashboard against statement 2, "this chart is final".',
       ],
       wrong: [
-        { t: 'say', who: 'brad', pose: 'smug', text: 'That is not about Sunday. Sunday is the whole point.' },
+        { t: 'say', who: 'brad', pose: 'smug', text: 'And yet Sunday is still gone.' },
         { t: 'say', who: 'skyler', text: 'Credibility deducted.' },
       ],
     },
@@ -235,6 +242,13 @@ export const c2: Case = {
             { t: 'say', who: 'wren', text: 'Events come in, and I load them. When they come in is up to the phones.' },
             { t: 'say', who: 'ada', pose: 'think', text: '(Up to the phones...)' },
           ],
+          bonus: {
+            answer: { evidence: 'dashboard' },
+            steps: [
+              { t: 'say', who: 'ada', pose: 'point', text: 'The dashboard says it was complete through Saturday. On Monday at nine, that is not Sunday.' },
+              { t: 'say', who: 'wren', pose: 'think', text: 'That is what the dashboard says. I would rather hear it from my own pipeline. I do keep a report.' },
+            ],
+          },
           contradiction: { evidence: 'arrival' },
           objection: "THEY'RE STILL ARRIVING!",
           onCorrect: [
@@ -280,7 +294,7 @@ export const c2: Case = {
       onCorrect: [
         { t: 'say', who: 'ada', pose: 'point', text: "Wednesday's refresh: Sunday, 531. A normal day is about 540, so Sunday was down 2%, not 61%." },
         { t: 'say', who: 'brad', pose: 'shock', text: 'Sunday was... fine?' },
-        { t: 'say', who: 'ada', pose: 'happy', text: 'Sunday was fine. It just had not finished arriving.' },
+        { t: 'say', who: 'ada', pose: 'happy', text: 'Sunday was fine. It was just late.' },
         { t: 'say', who: 'brad', pose: 'sweat', text: 'I have been mourning Sunday every Monday for two years.' },
         { t: 'say', who: 'elliot', pose: 'think', text: 'For the class: never read the last day of a chart as final. Check where it says "complete through".' },
         { t: 'say', who: 'hunter_consult', pose: 'happy', text: 'So the sign can go back to 29?' },

@@ -166,14 +166,14 @@ export const d1: Case = {
     { t: 'say', who: 'brad', pose: 'happy', text: 'Countdown! Three! Two!' },
     { t: 'narrate', text: 'He presses the button on two. Behind the glass, the warehouse goes dark. The fern keeps its lamp.' },
     { t: 'say', who: 'brad', pose: 'happy', text: 'One.' },
-    { t: 'say', who: 'ada', pose: 'think', text: '(Everyone knows what the numbers mean. I wonder where it is written.)' },
+    { t: 'say', who: 'ada', pose: 'think', text: '(Everyone knows what the numbers mean. We have just archived the only place where it is written.)' },
     { t: 'narrate', text: 'Six weeks later.' },
 
     // Opening: three of everything
     { t: 'scene', spot: 'judge' },
     { t: 'narrate', text: 'The Agent Floor, Thursday, March 1, 2029. A counter on the wall reads: DISPOSABLE REPORTS GENERATED TODAY: 14,203.' },
     { t: 'narrate', text: 'There is confetti on the floor. There is confetti in the fern.' },
-    { t: 'say', who: 'skyler', text: 'Order. Yesterday an investor asked me how many active customers we have.' },
+    { t: 'say', who: 'skyler', text: 'Order. This morning an investor asked me how many active customers we have.' },
     { t: 'say', who: 'skyler', pose: 'sweat', text: 'I said 8,940. Brad said 31,200, at the same time, in the same chair.' },
     { t: 'say', who: 'lena', pose: 'smug', text: 'I said 13,240, darling. Roughly exactly.' },
     { t: 'say', who: 'skyler', text: "So it is Elliot's fault. Mr. Upward?" },
@@ -217,8 +217,8 @@ export const d1: Case = {
           bonus: {
             answer: { evidence: 'reports' },
             steps: [
-              { t: 'say', who: 'ada', pose: 'point', text: 'Three people asked you the same question today. Two answers should have been alike.' },
-              { t: 'say', who: 'dispo', pose: 'sweat', text: 'They were all blue. Does that help?' },
+              { t: 'say', who: 'ada', pose: 'point', text: 'Three people asked you the same question today. Those three should have been alike.' },
+              { t: 'say', who: 'dispo', pose: 'sweat', text: 'They all had confetti. Does that help?' },
             ],
           },
         },
@@ -264,7 +264,7 @@ export const d1: Case = {
           define: { word: 'perspectives', steps: [{ t: 'say', who: 'dispo', pose: 'happy', text: 'Perspectives: wrong, but in three nice colors.' }] },
           press: [
             { t: 'say', who: 'elliot', pose: 'sweat', text: 'A count does not have a perspective.' },
-            { t: 'say', who: 'dispo', pose: 'happy', text: 'I can make you a report about that!' },
+            { t: 'say', who: 'dispo', pose: 'happy', text: 'That is one perspective!' },
           ],
         },
         {
@@ -321,7 +321,7 @@ export const d1: Case = {
           text: 'I gave Hunch 2.0 a test. Twenty questions, right or wrong.',
           define: { word: 'test', steps: [{ t: 'say', who: 'aplus', pose: 'happy', text: 'Test: a nice conversation with a sticker at the end.' }] },
           press: [
-            { t: 'say', who: 'elliot', pose: 'think', text: 'Right or wrong, with no half marks. I do not give half marks.' },
+            { t: 'say', who: 'elliot', pose: 'think', text: 'Right or wrong. I do not give half marks.' },
             { t: 'say', who: 'ada', pose: 'think', text: '(Almost three years, and I have never once seen him give one.)' },
           ],
         },
@@ -376,7 +376,7 @@ export const d1: Case = {
       ],
       hints: [
         'Do not ask if Hunch did well. Ask if that score can exist.',
-        'The sheet says how many questions there are, and what each is worth. Add them up.',
+        'The sheet says how many questions there are, and what each is worth. Count up in fives, and see if you land on that score.',
         'Present The Twenty Questions against statement 4.',
       ],
     },
@@ -398,14 +398,10 @@ export const d1: Case = {
       objection: 'COUNT BOTH!',
       onCorrect: [
         { t: 'say', who: 'ada', pose: 'point', text: "This morning's file, and Elliot's definition: paying, and signed in. That is 12,480." },
-        { t: 'say', who: 'ada', text: "Skyler's report had the right definition and a dead file. That is why it was low." },
-        { t: 'say', who: 'ada', text: "Brad's had the right file and counted 18,720 people on the free plan. Lena's counted 760 who pay and never sign in." },
-        { t: 'say', who: 'lena', pose: 'shock', text: 'There are 760 people paying for nothing?' },
-        { t: 'say', who: 'lena', pose: 'happy', text: '...Nobody call them.' },
-        { t: 'say', who: 'ada', pose: 'point', text: 'Somebody call them.' },
+        { t: 'say', who: 'skyler', pose: 'happy', text: 'One number. I had forgotten what that feels like.' },
         { t: 'say', who: 'brad', pose: 'sweat', text: 'So all three of us were wrong.' },
-        { t: 'say', who: 'elliot', pose: 'happy', text: 'Each of you was half right. I do not give half marks.' },
-        { t: 'react', emoji: ['🎯', '🧮', '🎉'] },
+        { t: 'say', who: 'elliot', pose: 'think', text: 'Your reports were. And a mark is not enough. You should see where each one slipped.' },
+        { t: 'react', emoji: ['🎯', '🧮', '😌'] },
       ],
       wrongCut: [
         { t: 'say', who: 'evie', pose: 'think', text: "Not yet. Check the date on the file, then read both parts of Elliot's definition. (No Credibility lost.)" },
@@ -421,8 +417,45 @@ export const d1: Case = {
       ],
     },
 
+    // The three reports: one change each. The joke cards are in `people`, so that Lena answers them.
+    {
+      t: 'accuse',
+      who: 'skyler',
+      prompt: 'Then accuse the reports, Ms. Query. Each one is a single change away from 12,480. Which change?',
+      slots: [
+        { label: "Skyler's 8,940", icon: '👔', options: ['leave out the free plans', 'read the live file', 'say it with more vision'] },
+        { label: "Brad's 31,200", icon: '🚀', options: ['say it louder', 'leave out people who never sign in', 'leave out the free plans'] },
+        { label: "Lena's 13,240", icon: '💼', options: ['leave out people who never sign in', 'add the word roughly', 'read the live file'] },
+      ],
+      answer: ['read the live file', 'leave out the free plans', 'leave out people who never sign in'],
+      people: ['say it with more vision', 'say it louder', 'add the word roughly'],
+      person: [
+        { t: 'say', who: 'lena', pose: 'smug', text: 'You cannot fix a number by how you say it, darling. I have tried for years.' },
+      ],
+      objection: 'ITEMIZE IT!',
+      onCorrect: [
+        { t: 'say', who: 'ada', pose: 'point', text: 'One change in each, and all three reports say 12,480.' },
+        { t: 'say', who: 'brad', pose: 'sweat', text: 'Mine loses 18,720 people. They were my favorite ones. They were free.' },
+        { t: 'say', who: 'ada', text: "Lena's loses 760. They pay, and nobody has seen them lately." },
+        { t: 'say', who: 'lena', pose: 'shock', text: 'There are 760 people paying for nothing?' },
+        { t: 'say', who: 'lena', pose: 'happy', text: '...Nobody call them.' },
+        { t: 'say', who: 'ada', pose: 'point', text: 'Somebody call them.' },
+        { t: 'say', who: 'elliot', pose: 'happy', text: 'Each of you was half right. I do not give half marks.' },
+        { t: 'react', emoji: ['📝', '☎️', '🎉'] },
+      ],
+      wrong: [
+        { t: 'say', who: 'evie', pose: 'think', text: 'One of those changes leaves the number exactly where it was. Ask what that report had already done.' },
+        { t: 'say', who: 'skyler', text: 'Credibility deducted. I would like my number to move.' },
+      ],
+      hints: [
+        'Being louder has been tried. Look at what each report counted, and at which file it read.',
+        'A report can go wrong in two places: the file, or the definition. One of these has a bad file. The other two each forgot half of "paying, and signed in".',
+        "Skyler's: read the live file. Brad's: leave out the free plans. Lena's: leave out people who never sign in.",
+      ],
+    },
+
     // Everyone knew
-    { t: 'say', who: 'skyler', pose: 'think', text: 'So my report used a dead file. How was anyone supposed to know it was dead?' },
+    { t: 'say', who: 'skyler', pose: 'think', text: 'So I asked the right question, and a dead file answered it. How was anyone supposed to know it was dead?' },
     { t: 'say', who: 'wren', pose: 'sweat', text: 'I told everyone.' },
     { t: 'say', who: 'brad', pose: 'happy', text: 'Oh, that file! Everyone knows not to use that file.' },
     { t: 'say', who: 'lena', text: 'Everyone knows that, darling.' },
@@ -442,7 +475,7 @@ export const d1: Case = {
       answer: { evidence: 'indexcard' },
       objection: 'FILED UNDER D!',
       onCorrect: [
-        { t: 'say', who: 'ada', pose: 'point', text: 'The warning is here, under D. It is also under Lunch, and it is linked to no file.' },
+        { t: 'say', who: 'ada', pose: 'point', text: 'The warning is here, under D. The last line says "Linked to a file: No".' },
         { t: 'say', who: 'dewey', pose: 'happy', text: 'D is for "deprecated". And for "don\'t".' },
         { t: 'say', who: 'ada', text: 'The warning was kept. It was just nowhere near the thing it warns about.' },
         { t: 'say', who: 'dispo', pose: 'sweat', text: 'I never looked under D. I looked in the bucket.' },
@@ -484,7 +517,7 @@ export const d1: Case = {
     { t: 'say', who: 'dispo', pose: 'happy', text: 'I made a report about the verdict!' },
     { t: 'say', who: 'dispo', pose: 'happy', text: 'I also made one that says "guilty", for perspective.' },
     { t: 'say', who: 'evie', pose: 'think', text: 'It is good at making things. It needs somebody to tell it which things are true.' },
-    { t: 'say', who: 'ada', pose: 'think', text: '(Everybody knew. It took one question to find out that nobody had said so.)' },
+    { t: 'say', who: 'ada', pose: 'think', text: '(Everybody knew. It took one question to find out that nobody had told the robots.)' },
     { t: 'narrate', text: "Ada's calendar chimes. PuddleBot, of PuddleDB, has invited the duck to a demo. The duck has accepted." },
     {
       t: 'end',

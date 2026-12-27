@@ -79,7 +79,7 @@ export const case2: Case = {
   },
   startingEvidence: ['deals', 'contract', 'slackmsg', 'policy', 'mug'],
   steps: [
-    { t: 'narrate', text: 'Thursday, October 1st. 9:00 AM.' },
+    { t: 'narrate', text: 'Monday, October 5th. 9:00 AM.' },
     { t: 'slack', who: 'skyler', channel: 'exec-channel', text: 'why does Q3 have a deal from Q4 in it' },
     { t: 'slack', who: 'chip', channel: 'exec-channel', text: 'WEDNESDAY. I closed it Wednesday night. I had a customer who watched me do it.' },
     { t: 'slack', who: 'brad', channel: 'exec-channel', text: 'I am staying out of this one. I have made a slide about staying out of it.' },
@@ -99,7 +99,7 @@ export const case2: Case = {
     { t: 'if', fix: 'vanishing-signups:owner', then: [
       { t: 'say', who: 'sam', pose: 'sweat', text: 'For the record, I own the tracking plan now. It was that or the mug.' },
     ] },
-    { t: 'say', who: 'hunch', pose: 'happy', text: "Reminder: press everything, present when your evidence disagrees. And I'm here if you need me. I've been studying calendars." },
+    { t: 'say', who: 'hunch', pose: 'happy', text: 'Press everything. Present when your evidence disagrees. I have been studying calendars. My analysis says there are several.' },
 
     {
       t: 'cross',
@@ -124,6 +124,14 @@ export const case2: Case = {
         },
         {
           text: "Chip's Acme deal shows up on Thursday, October 1st. Right there on the deals dashboard.",
+          bonus: {
+            answer: { evidence: 'deals', view: { tz: 'pacific' } },
+            steps: [
+              { t: 'say', who: 'ada', pose: 'point', text: 'Change the clock to Pacific, and the same deal on the same dashboard moves to Wednesday.' },
+              { t: 'say', who: 'brad', pose: 'shock', text: 'You cannot just CHANGE the clock! ...Can you change the clock?' },
+              { t: 'say', who: 'ada', pose: 'think', text: '(You can. Next I need somebody to tell me which clock the warehouse keeps.)' },
+            ],
+          },
           press: [
             { t: 'say', who: 'brad', pose: 'smug', text: 'The dashboard is called "Sales Leaderboard" and it has a fire emoji in the title. It does not lie.' },
             { t: 'say', who: 'ada', pose: 'think', text: "(A dashboard shows a day. But whose day? It doesn't say which clock it's reading.)" },
@@ -178,7 +186,7 @@ export const case2: Case = {
       who: 'brad',
       prompt: 'New ARR by day. Wednesday: ten thousand dollars. Thursday: four hundred and fifty-five. Acme closed on THURSDAY. What could possibly be wrong with that?',
       slide: {
-        title: 'ACME CLOSED IN Q4',
+        title: 'THURSDAY WINS THE WEEK',
         kind: 'bar',
         x: ['Mon 28', 'Tue 29', 'Wed 30', 'Thu 1', 'Fri 2'],
         y: [95, 80, 10, 455, 60],
@@ -242,7 +250,7 @@ export const case2: Case = {
           press: [{ t: 'say', who: 'sam', pose: 'happy', text: 'To the millisecond. We are very precise. Precisely when, I mean. Not where.' }],
         },
         {
-          text: 'So the dashboard shows the right day. Computers are good at days.',
+          text: 'And the dashboard just shows the day the warehouse gives it. Computers are good at days.',
           press: [{ t: 'say', who: 'sam', pose: 'think', text: "Days are just numbers. Numbers don't have timezones. Right? ...Right?" }],
         },
       ],

@@ -1,15 +1,15 @@
 {
-  "title": 68.40363,
-  "trial_A": 76.21424,
-  "trial_AI": 59.83546,
-  "trial_B": 63.44712,
-  "trial_X": 75.98549,
-  "trial_C": 64.96916,
-  "trial_D": 71.44703,
-  "investigate": 80.06259,
-  "puzzle": 38.35444,
-  "reveal": 69.431,
-  "verdict": 73.68576,
-  "finale": 72.55603,
-  "gameover": 66.50181
+  "title": 68.5663,
+  "trial_A": 65.45404,
+  "trial_AI": 69.81844,
+  "trial_B": 63.99898,
+  "trial_X": 76.19197,
+  "trial_C": 73.21973,
+  "trial_D": 70.45957,
+  "investigate": 56.80469,
+  "puzzle": 38.4,
+  "reveal": 69.56327,
+  "verdict": 73.8466,
+  "finale": 72.72683,
+  "gameover": 66.67073
 }

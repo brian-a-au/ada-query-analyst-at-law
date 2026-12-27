@@ -93,9 +93,9 @@ export const case0: Case = {
       summary: 'The chart that started the trouble.',
       detail: 'Potluckr users by month, three ways.\n\nYou can re-cut this table: choose who counts as a user.',
       chart: {
-        controls: [{ id: 'count', label: 'Count', options: [{ id: 'total', label: 'Ever signed up' }, { id: 'kept', label: 'Still have an account' }, { id: 'active', label: 'Used it this month' }] }],
+        controls: [{ id: 'count', label: 'Count', options: [{ id: 'total', label: 'Ever signed up' }, { id: 'kept', label: 'Still have an account' }, { id: 'active', label: 'Used it that month' }] }],
         table: users,
-        note: (v) => (v.count === 'active' ? 'Used it this month: 61K, down six months running.' : v.count === 'kept' ? 'Still have an account: flat at 0.80M.' : 'Ever signed up: 1.20M. This line can only go up.'),
+        note: (v) => (v.count === 'active' ? 'Used it that month: 61K in September, down six months running.' : v.count === 'kept' ? 'Still have an account: flat at 0.80M.' : 'Ever signed up: 1.20M. This line can only go up.'),
       },
     },
     mugform: {
@@ -119,12 +119,12 @@ export const case0: Case = {
     { t: 'scene', spot: 'overview', set: 'party' },
     { t: 'narrate', text: 'The Series B closing party. Everyone knows the Shame Mug was once Skyler\'s. Nobody knows why.' },
     { t: 'narrate', text: 'Two stories in, Hunter has still not mentioned the mug. Brad points at it.' },
-    { t: 'narrate', text: '"That mug?" says Hunter. "That mug is older than this company. Last one, then. It is September 2014."' },
+    { t: 'narrate', text: '"That mug?" says Hunter. "That mug is older than this company. Last one, then. It is October 2014."' },
 
     { t: 'scene', spot: 'bullpen', set: 'potluckr' },
     { t: 'narrate', text: 'Potluckr. "The social network for office potlucks." Forty people, one standing desk made of boxes, and a TV on the wall.' },
     { t: 'say', who: 'topher', pose: 'happy', text: 'One point two million, people! *GONG* Up and to the right! We are the future of shared casseroles!' },
-    { t: 'say', who: 'skyler14', pose: 'sweat', text: 'Topher, the investor asked how many people used it this month. So I made a chart. It, um. It goes down.' },
+    { t: 'say', who: 'skyler14', pose: 'sweat', text: 'Topher, the investor asked how many people used it last month. So I made a chart. It, um. It goes down.' },
     { t: 'say', who: 'topher', pose: 'shock', text: 'DOWN? Nothing here goes down. Why is this number down? All-hands at two. Somebody broke growth.' },
     { t: 'say', who: 'topher', pose: 'smug', text: 'Hunter. Before two, I just need a quick number. One that goes up.' },
     { t: 'say', who: 'hunter14', pose: 'sweat', text: '(There is no such thing as a quick number. I suspect I will spend a whole career finding that out.)' },
@@ -188,8 +188,8 @@ export const case0: Case = {
             {
               id: 'sky-chart', label: 'Skyler: the chart', lead: 'chart',
               steps: [
-                { t: 'say', who: 'skyler14', text: 'I counted people who did something this month. Posted a dish. Signed up for a slot. Anything.' },
-                { t: 'say', who: 'skyler14', pose: 'sweat', text: 'It is 61,000. It was 131,000 in March. I checked it four times because I wanted to be wrong.' },
+                { t: 'say', who: 'skyler14', text: 'I counted the people who did something, month by month. Posted a dish. Signed up for a slot. Anything.' },
+                { t: 'say', who: 'skyler14', pose: 'sweat', text: 'Last month it was 61,000. In March it was 131,000. I checked it four times because I wanted to be wrong.' },
                 { t: 'say', who: 'skyler14', text: 'Topher only gave me growth in April. Before that I never looked at the wall. Since then it has said one point one something million.' },
                 { t: 'gain', evidence: 'chart', text: "📉 Skyler's Users Chart added to your Evidence Drive." },
               ],
@@ -245,7 +245,7 @@ export const case0: Case = {
                 { t: 'gain', evidence: 'accounts', text: '🗄️ Accounts Table added to your Evidence Drive.' },
                 { t: 'say', who: 'hunter14', pose: 'shock', text: '(Four hundred thousand deactivated accounts. Still in the table. Still on the wall. When someone leaves, we keep counting them.)' },
                 { t: 'say', who: 'hunter14', pose: 'sweat', text: '(Twelve of the spam ones are mine. Test accounts at asdf.com. Everybody tests in production once.)' },
-                { t: 'say', who: 'hunter14', pose: 'think', text: '(And one P. Smith signed up four times: web, app, phone, and by calling Marguerite. Surely that never comes up again.)' },
+                { t: 'say', who: 'hunter14', pose: 'think', text: '(And one P. Smith signed up four times: web, app, phone, and by calling Marguerite. The table thinks that is four people.)' },
               ],
             },
           ],
@@ -286,7 +286,7 @@ export const case0: Case = {
                 { t: 'say', who: 'hunter14', pose: 'think', text: '(You can steer by a north star. This one only goes north.)' },
                 { t: 'say', who: 'topher', pose: 'smug', text: 'And usage is orthogonal to growth. I read that word in a blog post.' },
                 { t: 'say', who: 'topher', pose: 'happy', text: 'And we have product-market fit. Product: yes. Fit: yes. The market is a Q3 problem.' },
-                { t: 'say', who: 'hunter14', pose: 'sweat', text: '(I do not think that is what it means. I have a feeling nobody will ever be sure.)' },
+                { t: 'say', who: 'hunter14', pose: 'sweat', text: '(Two out of three. The missing one is the customers.)' },
               ],
             },
             {
@@ -335,7 +335,7 @@ export const case0: Case = {
             {
               id: 'shelf', label: 'Box of mugs', x: 48, y: 24, lead: 'mug',
               steps: [
-                { t: 'say', who: 'hunter14', text: '(A box marked NEW MUGS. Novelty ones. World\'s Okayest Boss. World\'s Okayest Engineer. Eleven left. Nobody has wanted one.)' },
+                { t: 'say', who: 'hunter14', text: '(A box marked NEW MUGS. Novelty ones. World\'s Okayest Boss. World\'s Okayest Engineer. Twelve in the box. Nobody has wanted one.)' },
                 { t: 'gain', evidence: 'mugform', text: '☕ Swag Order Form added to your Evidence Drive.' },
               ],
             },
@@ -411,13 +411,13 @@ export const case0: Case = {
             { t: 'say', who: 'hunter14', pose: 'think', text: '("Signed up once" and "used it this month" are not the same word. Skyler has both on one chart.)' },
           ],
           onCorrect: [
-            { t: 'say', who: 'hunter14', pose: 'point', text: "Skyler's chart. Same users, counted three ways. People who used Potluckr this month: 61,000. In March: 131,000." },
+            { t: 'say', who: 'hunter14', pose: 'point', text: "Skyler's chart. Same users, counted three ways. People who used Potluckr last month: 61,000. In March: 131,000." },
             { t: 'say', who: 'hunter14', text: 'The wall goes up because signing up is forever. Using it is not. Both numbers are correct. Only one of them can tell you anything.' },
             { t: 'say', who: 'topher', pose: 'shock', text: 'Then what have I been ringing the gong FOR?!' },
           ],
         },
         {
-          text: 'Then Skyler put up a new chart, and the new chart went DOWN. Skyler broke growth. It was fine until someone measured it.',
+          text: 'Then Skyler put up a new chart, and the new chart went DOWN. I call that broken. Everybody was happy until someone measured it.',
           bonus: {
             answer: { evidence: 'email' },
             steps: [
@@ -454,7 +454,7 @@ export const case0: Case = {
         title: 'USERS: THE HOCKEY STICK',
         kind: 'line',
         x: ['Oct 2011', '2012', '2013', 'Mar 13', 'Mar 14', 'June', 'Today'],
-        y: [2, 48, 110, 131, 1110, 1160, 1205],
+        y: [2, 48, 110, 131, 1110, 1150, 1205],
         yTo: 1600,
         unit: 'K',
         labels: true,
@@ -465,11 +465,11 @@ export const case0: Case = {
       crime: 'Two numbers, one line',
       fixedNote: 'March 13: 131K. March 14: 1,110K. Growth is a slope. This is a wall.',
       onCorrect: [
-        { t: 'say', who: 'hunter14', pose: 'point', text: 'March 13: 131 thousand. March 14: 1.1 million. Nothing grows eightfold overnight, Topher.' },
+        { t: 'say', who: 'hunter14', pose: 'point', text: 'Nothing grows eightfold overnight, Topher. Not users. Not even casseroles.' },
         { t: 'say', who: 'topher', pose: 'happy', text: 'It DID! That was 10x Day! The best day in company history! I bought the gong that afternoon!' },
         { t: 'say', who: 'marge', pose: 'think', text: 'He did. I have the receipt. I have every receipt.' },
         { t: 'gain', evidence: 'receipts', text: "🧾 Marguerite's Receipt Binder added to your Evidence Drive." },
-        { t: 'say', who: 'hunter14', pose: 'think', text: '(Eight and a half times, and he rounded up. No ads that week. No launch. So where did a million people come from in one night?)' },
+        { t: 'say', who: 'hunter14', pose: 'think', text: '(Eight and a half times, and he rounded up. No ads that week. No launch. Just pizza.)' },
       ],
       hints: [
         '(You ask the duck. "Where on this line would a real company never go?")',
@@ -529,6 +529,10 @@ export const case0: Case = {
             text: 'The wall has always run one query. I wrote it. It counts the users. That is all it has ever done.',
             contradiction: { evidence: 'query' },
             objection: 'READ ALL OF IT!',
+            bonus: {
+              answer: { evidence: 'receipts' },
+              steps: [{ t: 'say', who: 'hunter14', pose: 'think', text: '(The wall gained a million in one night, so something did change. But a receipt cannot tell me what. Only the code can.)' }],
+            },
             press: [{ t: 'say', who: 'hunter14', pose: 'sweat', text: '(Two lines of SQL. I have read them a hundred times. Always the same two lines.)' }],
             onCorrect: [
               { t: 'say', who: 'hunter14', pose: 'shock', text: '("Showing lines 39 to 40 of 40." I have only ever read the last two lines. There are thirty-eight more above them.)' },
@@ -579,7 +583,7 @@ export const case0: Case = {
       answer: { evidence: 'chart', view: { count: 'active' } },
       objection: 'RE-CUT THE USERS!',
       onCorrect: [
-        { t: 'say', who: 'hunter14', pose: 'point', text: "People who used it this month. March: 131 thousand, the wall's last true reading. September: 61 thousand." },
+        { t: 'say', who: 'hunter14', pose: 'point', text: "People who used it, month by month. March: 131 thousand, the wall's last true reading. September: 61 thousand." },
         { t: 'say', who: 'hunter14', text: 'Skyler did not break the number. Skyler rebuilt it from nothing, without knowing it had ever existed.' },
         { t: 'say', who: 'topher', pose: 'shock', text: 'So the wall has been wrong since 10x Day. I rang a gong for a TIMEOUT?' },
         { t: 'say', who: 'hunter14', pose: 'think', text: 'A number that can never go down cannot warn you. We had a smoke alarm that only played applause.' },
@@ -592,8 +596,8 @@ export const case0: Case = {
       wrongCut: [{ t: 'say', who: 'marge', text: 'That is not what the wall was built to count, dear. Change who you are counting. (No Credibility lost.)' }],
       hints: [
         '(Line 1 of the job says what the wall was for. Skyler\'s chart can count users three ways.)',
-        "(Open Skyler's Users Chart and count the people who used it this month.)",
-        "(Present Skyler's Users Chart with \"Used it this month\" selected.)",
+        "(Open Skyler's Users Chart and count the people who used it each month.)",
+        "(Present Skyler's Users Chart with \"Used it that month\" selected.)",
       ],
       wrong: [{ t: 'say', who: 'marge', text: 'That is not a count of anyone.' }],
     },
@@ -614,7 +618,7 @@ export const case0: Case = {
         },
         {
           label: 'a fallback',
-          prompt: 'Why did it keep going up? Show me what it has really been counting.',
+          prompt: 'Why did it keep going up? Show me the job that puts the number there.',
           answer: { evidence: 'job' },
           onCorrect: [{ t: 'say', who: 'hunter14', pose: 'sweat', text: 'Because since March it shows the fallback: every row in the table. And we never delete a row.' }],
           hints: ['You have the whole file now. Present wall_counter.sql.'],

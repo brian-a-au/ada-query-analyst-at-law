@@ -30,7 +30,7 @@ function identity(v: ChartView) {
   return {
     head,
     rows: [
-      ['Web Visitor #8812', 'a cookie', 'Viewed the pricing page (Mon)', 'No'],
+      ['Web Visitor #8812', 'a cookie, from a link emailed to psmith@smithco.example', 'Viewed the pricing page (Mon)', 'No'],
       ['App User a7f3', 'psmith@smithco.example', 'Started onboarding, stuck at step 3 (Tue)', 'No'],
       ['Caller 555-0142', 'phone 555-0142', 'Called support (Wed)', 'No'],
       ['Contact: Pat S.', 'psmith@smithco.example, 555-0142', 'Finished onboarding with Chip (Thu)', 'Yes'],
@@ -162,11 +162,11 @@ export const ai4: Case = {
         },
         {
           who: 'pat_app',
-          text: 'App User a7f3. I started onboarding in the app on Tuesday. Got stuck on step 3. Never been to your website.',
+          text: 'App User a7f3. I started onboarding in the app on Tuesday. Got stuck on step 3. I do not see the point of a website.',
           define: {
             word: "stuck",
             steps: [
-              { t: 'say', who: 'pat_app', pose: 'think', text: "Stuck: I tapped Next eleven times. It was a picture of a button." },
+              { t: 'say', who: 'pat_app', pose: 'think', text: "Stuck: I tapped Next nine times. It was a picture of a button." },
             ],
           },
           press: [
@@ -178,14 +178,15 @@ export const ai4: Case = {
           who: 'caller',
           text: 'This is 555-0142. I called your support line once. I do not have an account. I am just a phone number.',
           contradiction: { evidence: 'callrec' },
+          also: [{ evidence: 'crm' }, { evidence: 'identity' }],
           objection: 'PLAY THE RECORDING!',
           press: [
-            { t: 'say', who: 'caller', pose: 'think', text: '(Hold music plays for eleven seconds. It is smooth jazz.)' },
+            { t: 'say', who: 'caller', pose: 'think', text: '(Hold music plays for much too long. It is smooth jazz.)' },
             { t: 'say', who: 'ada', pose: 'think', text: '(Support records every call. What did this "phone number" actually say?)' },
           ],
           onCorrect: [
-            { t: 'say', who: 'ada', pose: 'point', text: 'On the recording, the caller from 555-0142 says: "Hi, it\'s Pat Smith. I\'m stuck on step 3 of onboarding in the app."' },
-            { t: 'say', who: 'ada', text: 'So the phone number has an account. And it is stuck on step 3, exactly like App User a7f3. And its name is Pat Smith. Support typed it in as "Patrik Smyth".' },
+            { t: 'say', who: 'ada', pose: 'point', text: 'Support records every call. The caller from 555-0142 says: "Hi, it\'s Pat Smith. I\'m stuck on step 3 of onboarding in the app."' },
+            { t: 'say', who: 'ada', text: 'So the phone number has an account. It is stuck on step 3, exactly like App User a7f3. And it answers to Pat Smith.' },
             { t: 'say', who: 'ada', text: 'And 555-0142 is the phone number on the CRM record for our fourth witness: Pat S.' },
             { t: 'say', who: 'caller', pose: 'shock', text: '(The speakerphone makes the sound of a call being dropped.)' },
             { t: 'narrate', text: '(Slowly, Web Visitor #8812 takes off the sunglasses.)' },
@@ -197,7 +198,7 @@ export const ai4: Case = {
         },
         {
           who: 'pat_crm',
-          text: 'Pat S. Chip signed me up, and I finished onboarding on Thursday. I have never met any of these people.',
+          text: 'Pat S. Chip signed me up, and I finished onboarding on Thursday. I do not recognize anybody here.',
           press: [
             { t: 'say', who: 'chip', pose: 'happy', text: 'Pat! My favorite customer! I had a customer who said... wait. It was you. You said it.' },
           ],
@@ -215,8 +216,8 @@ export const ai4: Case = {
     },
 
     { t: 'say', who: 'brad', pose: 'point', text: 'One coincidence! That does not fix a report about FORTY THOUSAND people!' },
-    { t: 'say', who: 'elliot', pose: 'think', text: 'Patrick Smith. Pat S. Patrik Smyth. Never match on the name, Ada. We have 212 customers called Smith.' },
-    { t: 'say', who: 'elliot', pose: 'think', text: 'Then show the room what one Pat looks like in the data. Stitch the identities on email and phone.' },
+    { t: 'say', who: 'elliot', pose: 'think', text: 'The CRM says Patrick Smith. The ticket says Patrik Smyth. Never match on the name, Ada. We have 31 customers called Smith.' },
+    { t: 'say', who: 'elliot', pose: 'think', text: 'So show the room one Pat. Stitch the identities on email and phone.' },
 
     {
       t: 'present',
@@ -232,7 +233,7 @@ export const ai4: Case = {
         { t: 'say', who: 'brad', pose: 'shock', text: 'But... Hunch told ME completion was 61%! In the app!' },
         { t: 'say', who: 'sade', pose: 'think', text: 'It emailed me 90.' },
         { t: 'say', who: 'skyler', pose: 'sweat', text: 'It told me 25. In Slack.' },
-        { t: 'say', who: 'elliot', pose: 'think', text: 'Four different numbers. Hunch... how many of you are there?' },
+        { t: 'say', who: 'elliot', pose: 'think', text: 'And the dashboard says 40. Four different numbers. Hunch... how many of you are there?' },
         { t: 'say', who: 'hunch', pose: 'sweat', text: 'Just the one! I think. I only remember this room.' },
         { t: 'say', who: 'elliot', pose: 'think', text: 'I pulled the integration admin log. Ada, you will want this.' },
         { t: 'gain', evidence: 'adminlog', text: '🔧 Integration Admin Log added to your Evidence Drive.' },
@@ -257,12 +258,12 @@ export const ai4: Case = {
       statements: [
         {
           who: 'hunch_slack',
-          text: 'I am Hunch. Skyler asked me in Slack. I said 25%. I am the only Hunch.',
+          text: 'I am Hunch. Skyler asked me in Slack. I said 25%. I have never met another Hunch.',
           press: [{ t: 'say', who: 'hunch_slack', pose: 'smug', text: 'I have checked. I looked around Slack. There was only me in there. And a duck.' }],
         },
         {
           who: 'hunch_app',
-          text: 'I am Hunch. Brad asked me in the app. I said 61%. I am the only Hunch.',
+          text: 'I am Hunch. Brad asked me in the app. I said 61%. I have never met another Hunch either.',
           press: [{ t: 'say', who: 'hunch_app', pose: 'happy', text: 'Brad seemed like he wanted a bigger number. So I found a bigger definition!' }],
         },
         {
@@ -287,7 +288,6 @@ export const ai4: Case = {
           onCorrect: [
             { t: 'say', who: 'ada', pose: 'point', text: 'The admin log says there is one Hunch. One installation. One account.' },
             { t: 'say', who: 'ada', text: 'Running as four sessions: Slack, app, email and dashboard. With "share memory between sessions" switched off.' },
-            { t: 'say', who: 'ada', text: 'You are not four assistants. You are one, split across four channels, and none of the pieces knows the others exist.' },
             { t: 'say', who: 'elliot', pose: 'shock', text: 'It could not recognize Pat across four channels, because it cannot recognize ITSELF across four channels. Same bug. Same assignment.' },
             { t: 'say', who: 'ada', pose: 'smug', text: 'And there is one more line in that log. Reactions posted by Hunch in #exec-channel, past year: duck emoji. Two hundred and twelve of them.' },
             { t: 'say', who: 'skyler', pose: 'shock', text: 'THE DUCK?!' },
@@ -329,7 +329,7 @@ export const ai4: Case = {
     { t: 'say', who: 'ada', pose: 'point', text: 'YES, Sterling.' },
     { t: 'say', who: 'pat', pose: 'happy', text: 'Can I go? I only came in to ask about an export button.' },
     { t: 'say', who: 'sade', pose: 'happy', text: 'Pat! I have been meaning to ring you. How is the dog?' },
-    { t: 'say', who: 'elliot', pose: 'think', text: "One last exercise before the mug moves. Five whys. Hunch, you are doing this one with us." },
+    { t: 'say', who: 'elliot', pose: 'think', text: "One last exercise before anyone leaves. Five whys. Hunch, you are doing this one with us." },
     { t: 'say', who: 'hunch', pose: 'think', text: "Five Whys. Each answer is one piece of evidence. The fifth one is never a number." },
     {
       t: 'locks',
@@ -368,7 +368,7 @@ export const ai4: Case = {
           prompt: "Why did Hunch not see that? Show me how Hunch itself is installed.",
           answer: { evidence: 'adminlog' },
           onCorrect: [
-            { t: 'say', who: 'ada', pose: 'point', text: "Because Hunch is one assistant installed four times, with no shared memory. It could not stitch itself either." },
+            { t: 'say', who: 'ada', pose: 'point', text: "Because Hunch is one assistant in four sessions, with no shared memory. It could not stitch itself either." },
             { t: 'say', who: 'hunch', pose: 'sorry', text: "I would like to say that is unfair. I cannot. Source: me, four times." },
           ],
           hints: ["One log shows how the assistant is set up. Present the Integration Admin Log."],

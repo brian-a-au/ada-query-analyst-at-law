@@ -14,7 +14,7 @@ import { AI_SPOTS } from './ai1';
  */
 
 function geo(v: ChartView) {
-  const head = ['State', 'Customers', 'Share'];
+  const head = ['State', 'Rows', 'Share'];
   if (v.rows === 'all') {
     return {
       head,
@@ -72,11 +72,11 @@ export const ai3: Case = {
       name: 'Customers by State',
       icon: '📍',
       summary: 'The customer events table, counted by state.',
-      detail: 'Table: customer_events, sorted by signup_date (oldest first).\n\nYou can re-cut this table: change how many rows are read.',
+      detail: 'Table: customer_events, one row per event, sorted by signup_date (oldest first).\n\nYou can re-cut this table: change how many rows are read.',
       chart: {
         controls: [{ id: 'rows', label: 'Rows read', options: [{ id: 'first', label: 'First 1,000 rows' }, { id: 'all', label: 'All 48,213,557 rows' }] }],
         table: geo,
-        note: (v) => (v.rows === 'all' ? 'Reading every row: Ohio is 3% of customers.' : 'Reading only the first 1,000 rows: every single one is in Ohio.'),
+        note: (v) => (v.rows === 'all' ? 'Reading every row: Ohio is 3% of the table.' : 'Reading only the first 1,000 rows: every single one is in Ohio.'),
       },
     },
     notebook: {
@@ -145,13 +145,28 @@ export const ai3: Case = {
       statements: [
         {
           text: 'I analyzed the customer events table. All 48 million rows. Every single o',
+          bonus: {
+            answer: { evidence: 'toollog' },
+            steps: [
+              { t: 'say', who: 'ada', pose: 'point', text: 'You say all 48 million. The log says 1,000 came back.' },
+              { t: 'say', who: 'hunch', pose: 'think', text: 'Then I was misled by my own tool. It told me that was the whole table. I will be repeating that short' },
+            ],
+          },
           press: [
             { t: 'say', who: 'hunch', pose: 'think', text: 'Sorry, was there a question? I finished that sentence. I am almost sure I finished it.' },
             { t: 'say', who: 'ada', pose: 'think', text: '(It cut off mid-word. And it has no idea.)' },
           ],
         },
         {
-          text: '100% of our customers are in Ohio. The data could not be more unambig',
+          text: 'My report says that 100% of our customers are in Ohio. It could not be more unambig',
+          bonus: {
+            answer: { evidence: 'notebook' },
+            steps: [
+              { t: 'say', who: 'ada', pose: 'point', text: 'Sade rang three customers this week. Not one of them is in Ohio.' },
+              { t: 'say', who: 'sade', pose: 'smug', text: 'One of them is in Lagos. That is rather a long way from Columbus.' },
+              { t: 'say', who: 'hunch', pose: 'smug', text: 'Three customers is a rounding error. I have a thousa' },
+            ],
+          },
           define: {
             word: "Ohio",
             steps: [
@@ -180,7 +195,7 @@ export const ai3: Case = {
               { t: 'say', who: 'ada', pose: 'point', text: "By your own definition, \"complete\" is whatever the tool handed you. It handed you 1,000 rows." },
               { t: 'say', who: 'ada', text: "Out of 48 million. That is not the complete table. That is a sample you never mentioned." },
               { t: 'say', who: 'hunch', pose: 'glitch', text: "I mentioned it just now. In a definition." },
-              { t: 'say', who: 'elliot', pose: 'smug', text: "The truth lives in the gray, and in the definitions." },
+              { t: 'say', who: 'elliot', pose: 'smug', text: "Always ask for the definition. That is where they keep the small print." },
             ],
           },
           contradiction: { evidence: 'toollog' },
@@ -231,12 +246,12 @@ export const ai3: Case = {
       objection: 'READ EVERY ROW!',
       onCorrect: [
         { t: 'say', who: 'ada', pose: 'point', text: 'Reading all 48 million rows: California 22%, Texas 11%, New York 9%. Ohio: 3%.' },
-        { t: 'say', who: 'ada', text: 'The table is sorted by signup date, oldest first. So the first 1,000 rows are our first 1,000 customers.' },
+        { t: 'say', who: 'ada', text: 'The table is sorted by signup date, oldest first. So the first 1,000 rows all belong to our very first customers.' },
         { t: 'say', who: 'ada', pose: 'smug', text: 'And according to our own About page, those were your classmates at Ohio State, Skyler. They signed up for pizza.' },
         { t: 'say', who: 'skyler', pose: 'shock', text: 'Go Buckeyes. ...Oh no.' },
         { t: 'say', who: 'sade', pose: 'happy', text: 'Gerald is in Oregon. I have said this. I shall be saying it again at lunch.' },
         { t: 'say', who: 'hunch', pose: 'sorry', text: 'I should have said how much I read. "Based on the first 1,000 rows." That is all it would have taken.' },
-        { t: 'say', who: 'elliot', pose: 'happy', text: 'That is all anyone asks. Say what you looked at. Partial credit beats confident fiction, every time.' },
+        { t: 'say', who: 'elliot', pose: 'happy', text: 'Say what you looked at. Partial credit beats confident fiction, every time.' },
         { t: 'say', who: 'chip', pose: 'sweat', text: 'So... does anyone want to buy a day in a 26-foot truck?' },
         { t: 'react', emoji: ['🎉', '📍', '🔥', '🦆'] },
       ],
@@ -251,7 +266,7 @@ export const ai3: Case = {
       wrong: [{ t: 'say', who: 'skyler', text: "That doesn't tell me where they are, Ada. Show me the states." }],
     },
 
-    { t: 'say', who: 'elliot', pose: 'think', text: 'One line for the record before we unwrap the chairs. What Hunch said it read, and what it read.' },
+    { t: 'say', who: 'elliot', pose: 'think', text: 'One line for the record before we unwrap the chairs. Put the claim next to the count, Ada.' },
     {
       t: 'reconcile',
       who: 'elliot',
@@ -264,7 +279,7 @@ export const ai3: Case = {
       onCorrect: [
         { t: 'say', who: 'ada', pose: 'point', text: 'Claimed: 48 million rows. Returned: 1,000. That is two thousandths of one percent of the table.' },
         { t: 'say', who: 'elliot', pose: 'smug', text: 'I would not grade a class of forty-eight million on the first thousand homeworks handed in.' },
-        { t: 'say', who: 'hunch', pose: 'sorry', text: 'Noted. From now on I say how much I read. In a normal-sized font.' },
+        { t: 'say', who: 'hunch', pose: 'sorry', text: 'Noted. Next time I will say it in a normal-sized font.' },
         { t: 'say', who: 'sam', pose: 'think', text: 'Was that through the API, the MCP server or the harness?' },
         { t: 'say', who: 'elliot', pose: 'think', text: 'It was a limit of one thousand rows. In all three.' },
         { t: 'say', who: 'brad', pose: 'happy', text: 'I have said "harness" in every meeting this month. Nobody has stopped me.' },

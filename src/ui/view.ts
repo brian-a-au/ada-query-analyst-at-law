@@ -1,3 +1,4 @@
+import type { Film } from '../data/films';
 import type { Case, Character, ChartView, Evidence, Insight, JoinTable, Journey, Pose, Presented, Slide, Spot, Touch, UpcomingCase } from '../engine/types';
 import { answerKey, creditText, insightHolds, joinRows, pileKey, shoutKey, shoutsOf, trialTrack, voiceOf as callVoice, walkSteps, type ModelTab, type RecapShow } from '../engine/walk';
 import { readCopy, type AutoSpeed, type SaveCopy, type Store, type TextSpeed } from '../engine/save';
@@ -10,8 +11,8 @@ import { Camera } from './camera';
 import { fit, watchFit } from './fit';
 import { askInstall, forgetAll, installBy, offlineState, saveAll } from './offline';
 import { REACTION_GAP, REACTION_REST, cryFor, reactionFor, reactionKeys } from '../data/reactions';
-import { LEVELS, blip, cuesInText, play, playVoice, preloadVoices, setAmbience, preloadMusic, setHeartbeat, setMusic, setMusicEnabled, setVolume, unlockAudio, type Cue, type Track, type Voice } from './audio';
-import { backgroundArt, coverArt, deskArt, exactPose, propArt, spriteArt, titleArt } from './art';
+import { LEVELS, blip, cuesInText, play, playVoice, preloadVoices, setAmbience, preloadMusic, setHeartbeat, setHeat, setMusic, setMusicEnabled, setVolume, filmCue, stopFilmCue, unlockAudio, type Cue, type Track, type Voice } from './audio';
+import { backgroundArt, coverArt, filmArt, deskArt, exactPose, propArt, spriteArt, titleArt } from './art';
 import { RATINGS, type DictEntry } from '../data/dictionary';
 import { BIOS } from '../data/bios';
 import { TITLE_QUIPS } from '../data/titles';
@@ -552,6 +553,11 @@ export class View {
   /** The music of the moment, from the engine. Null for silence and room tone. */
   setMusic(track: Track | null) {
     if (this.inGame) setMusic(track);
+  }
+
+  /** How far the testimony has got, from 0 to 1: the courtroom music builds with it. */
+  setHeat(to: number) {
+    if (this.inGame) setHeat(to);
   }
 
   /** The calls that have rung in this case. */
@@ -1346,7 +1352,7 @@ export class View {
    * A season's title card, shown when its first case starts: the season's key art (`bg/card_<season>`) if it
    * exists, else a drawn card. It goes by itself after a few seconds; a click or a key skips it.
    */
-  async seasonCard(season: string, name: string, line: string) {
+  async seasonCard(season: string, name: string, line: string, scored = false) {
     this.checkQuit();
     const art = backgroundArt(`card_${season}`);
     const card = document.createElement('div');
@@ -1356,7 +1362,8 @@ export class View {
     const [series, sub] = name.split(' · ');
     card.innerHTML = `${art ? `<img src="${art}" alt="">` : ''}<div class="words"><span class="series">${esc(series ?? name)}</span><b>${esc(sub ?? '')}</b><span class="line">${esc(line)}</span></div>`;
     el('#app').appendChild(card); // over the stage and the dialogue box, so on a phone it fills the screen
-    play('season');
+    // After an opening scene the card lands on its music, which needs no sting, and stays while it rings.
+    if (!scored) play('season');
     await new Promise<void>((r, reject) => {
       const off = () => {
         clearTimeout(t);
@@ -1381,7 +1388,7 @@ export class View {
         card.remove();
         reject(new Quit());
       };
-      const t = window.setTimeout(done, this.skipping ? 900 : 3400);
+      const t = window.setTimeout(done, this.skipping ? 900 : scored ? 4800 : 3400);
       card.addEventListener('click', done);
       window.addEventListener('keydown', key, true);
       this.waits.add(stop);
@@ -1390,8 +1397,118 @@ export class View {
     window.setTimeout(() => card.remove(), 450);
   }
 
+  /**
+   * A season's opening or closing scene: painted shots with a slow camera, a caption each, and its own music. A tap or a
+   * key moves on to the next shot, and Skip (or Escape) leaves. It never holds anybody up: with no pictures, in Skip mode
+   * or when they do not load in time, it is simply left out. Resolves true when it ran to the end, and leaves the
+   * music ringing, so that the season's title card can land on it.
+   */
+  async film(name: string, film: Film, label: string): Promise<boolean> {
+    this.checkQuit();
+    const pics = film.shots.map((_, i) => filmArt(`${name}${i + 1}`));
+    if (this.skipping || pics.some((p) => !p)) return false;
+    setMusic(null);
+    setAmbience(null);
+    const box = document.createElement('div');
+    box.className = 'film';
+    box.setAttribute('role', 'dialog');
+    box.setAttribute('aria-label', label);
+    box.innerHTML = `<div class="shots"></div><p class="caption" aria-live="polite"></p><button type="button" class="skip">Skip ⏭</button>`;
+    el('#app').appendChild(box);
+    const back = document.activeElement as HTMLElement | null;
+    const skip = box.querySelector<HTMLButtonElement>('.skip')!;
+    skip.focus({ preventScroll: true });
+    this.syncInert();
+    const load = (src: string) => {
+      const img = new Image();
+      img.alt = '';
+      img.src = src;
+      return img.decode().then(() => img);
+    };
+    let left = false;
+    try {
+      const late = <T>(p: Promise<T>, ms: number) => Promise.race([p, new Promise<null>((r) => window.setTimeout(() => r(null), ms))]);
+      const [images, start] = await Promise.all([late(Promise.all(pics.map((p) => load(p!))).catch(() => null), 6000), late(filmCue(film.music), 6000)]);
+      if (!images) return false;
+      this.checkQuit();
+      start?.();
+      const each = (film.hit * 1000) / film.shots.length;
+      const caption = box.querySelector<HTMLElement>('.caption')!;
+      for (const [i, shot] of film.shots.entries()) {
+        const img = images[i]!;
+        img.className = `shot ${shot.move}`;
+        img.style.setProperty('--at', `${shot.focus[0]}% ${shot.focus[1]}%`);
+        img.style.setProperty('--to', `${shot.to ?? shot.focus[0]}% ${shot.focus[1]}%`);
+        img.style.setProperty('--t', `${each + 1400}ms`);
+        const old = box.querySelector('.shot:not(.gone)');
+        box.querySelector('.shots')!.appendChild(img);
+        old?.classList.add('gone');
+        caption.textContent = shot.caption;
+        // The caption's own fade starts again with each shot.
+        caption.style.animation = 'none';
+        void caption.offsetWidth;
+        caption.style.animation = '';
+        if ((await this.filmBeat(box, each)) === 'skip') {
+          left = true;
+          return false;
+        }
+      }
+      return true;
+    } finally {
+      if (left || this.quitRequested) stopFilmCue(0.8);
+      box.classList.add('out');
+      window.setTimeout(() => box.remove(), 500);
+      this.syncInert();
+      if (back?.isConnected) back.focus({ preventScroll: true });
+    }
+  }
+
+  /** One shot's time on screen: over when it runs out, on a tap or on a key. */
+  private filmBeat(box: HTMLElement, ms: number): Promise<'next' | 'skip'> {
+    return new Promise((resolve, reject) => {
+      const born = performance.now();
+      const off = () => {
+        clearTimeout(t);
+        box.removeEventListener('click', tap);
+        window.removeEventListener('keydown', key, true);
+        this.waits.delete(stop);
+      };
+      const end = (how: 'next' | 'skip') => {
+        off();
+        resolve(how);
+      };
+      const tap = (e: MouseEvent) => {
+        if ((e.target as HTMLElement).closest('.skip')) end('skip');
+        // The tap that opened the case, or the one before it, does not also cut the first shot.
+        else if (performance.now() - born > 350) end('next');
+      };
+      const key = (e: KeyboardEvent) => {
+        if (e.ctrlKey || e.metaKey || e.altKey || e.key === 'Tab') return;
+        e.preventDefault();
+        e.stopPropagation();
+        if (e.repeat) return;
+        if (e.key === 'Escape' || (document.activeElement?.classList.contains('skip') && (e.key === 'Enter' || e.key === ' '))) end('skip');
+        else end('next');
+      };
+      const stop = () => {
+        off();
+        reject(new Quit());
+      };
+      const t = window.setTimeout(() => end('next'), ms);
+      box.addEventListener('click', tap);
+      window.addEventListener('keydown', key, true);
+      this.waits.add(stop);
+    });
+  }
+
+  /** The music of a scene, once what follows it is over. In a menu, the menu's own music comes back. */
+  endFilm() {
+    stopFilmCue();
+    if (!this.inGame) setMusic('title');
+  }
+
   /** The Gallery: every picture unlocked so far, by section, with a viewer. */
-  async showGallery(sections: { title: string; items: { src: string; caption: string }[]; locked: number }[]) {
+  async showGallery(sections: { title: string; items: { src: string; caption: string }[]; locked: number }[], films: { id: string; label: string }[] = []): Promise<string> {
     const all = sections.flatMap((s) => s.items);
     let at = -1;
     const view = (i: number, root: HTMLElement) => {
@@ -1402,10 +1519,11 @@ export class View {
       (box.querySelector('.cap') as HTMLElement).textContent = `${all[at]!.caption} · ${at + 1} of ${all.length}`;
       (box.querySelector('.close') as HTMLElement).focus();
     };
-    await this.screenWith(`
+    return this.screenWith(`
       <div class="select-screen gallery-screen">
         <h2>Gallery</h2>
         <div class="kicker">${all.length} pictures unlocked. Close more cases to find the rest.</div>
+        ${films.length ? `<h3>Scenes <small>${films.length}</small></h3><div class="thumbs">${films.map((f) => `<button type="button" class="thumb scene" data-go="film:${f.id}" aria-label="Watch: ${esc(f.label)}"><img src="${filmArt(`${f.id}1`) ?? ''}" alt="" loading="lazy"><span>▶ ${esc(f.label)}</span></button>`).join('')}</div>` : ''}
         ${sections.map((s) => `<h3>${esc(s.title)} <small>${s.items.length} of ${s.items.length + s.locked}</small></h3><div class="thumbs">${s.items.map((it) => `<button type="button" class="thumb" data-i="${all.indexOf(it)}" aria-label="${esc(it.caption)}"><img src="${it.src}" alt="" loading="lazy"><span>${esc(it.caption)}</span></button>`).join('')}${s.locked ? `<span class="thumb locked" aria-hidden="true">🔒 ${s.locked} more</span>` : ''}</div>`).join('')}
         <button type="button" data-go="back" class="back">← Back</button>
         <div class="viewer" hidden role="dialog" aria-label="Picture"><img alt=""><p class="cap"></p><div class="row"><button type="button" class="prev" aria-label="Previous">◀</button><button type="button" class="close">Close</button><button type="button" class="next" aria-label="Next">▶</button></div></div>
@@ -2557,9 +2675,9 @@ export class View {
     this.list.querySelector<HTMLElement>('li.sel button')?.focus();
   }
 
-  /** While the drive, a sheet or a full screen is open, nothing behind it can be reached with the keyboard. */
+  /** While the drive, a sheet, a full screen or a season's scene is open, nothing behind it can be reached with the keyboard. */
   private syncInert() {
-    const covered = !this.modal.hidden || !this.sheet.hidden || !this.screen.hidden;
+    const covered = !this.modal.hidden || !this.sheet.hidden || !this.screen.hidden || !!document.querySelector('#app > .film:not(.out)');
     for (const id of ['#stage', '#box']) el(id).inert = covered;
     // Settings can open over the title screen.
     this.screen.inert = !this.sheet.hidden;

@@ -163,7 +163,7 @@ export const c4: Case = {
             { t: 'say', who: 'ada', pose: 'point', text: '11,900 of the 14,200 came within 10 seconds of delivery. Every one has the same user agent: LinkGuard/3.1.' },
             { t: 'say', who: 'ada', text: 'Most of them opened nearly every link, and often all nine, before a person could have opened the email.' },
             { t: 'say', who: 'mika', pose: 'shock', text: 'Nine links in ten seconds? Nobody reads that fast. Not even me.' },
-            { t: 'say', who: 'sade', text: "That is a scanner. Our enterprise customers' IT checks every link before a person can see the email." },
+            { t: 'say', who: 'sade', text: 'That is a security scanner. Some companies have one open every link before a person sees the email.' },
             { t: 'say', who: 'theo', pose: 'happy', text: 'I could build a model to detect scanners!' },
             { t: 'say', who: 'elliot', pose: 'think', text: 'Or a rule: ignore clicks in the first ten seconds. It fits on a sticky note.' },
             { t: 'react', emoji: ['🤖', '📧', '🎂'] },
@@ -185,7 +185,7 @@ export const c4: Case = {
       ],
     },
 
-    { t: 'say', who: 'ingrid', pose: 'smug', text: 'Fine, some clicks are robots. The model still says email, so the model is broken.' },
+    { t: 'say', who: 'ingrid', pose: 'smug', text: 'Fine, some clicks are robots. Our big customers are not. So either email closed them, or the model is broken.' },
 
     {
       t: 'cross',
@@ -202,7 +202,7 @@ export const c4: Case = {
           press: [{ t: 'say', who: 'hunter_consult', pose: 'sweat', text: 'The model is the rules I wrote in 2022. They are very simple, and that is their whole charm.' }],
         },
         {
-          text: 'The last thing before every sale is the newsletter. Take Brightwell Freight.',
+          text: 'The last thing before most of those sales is the newsletter. Take Brightwell Freight.',
           press: [
             { t: 'say', who: 'ingrid', pose: 'smug', text: 'They upgraded in April, the same day as the newsletter. Sade?' },
             { t: 'say', who: 'sade', text: 'Brightwell is my account, and I have notes. I always have notes. Their dog is called Parcel.' },
@@ -213,13 +213,20 @@ export const c4: Case = {
           text: 'Our biggest customers clicked that email themselves, the morning they bought.',
           define: {
             word: 'themselves',
-            steps: [{ t: 'say', who: 'ingrid', pose: 'smug', text: 'Themselves: with their own hands, on a nice keyboard. I picked the font on the keycaps.' }],
+            steps: [{ t: 'say', who: 'ingrid', pose: 'smug', text: 'Themselves: a human hand, a nice mouse, and a moment of brand love.' }],
           },
           press: [
             { t: 'say', who: 'ingrid', text: 'A click is a decision. Nobody clicks by accident at nine in the morning.' },
             { t: 'say', who: 'ada', pose: 'think', text: '(Nine in the morning, the second the email lands. Who is that quick?)' },
           ],
           contradiction: { evidence: 'notes' },
+          bonus: {
+            answer: { evidence: 'clicks' },
+            steps: [
+              { t: 'say', who: 'ada', pose: 'point', text: 'Most clicks on that newsletter come from LinkGuard. LinkGuard does not have hands.' },
+              { t: 'say', who: 'ingrid', pose: 'smug', text: 'Most clicks, last Tuesday. I said our biggest customers, the morning they bought. Show me one who did not.' },
+            ],
+          },
           objection: 'THEIR IT CLICKED IT!',
           onCorrect: [
             { t: 'say', who: 'ada', pose: 'point', text: "Sade's notes: Brightwell's scanner checks every link before a person can see the email. Their champion reads email after lunch." },
@@ -235,7 +242,7 @@ export const c4: Case = {
             word: 'Last touch',
             steps: [{ t: 'say', who: 'hunter_consult', pose: 'happy', text: 'Last touch: the last thing that happened inside the window. Seven days.' }],
           },
-          press: [{ t: 'say', who: 'ingrid', text: 'And the last thing is always the newsletter. I find that suspicious: it is always there.' }],
+          press: [{ t: 'say', who: 'ingrid', text: 'And the last thing is nearly always the newsletter. I find that suspicious: it is always there.' }],
         },
         {
           text: 'The scanners cannot have unsubscribed anyone, can they?',
@@ -273,7 +280,7 @@ export const c4: Case = {
         { t: 'say', who: 'mika', pose: 'happy', text: 'So nobody left! I love that for us.' },
       ],
       hints: [
-        'If a click were a person, an unsubscribe click would be an unsubscribe.',
+        'One link in every issue does something you can count. Did it do it?',
         'Compare the clicks on the Unsubscribe link with the unsubscribes.',
         'Tap 3,100 in the Click Log and 0 in the Subscriber List.',
       ],
@@ -301,7 +308,7 @@ export const c4: Case = {
       onCorrect: [
         { t: 'say', who: 'ada', pose: 'point', text: '09:00:04. Four seconds after delivery, all nine links in six seconds. That is LinkGuard, not a person.' },
         { t: 'say', who: 'ada', text: "Brightwell's champion read the newsletter after lunch. By then the deal was already moving." },
-        { t: 'say', who: 'elliot', pose: 'think', text: 'Switch the tabs. First touch gives it to the webinar, last touch to the ad, and linear gives them half each.' },
+        
         { t: 'say', who: 'elliot', pose: 'smug', text: 'Three honest models, three answers. None of them could have fixed a click that no person made.' },
       ],
       hints: [
@@ -310,13 +317,13 @@ export const c4: Case = {
         'Tap card 3, the email click at 09:00:04, and strike it.',
       ],
       wrong: [
-        { t: 'say', who: 'ingrid', pose: 'smug', text: 'That one was a real person. I can tell by the font.' },
+        { t: 'say', who: 'ingrid', pose: 'smug', text: 'That one is a real customer. I sent them a tote bag.' },
         { t: 'say', who: 'skyler', text: 'Credibility deducted.' },
       ],
     },
 
     { t: 'say', who: 'hunter_consult', text: "There is a second half. The newsletter goes out every 7 days, and the model's window is 7 days." },
-    { t: 'say', who: 'hunter_consult', pose: 'sweat', text: 'So even with perfect data, email would almost always be the last thing that happened.' },
+    { t: 'say', who: 'hunter_consult', pose: 'sweat', text: 'So for anyone who really reads it every week, email is always the last thing that happened.' },
     { t: 'say', who: 'hunter_consult', pose: 'happy', text: 'Principle 3 on my poster: fit the windows to how people really buy.' },
     { t: 'narrate', text: 'Hunter peels a gold star off the sheet and sticks it beside the third line of the poster. Nobody looks up from the cake.' },
     { t: 'update', from: 'poster', to: 'poster2', text: "⭐ Hunter's First Principles updated: Principle 3 has a gold star." },

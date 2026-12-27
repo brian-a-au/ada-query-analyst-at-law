@@ -8,6 +8,17 @@ The version numbers follow [Semantic Versioning](https://semver.org/). In this g
 - The second number changes when a release adds cases or features.
 - The third number changes when a release only fixes bugs or wording.
 
+## 1.6.0 (2026-12-27)
+
+This release adds season scenes, more puzzles and music that builds. Your saved game still works. Series A Cases 7 and 8, Series AI Case II, Series B Cases 5 and 6, Pre-Seed Cases −2 and −1, Series C Case 5 and Series D Case I have new steps, so a game in progress in one of them starts that case again.
+
+- Each season now opens and closes with a short scene of painted pictures and its own music. You can skip a scene, and you can watch it again in the Gallery.
+- The music builds during a testimony. It gets brighter and the drums come in as you hear and press more statements. It never tells you which statement is the lie.
+- Nine cases have a new puzzle. The kinds of puzzle that were in only one or two cases are now in more seasons.
+- In New Game+, every testimony has a new lie. Before this release only the first one did. An answer that was fair in the main game no longer costs Credibility there.
+- All 36 cases had an editing pass. More fair answers are accepted, documents no longer disagree about a number, and some slow or repeated lines are shorter.
+- The music no longer skips when a track starts again. Every loop was cut a little too short, and it was easiest to hear in Series AI and Series D.
+
 ## 1.5.1 (2026-12-27)
 
 - The title screen has a new theme that sounds like a courtroom drama.

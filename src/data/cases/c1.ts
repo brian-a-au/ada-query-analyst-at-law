@@ -167,7 +167,7 @@ export const c1: Case = {
     { t: 'say', who: 'ingrid', pose: 'smug', text: 'Attribution. Same spend, same ads, a quarter of the signups: the model lost my customers.' },
     { t: 'narrate', text: 'On the defense desk sits a monitor with a name badge: LAST TOUCH. The attribution model has no lawyer.' },
     { t: 'say', who: 'ada', pose: 'think', text: '(It has one now. A model cannot lose a customer. It can only be told the wrong thing about one.)' },
-    { t: 'say', who: 'elliot', pose: 'think', text: 'For the class: a model can only credit what the data tells it. So first we find out what it was told.' },
+    { t: 'say', who: 'elliot', pose: 'think', text: 'For the class: when a model says something strange, do not ask what it did. Ask what it was told.' },
 
     {
       t: 'cross',
@@ -245,7 +245,7 @@ export const c1: Case = {
             ],
           },
           press: [
-            { t: 'say', who: 'ingrid', pose: 'happy', text: 'Direct nearly doubled in a week. I am putting it on a billboard.' },
+            { t: 'say', who: 'ingrid', pose: 'happy', text: 'Direct more than doubled in a week. I am putting it on a billboard.' },
             { t: 'say', who: 'skyler', pose: 'sweat', text: 'No more billboards.' },
           ],
         },
@@ -261,7 +261,7 @@ export const c1: Case = {
       ],
     },
 
-    { t: 'say', who: 'skyler', text: 'Then the model moved 930 signups from one channel to another. Who wrote the model?' },
+    { t: 'say', who: 'skyler', text: 'If the model moved them, somebody can explain the model. Who wrote it?' },
     { t: 'say', who: 'hunter_consult', pose: 'smug', text: 'I did. March 2022. It is my best work, and I brought the paperwork.' },
     { t: 'gain', evidence: 'changelog', text: '📜 Attribution Rules Change Log added to your Evidence Drive.' },
     { t: 'say', who: 'elliot', pose: 'think', text: 'While that was going on I pulled two things. The session log, and the settings behind the new page.' },
@@ -336,7 +336,14 @@ export const c1: Case = {
             { t: 'say', who: 'ada', pose: 'think', text: '(Did the people change, or did something change on the way to the rules? The session log counts both kinds of visit.)' },
           ],
           contradiction: { evidence: 'sessions' },
-          also: [{ evidence: 'directdef' }],
+          also: [{ evidence: 'directdef' }, { evidence: 'signups' }],
+          bonus: {
+            answer: { evidence: 'redirect' },
+            steps: [
+              { t: 'say', who: 'ada', pose: 'point', text: 'This went live on February 7. So did your 930 extra typists. I do not think they are typists.' },
+              { t: 'say', who: 'hunter_consult', pose: 'think', text: 'A redirect is not a person typing, I grant you. Show me the visits moving, and then I will panic.' },
+            ],
+          },
           onCorrect: [
             { t: 'say', who: 'ada', pose: 'point', text: 'Direct does not mean typed. By your own rule it means no tags, and that is all the model knows.' },
             { t: 'say', who: 'ada', text: 'And the Session Log: sessions tagged paid social fell by 15,500, and sessions with no tags rose by 15,500. Same week.' },
@@ -435,9 +442,9 @@ export const c1: Case = {
       onCorrect: [
         { t: 'say', who: 'ada', pose: 'point', text: 'The Redirect Config: /go to /signup, status 301, live February 7 at 09:14. "Keep query string: off."' },
         { t: 'say', who: 'ingrid', pose: 'shock', text: 'Off is the default! I turned nothing off: I just never turned anything on.' },
-        { t: 'say', who: 'hunter_consult', text: 'Everything after the question mark is the query string, and the tags ride in it. Off means they stay behind.' },
+        { t: 'say', who: 'hunter_consult', text: 'The tags ride in the query string. Off means they stay behind.' },
         { t: 'say', who: 'ingrid', pose: 'sweat', text: 'I asked for a shorter URL. It is very short.' },
-        { t: 'say', who: 'ada', pose: 'happy', text: 'The ads worked, the customers came, and the model credited exactly what it was given. It did nothing wrong.' },
+        { t: 'say', who: 'ada', pose: 'happy', text: 'The ads worked and the customers came. The model did nothing wrong.' },
         { t: 'react', emoji: ['↪️', '🏷️', '🎉', '🦆'] },
       ],
       hints: [

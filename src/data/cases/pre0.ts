@@ -93,7 +93,7 @@ export const pre0: Case = {
       name: 'Role Card: The Inspector',
       icon: '🃏',
       card: { role: 'The Inspector', player: 'Topher' },
-      summary: 'Topher’s role. He left it on the table: he does not need a card, he has a hat.',
+      summary: 'Topher’s role. He left it on the table, face up and unread.',
       detail: 'You read the clues aloud. You do not vote and you do not accuse.\nYou are not a suspect.\n\nYou are the only role with a hat.',
     },
     pollcode: {
@@ -116,7 +116,7 @@ export const pre0: Case = {
       name: "Topher's Draft Tweet",
       icon: '📱',
       summary: 'On his phone, on the side table. Scheduled.',
-      detail: 'DRAFT · @Potluckr · Scheduled: Monday 9:00 AM\n\n"Team night at Ashgrove House! 11 Potluckrs cast 14 votes on Potluckr Polls. That is 127% engagement. Polls is going to change dinner. 🚀"',
+      detail: 'DRAFT · @Potluckr · Scheduled: Monday 9:00 AM\n\n"Team night at Ashgrove House! 11 Potluckrs cast [BIG NUMBER] votes on Potluckr Polls. That is [BIGGER NUMBER]% engagement. Polls is going to change dinner. 🚀"',
     },
   },
   startingEvidence: ['card_gardener', 'card_inspector', 'kit'],
@@ -146,7 +146,7 @@ export const pre0: Case = {
     {
       t: 'vote',
       who: 'marge_mm',
-      prompt: 'The first vote is in, dear. Hunter, you are the data one. Is that count right, or do I have to come over there?',
+      prompt: 'The first vote is in, dear. Topher has voted too, hat and all, and I am letting it go. Hunter, is that count right, or do I have to come over there?',
       title: 'Who killed Lord Ashgrove? (Act One)',
       suspects: SUSPECTS,
       ballots: ACT1,
@@ -344,17 +344,17 @@ export const pre0: Case = {
           objection: 'CHECK HIS CARD!',
           press: [
             { t: 'say', who: 'topher_mm', pose: 'happy', text: 'The clock is a clue. I do not know what it means. That is what makes it a clue.' },
-            { t: 'say', who: 'hunter_mm', pose: 'think', text: '(Every role has a card. And every card has an alibi on it.)' },
+            { t: 'say', who: 'hunter_mm', pose: 'think', text: '(Every suspect has a card. And every suspect’s card has an alibi on it.)' },
           ],
           onCorrect: [
             { t: 'say', who: 'hunter_mm', pose: 'point', text: 'The Butler’s card: from eight to half past, polishing the silver in the pantry, with the Cook.' },
             { t: 'say', who: 'marge_mm', pose: 'happy', text: 'Forty forks, dear. I counted them. He did not stop once. He has a future here.' },
-            { t: 'say', who: 'topher_mm', pose: 'sweat', text: 'Fine. Alibi. But the poll! Fourteen votes! Imogen built it. It is a count. A count cannot be wrong.' },
+            { t: 'say', who: 'topher_mm', pose: 'sweat', text: 'Fine. Alibi. But the poll! A count cannot be wrong. Ask Imogen!' },
             { t: 'react', emoji: ['🔥', '🃏', '🍴', '🦆'] },
           ],
         },
         {
-          text: 'And the house agrees with me. Fourteen votes. That is more votes than people. That is engagement.',
+          text: 'And the screen agrees with me. Fourteen votes. That is more votes than people. That is engagement.',
           press: [
             { t: 'say', who: 'topher_mm', pose: 'happy', text: 'I voted for the Butler myself. Twice, I think. Once with feeling.' },
           ],
@@ -377,7 +377,7 @@ export const pre0: Case = {
       ],
     },
 
-    { t: 'say', who: 'imogen', pose: 'happy', text: 'But Polls is simple! If you change your mind, the new tap replaces the old one. I built it in a weekend. For dishes.' },
+    { t: 'say', who: 'imogen', pose: 'happy', text: 'But Polls is simple! If you change your mind, you just tap again. I built it in a weekend. For dishes.' },
     { t: 'say', who: 'hunter_mm', pose: 'think', text: '(For dishes. Where a second tap is a second casserole. I have her query.)' },
 
     { t: 'say', who: 'percival', pose: 'happy', text: '(sitting up) The final vote is in! At Ashgrove House, the corpse reads the solution. Somebody pass me the envelope.' },
@@ -390,7 +390,7 @@ export const pre0: Case = {
     {
       t: 'accuse',
       who: 'percival',
-      prompt: 'Who framed the Butler? Name them, the room, and the weapon.',
+      prompt: 'Who framed the Butler? Name them, the place they did the counting, and the weapon.',
       slots: [
         { label: 'Who', icon: '🕵️', options: ['The Butler', 'Professor COUNT(*)', 'Colonel COUNT(DISTINCT)', 'Miss MAX(tapped_at)'] },
         { label: 'Where', icon: '🚪', options: ['the drawing room TV', 'the poll_taps table', 'the sealed envelope'] },
@@ -419,9 +419,9 @@ export const pre0: Case = {
     { t: 'say', who: 'marge_mm', pose: 'happy', text: 'Skyler is NOT GUILTY. He polished forty forks in his first week. He is staying.' },
     { t: 'say', who: 'skyler_mm', pose: 'happy', text: 'I would like that in writing. Somewhere I can find it again.' },
     { t: 'say', who: 'marge_mm', pose: 'think', text: 'Which leaves the washing up. New house rule, from tonight: whoever is wrong does the dishes. All of them.' },
-    { t: 'say', who: 'topher_mm', pose: 'sweat', text: 'Can a tweet do dishes? I nominate the one about 127% engagement.' },
+    { t: 'say', who: 'topher_mm', pose: 'sweat', text: 'Can a tweet do dishes? I nominate mine. I had just filled in "127% engagement".' },
     { t: 'say', who: 'marge_mm', pose: 'smug', text: 'Delete it, dear. Then apron. And at the next party, I count the ballots. By hand.' },
-    { t: 'narrate', text: '(Topher washed up for eleven in the Inspector’s flat cap. Skyler dried, in his first week, and polished the forks again without being asked.)' },
+    { t: 'narrate', text: '(Topher washed up for eleven in the Inspector’s flat cap. Skyler dried, and polished the forks again without being asked.)' },
     { t: 'say', who: 'hunter_mm', pose: 'think', text: '(Count people, not taps. I should write that somewhere. I will write it on a lot of things, it turns out.)' },
 
     { t: 'scene', spot: 'overview', set: 'party' },

@@ -88,7 +88,7 @@ try {
       const box = document.querySelector('#box');
       const waiting = box.classList.contains('waiting');
       if (waiting) document.querySelector('#advance').click();
-      else document.querySelector('#screen:not([hidden]) button, .season-card')?.click();
+      else document.querySelector('#screen:not([hidden]) button, .season-card, .film .skip')?.click();
       return waiting ? document.querySelector('#text').textContent : '';
     });
     if (line) said.add(line);

@@ -14,7 +14,7 @@ export const MEMORIES: Record<string, { text: string; true?: boolean }> = {
   'infinite-users': { text: 'Ada has infinite users. I counted them twice to be sure.' },
   'final-v7': { text: 'Ada’s full name is Ada_FINAL_v7_REAL. The others were drafts.' },
   'slop-join': { text: 'Ada likes joins. Her favorite key is “obvious”.' },
-  'shifting-metric': { text: 'Ada has six definitions of conversion. I have saved all six as her preference.' },
+  'shifting-metric': { text: 'Ada has four definitions of conversion. I have saved all four as her preference.' },
   'missing-rows': { text: 'Ada lives in Ohio. Source: the first 1,000 rows of Ada.' },
   'four-pats': { text: 'Ada has met four of me. Her favorite is whichever one is talking.' },
   'pipeline-almost': { text: 'Ada said yes once, out loud. I have counted it as a booking.' },

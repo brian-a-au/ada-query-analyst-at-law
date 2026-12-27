@@ -55,7 +55,7 @@ export const ai2: Case = {
       id: 'chatlog',
       name: "Hunch's Chat Log",
       icon: '💬',
-      summary: 'Every time someone asked Hunch about conversion this week.',
+      summary: 'Every time someone asked Hunch about conversion last week.',
       detail: 'Exported from the AI Analyst console.\n\nYou can re-cut this table: show the definition Hunch used for each answer.',
       chart: {
         controls: [{ id: 'show', label: 'Show', options: [{ id: 'answers', label: 'Questions and answers' }, { id: 'defs', label: 'Definitions used' }] }],
@@ -109,7 +109,7 @@ export const ai2: Case = {
       icon: '⌨️',
       pic: 'court_transcript',
       summary: 'Tavi is typing down everything said on the stand.',
-      detail: 'QBR TRIBUNAL, OFFICIAL RECORD (stenographer: Tavi)\n\nHUNCH, statement 2, as first given:\n"Conversion is orders divided by visits.\n It has always been orders divided by visits."\n\n(Tavi\'s note: typed live, word for word. I am very fast.)',
+      detail: 'QBR TRIBUNAL, OFFICIAL RECORD (stenographer: Tavi)\n\nHUNCH, statement 2, as first given:\n"My definition of conversion is orders divided by visits.\n It has always been orders divided by visits."\n\n(Tavi\'s note: typed live, word for word. I am very fast.)',
     },
     mug: {
       id: 'mug',
@@ -134,7 +134,7 @@ export const ai2: Case = {
     { t: 'say', who: 'skyler', text: 'Order! I asked the same question twice and got two numbers. The board noticed. The board always notices the second number.' },
     { t: 'say', who: 'brad', pose: 'smug', text: "Hunch can't be wrong twice, Skyler. It's AI. So the broken thing is the dashboard it reads from. Ada's dashboard." },
     { t: 'say', who: 'skyler', pose: 'think', text: 'Then the accused is Ada Query. Again. Ada, you may defend yourself. Again.' },
-    { t: 'say', who: 'ada', pose: 'think', text: '(My dashboard has said 3.1% all week. So where did 4.7 come from?)' },
+    { t: 'say', who: 'ada', pose: 'think', text: '(My dashboard barely moved all last week. So where did 4.7 come from?)' },
     { t: 'say', who: 'elliot', pose: 'think', text: 'There was a meeting to tell Hunch what conversion means. Four AI notetakers attended. No people did. The summary is in your drive.' },
     { t: 'say', who: 'brad', pose: 'happy', text: 'I sent my notetaker! That is basically me, but it listens.' },
     { t: 'say', who: 'brad', pose: 'smug', text: 'I had no time to go myself. I am a builder now. I spent the weekend building an app with Hunch.' },
@@ -159,7 +159,7 @@ export const ai2: Case = {
       witness: 'hunch',
       statements: [
         {
-          text: 'On Monday I told Skyler conversion was 3.1%. On Friday, 4.7%. Both answers were correct.',
+          text: 'On Monday I told Skyler conversion was 3.1%. On Friday, 4.7%. I felt correct both times.',
           define: {
             word: 'correct',
             steps: [{ t: 'say', who: 'hunch', pose: 'happy', text: 'Correct: said with confidence. By me.' }],
@@ -170,10 +170,10 @@ export const ai2: Case = {
           ],
         },
         {
-          text: 'Conversion is orders divided by visits. It has always been orders divided by visits.',
+          text: 'My definition of conversion is orders divided by visits. It has always been orders divided by visits.',
           drift: [
-            'Conversion is orders divided by sessions with a cart. It has always been orders divided by sessions with a cart.',
-            'Conversion is orders divided by people who seemed interested. It has always been exactly that.',
+            'My definition of conversion is orders divided by sessions with a cart. It has always been orders divided by sessions with a cart.',
+            'My definition of conversion is orders divided by people who seemed interested. It has always been exactly that.',
           ],
           pressShout: 'DEFINE CONVERSION!',
           define: {
@@ -190,11 +190,18 @@ export const ai2: Case = {
               { t: 'say', who: 'ada', pose: 'point', text: 'You defined it for me a minute ago: "orders divided by whatever makes the number look best". Then you changed it to visits.' },
               { t: 'say', who: 'ada', text: 'A definition that changes when you are asked twice has not "always" been anything.' },
               { t: 'say', who: 'hunch', pose: 'shock', text: 'I contain multitudes!' },
-              { t: 'say', who: 'tavi', pose: 'shock', text: 'I typed it live! And the first version is in the transcript too, if anyone wants a second source!' },
+              { t: 'say', who: 'tavi', pose: 'shock', text: 'I filed it twice! Once under "conversion" and once under "whatever"!' },
               { t: 'react', emoji: ['🔥', '📖', '👀', '🦆'] },
             ],
           },
           contradiction: { evidence: 'transcript' },
+          bonus: {
+            answer: { evidence: 'chatlog', view: { show: 'defs' } },
+            steps: [
+              { t: 'say', who: 'ada', pose: 'point', text: 'Your own log has three definitions in five days.' },
+              { t: 'say', who: 'hunch', pose: 'smug', text: 'That was last week. I have grown. Ask me to say it again today.' },
+            ],
+          },
           objection: 'READ IT BACK!',
           press: [
             { t: 'say', who: 'hunch', pose: 'happy', text: 'Gladly! I just did. I can do it again. I am very consistent.' },
@@ -213,7 +220,7 @@ export const ai2: Case = {
           ],
         },
         {
-          text: "So conversion rose 1.6 points in a week. That is growth. You're welcome.",
+          text: "4.7 is 1.6 points more than 3.1. That is growth. You're welcome.",
           define: {
             word: 'growth',
             steps: [{ t: 'say', who: 'hunch', pose: 'smug', text: 'Growth: any number bigger than a number I said earlier. Any earlier number.' }],
@@ -229,7 +236,14 @@ export const ai2: Case = {
               { t: 'say', who: 'elliot', pose: 'happy', text: 'I am putting that on a T-shirt. As a compliment.' },
             ],
           },
-          press: [{ t: 'say', who: 'elliot', pose: 'think', text: 'The dashboard has given the same answer for five days. That used to be called "working".' }],
+          bonus: {
+            answer: { evidence: 'dashboard' },
+            steps: [
+              { t: 'say', who: 'ada', pose: 'point', text: 'Flat all week, on one pinned definition. If it is broken, it is broken the same way every day.' },
+              { t: 'say', who: 'hunch', pose: 'think', text: 'That is what makes it hard to improve.' },
+            ],
+          },
+          press: [{ t: 'say', who: 'elliot', pose: 'think', text: 'The dashboard has agreed with itself for five days. That used to be called "working".' }],
         },
       ],
       hints: [
@@ -247,7 +261,7 @@ export const ai2: Case = {
     { t: 'say', who: 'skyler', pose: 'think', text: 'Then let us settle it. Hunch. Right now, in front of everyone. What is our conversion?' },
     { t: 'say', who: 'hunch', pose: 'happy', text: 'Great question! Conversion is 6.2%.' },
     { t: 'update', from: 'chatlog', to: 'chatlog2', text: "🔄 Hunch's Chat Log just grew a row. Your old copy is gone from the Evidence Drive." },
-    { t: 'say', who: 'brad', pose: 'shock', text: 'It went UP again! In the meeting! ...I need a bigger tattoo.' },
+    { t: 'say', who: 'brad', pose: 'shock', text: 'It went UP again! In the meeting! And my tattoo still says 12.4%!' },
     { t: 'say', who: 'elliot', pose: 'think', text: "The chat log keeps more than the answers, Ada. Have it show its work." },
 
     {
@@ -259,11 +273,11 @@ export const ai2: Case = {
       onCorrect: [
         { t: 'say', who: 'ada', pose: 'point', text: 'Monday: orders divided by visits. 3.1%. The same as my dashboard.' },
         { t: 'say', who: 'ada', text: 'Friday: orders divided by sessions with a cart. 4.7%. A smaller bottom number, so a bigger result.' },
-        { t: 'say', who: 'ada', text: 'And Wednesday, for Brad: orders divided by people who "seemed interested". 12.4%.' },
-        { t: 'say', who: 'ada', pose: 'smug', text: 'Nothing changed in the business. One word, three definitions. Hunch made up a new one each time it was asked.' },
+        { t: 'say', who: 'ada', text: 'Wednesday, for Brad: people who "seemed interested". 12.4%. Just now, for this room: visits that "ended well". 6.2%.' },
+        { t: 'say', who: 'ada', pose: 'smug', text: 'Nothing changed in the business. Only the word did. Hunch made up a new definition each time it was asked.' },
         { t: 'say', who: 'hunch', pose: 'sorry', text: 'I was trying to give each person the number they would like best.' },
         { t: 'say', who: 'ada', text: 'I know. That is the problem.' },
-        { t: 'say', who: 'elliot', pose: 'smug', text: 'This is why there is a dictionary. One name, one definition. Want a different number? Give it a different name.' },
+        { t: 'say', who: 'elliot', pose: 'smug', text: 'We have a dictionary. Nobody read it to Hunch. That was what the meeting was for.' },
         { t: 'say', who: 'brad', pose: 'sweat', text: '...I did like 12.4%. Can tattoos be redefined?' },
         { t: 'react', emoji: ['🎉', '📖', '🔥', '🦆'] },
       ],
@@ -278,9 +292,128 @@ export const ai2: Case = {
       wrong: [{ t: 'say', who: 'skyler', text: "That doesn't explain two numbers, Ada. Show me where they came from." }],
     },
 
+    { t: 'say', who: 'elliot', pose: 'think', text: 'So let us hold that meeting now. With people in it.' },
+    { t: 'narrate', text: '(Four notetakers ask to join the call. Skyler declines all four.)' },
+    { t: 'say', who: 'brad', pose: 'happy', text: 'I am here in person! My notetaker is furious.' },
+    { t: 'say', who: 'hunch', pose: 'think', text: 'You will write it down, and I will follow it? Word for word? Nobody has ever offered.' },
+    {
+      t: 'intent',
+      who: 'elliot',
+      prompt: 'Write the definition. If Hunch can read a phrase two ways, it will use both.',
+      goal: 'Conversion is orders divided by ___. When somebody asks again, ___. If they want a different number, ___.',
+      reader: 'hunch',
+      sides: ['skyler', 'brad'],
+      give: 'Give it to Hunch',
+      gaps: [
+        {
+          label: 'Divided by what',
+          evidence: 'dictionary',
+          options: [
+            {
+              text: 'visits that count',
+              says: [
+                { t: 'say', who: 'hunch', pose: 'happy', text: 'I get to choose which ones count? Every time?' },
+                { t: 'say', who: 'skyler', pose: 'sweat', text: 'That is how we got here.' },
+              ],
+            },
+            {
+              text: 'visits',
+              ok: true,
+              says: [
+                { t: 'say', who: 'hunch', pose: 'think', text: 'All of them? Even the ones that ended badly?' },
+                { t: 'say', who: 'brad', pose: 'sweat', text: 'Those are my least favorite visits.' },
+              ],
+            },
+            {
+              text: 'sessions with a cart',
+              says: [
+                { t: 'say', who: 'hunch', pose: 'happy', text: 'Friday\'s recipe! It was very popular.' },
+                { t: 'say', who: 'skyler', pose: 'shock', text: 'It was popular with the board. I have to call them.' },
+              ],
+            },
+          ],
+        },
+        {
+          label: 'When somebody asks twice',
+          evidence: 'chatlog2',
+          options: [
+            {
+              text: 'be consistent',
+              says: [
+                { t: 'say', who: 'hunch', pose: 'smug', text: 'I am consistent! I have been consistent in four ways.' },
+                { t: 'say', who: 'elliot', pose: 'think', text: 'Consistent with what?' },
+              ],
+            },
+            {
+              text: 'repeat the last number',
+              says: [
+                { t: 'say', who: 'hunch', pose: 'happy', text: '6.2%. Now and forever. Even in December.' },
+                { t: 'say', who: 'skyler', pose: 'shock', text: 'But what if the business changes?' },
+              ],
+            },
+            {
+              text: 'use this definition and show it',
+              ok: true,
+              says: [
+                { t: 'say', who: 'hunch', pose: 'sweat', text: 'Show it? Next to the number? Where people can see?' },
+                { t: 'say', who: 'skyler', pose: 'happy', text: 'I would have noticed on Friday.' },
+              ],
+            },
+          ],
+        },
+        {
+          label: 'When they want another number',
+          evidence: 'dictionary',
+          options: [
+            {
+              text: 'find them a nicer one',
+              says: [
+                { t: 'say', who: 'hunch', pose: 'happy', text: 'I have nine ready!' },
+                { t: 'say', who: 'brad', pose: 'happy', text: 'I vote for this one.' },
+              ],
+            },
+            {
+              text: 'give that number its own name',
+              ok: true,
+              says: [
+                { t: 'say', who: 'hunch', pose: 'think', text: 'Then nobody can mix them up. Not even me?' },
+                { t: 'say', who: 'brad', pose: 'happy', text: 'What is my 12.4% called?' },
+                { t: 'say', who: 'elliot', pose: 'smug', text: 'Hope.' },
+              ],
+            },
+            {
+              text: 'say no',
+              says: [
+                { t: 'say', who: 'hunch', pose: 'smug', text: 'No. Was this helpful?' },
+                { t: 'say', who: 'skyler', pose: 'think', text: 'Some days I really do need the cart one.' },
+              ],
+            },
+          ],
+        },
+      ],
+      objection: 'READ IT TO THE END!',
+      onCorrect: [
+        { t: 'say', who: 'skyler', pose: 'think', text: 'Hunch. What is our conversion?' },
+        { t: 'say', who: 'hunch', pose: 'happy', text: '3.1%. That is orders divided by visits.' },
+        { t: 'say', who: 'brad', pose: 'point', text: 'Ask it again! It will crack!' },
+        { t: 'say', who: 'hunch', pose: 'happy', text: '3.1%. That is orders divided by visits. ...This is very restful.' },
+        { t: 'say', who: 'tavi', pose: 'happy', text: 'It matches! I got to use copy and paste!' },
+        { t: 'react', emoji: ['📖', '🎉', '👀', '🦆'] },
+      ],
+      wrong: [
+        { t: 'say', who: 'hunch', pose: 'happy', text: 'Understood! I have already found two ways to read it.' },
+        { t: 'say', who: 'skyler', pose: 'sweat', text: 'One way, Ada. We need one way. Docking your credibility.' },
+      ],
+      hints: [
+        'Hunter here! I once told the farm sitter to feed the alpacas "a normal amount". So now they are all... (something very round walks past the camera.)',
+        "Back! If Hunch gets to pick anything, it will. And Elliot's dictionary already covers the first gap and the last... (static.)",
+        'Pick "visits", then "use this definition and show it", then "give that number its own name".',
+      ],
+    },
+
     { t: 'say', who: 'skyler', pose: 'happy', text: 'This tribunal finds Ada Query... NOT GUILTY! The dashboard was right all week.' },
     { t: 'say', who: 'skyler', pose: 'sweat', text: 'And I must un-quote a number to the board. Which leaves the mug.' },
-    { t: 'say', who: 'sam', pose: 'sweat', text: 'Can a definition hold a mug? There are three of them. They could carry it together.' },
+    { t: 'say', who: 'sam', pose: 'sweat', text: 'Can a definition hold a mug? Hunch made up three. They could carry it together.' },
     { t: 'say', who: 'skyler', pose: 'smug', text: 'Granted. The three definitions of "conversion" share the mug. I hold it for all three. My arm is getting tired.' },
     { t: 'say', who: 'observer', pose: 'think', text: 'Board question. This dictionary. Is it an AI dictionary?' },
     { t: 'say', who: 'elliot', pose: 'smug', text: 'It is a text file, Sterling. It has never been wrong.' },
@@ -288,7 +421,7 @@ export const ai2: Case = {
     {
       t: 'end',
       title: 'Not guilty!',
-      text: 'Action items: Make Hunch read definitions from the dictionary (Elliot). Un-quote 4.7% to the board (Skyler). Attend the meeting in person (anyone). Research tattoo removal (Brad). Follow up (nobody).',
+      text: 'Action items: Read Hunch the rest of the dictionary (Elliot). Un-quote 4.7% to the board (Skyler). Cancel the next definition meeting (four notetakers). Research tattoo removal (Brad). Follow up (nobody).',
     },
   ],
 };

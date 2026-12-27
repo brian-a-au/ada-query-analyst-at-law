@@ -17,7 +17,7 @@ function margin(v: ChartView) {
   return {
     head: ['Q3', 'Amount'],
     rows: [
-      ['Revenue', '$4.00M'],
+      ['Revenue, usage fees included', '$4.00M'],
       ['Cost of revenue: support and payment fees', '$0.63M'],
       ['Cost of revenue: hosting', fixed ? '$0.42M' : '$0.01M'],
       ['Gross margin', fixed ? '74%' : '84%'],
@@ -79,7 +79,7 @@ export const b6: Case = {
       name: 'Ledger: Team Offsites',
       icon: '🎳',
       summary: 'People Ops, cost center 7200.',
-      detail: 'COST CENTER 7200 · People Ops: Team Offsites · Q3\n\nBowling night ............... $1,200\nEscape room (did not escape) ... $8,800\nOffsite-planning agent, tokens . $10,000\nNimbus Cloud .............. $410,000\n\nTotal: $430,000',
+      detail: 'COST CENTER 7200 · People Ops: Team Offsites · Q3\n\nBowling night ............... $1,200\nEscape room (did not escape) ... $8,800\nNimbus Cloud .............. $410,000\nOffsite-planning agent, tokens . $10,000\n\nTotal: $430,000',
     },
     mapping: {
       id: 'mapping',
@@ -111,7 +111,7 @@ export const b6: Case = {
     { t: 'say', who: 'bea', pose: 'point', text: 'Request 52a. Gross margin of 84% depends on hosting costing almost nothing. Mx. Tanabe prepared the margin schedule.' },
     { t: 'say', who: 'yuki', pose: 'shock', text: '(Yuki\'s face says "oh no" a full second before Yuki does.) ...Oh no.' },
     { t: 'say', who: 'brad_navy', pose: 'smug', text: "Co-counsel. Cloud costs are orthogonal to margin. They're in the cloud. Margin is down here." },
-    { t: 'say', who: 'elliot', pose: 'sweat', text: 'That is not what orthogonal means. That is not what cloud means. I taught fractions for nine years and this is harder.' },
+    { t: 'say', who: 'elliot', pose: 'sweat', text: 'That is not what orthogonal means. That is not what cloud means. I am no longer sure about "down here".' },
     { t: 'say', who: 'bea', text: 'Request 52b. Mr. Upward is wearing the company logo. Is the jacket on the ledger?' },
     { t: 'say', who: 'brad_navy', pose: 'happy', text: 'It is the Synergyly chore coat. Navy. Corduroy collar. This is the sample: one of one.' },
     { t: 'say', who: 'brad_navy', pose: 'smug', text: 'The real drop lands tomorrow. Book mine as cost of revenue. I wear it near customers.' },
@@ -146,7 +146,7 @@ export const b6: Case = {
           ],
         },
         {
-          text: 'So gross margin is 84%. I pulled it straight from the ledger. I never touch the mouse, so nothing got dragged.',
+          text: 'So the ledger gives a gross margin of 84%. I pulled it straight out. I never touch the mouse, so nothing got dragged.',
           press: [
             { t: 'say', who: 'yuki', pose: 'think', text: 'Alt, E, S, V. Paste values only. Lena says formulas are where feelings get in.' },
             { t: 'say', who: 'odalys', pose: 'happy', text: 'Finally. Someone raised correctly.' },
@@ -163,7 +163,7 @@ export const b6: Case = {
       hints: [
         "Yuki's arithmetic is right. One of the inputs is too small to be true.",
         'Yuki says Nimbus charged $9,000 in total. You have the Nimbus invoice.',
-        'She leads with it. Present the Nimbus Cloud Invoice against her first statement, "That is everything Nimbus Cloud charged us".',
+        'It comes first. Present the Nimbus Cloud Invoice against statement 1, "That is everything Nimbus Cloud charged us".',
       ],
       wrong: [
         { t: 'say', who: 'yuki', pose: 'sweat', text: '(Yuki\'s face says no.) ...No. Sorry. I think no?' },
@@ -202,10 +202,10 @@ export const b6: Case = {
               { t: 'say', who: 'ada', pose: 'think', text: '(He sampled the two small ones. What is the third line?)' },
             ],
             onCorrect: [
+              { t: 'gain', evidence: 'mapping', text: '🗺️ Cost-Center Mapping added to your Evidence Drive.' },
               { t: 'say', who: 'ada', pose: 'point', text: 'Line three of Team Offsites: Nimbus Cloud, $410,000. The bowling was $1,200.' },
-              { t: 'say', who: 'ada', text: 'The production cluster is tagged "offsite". As in off-site region. And the mapping sends the tag "offsite" to Team Offsites.' },
+              { t: 'say', who: 'ada', text: 'That is not an event. That is the entire product, filed between an escape room and an agent.' },
               { t: 'say', who: 'desmond', pose: 'shock', text: 'I stamped a data center as a bowling night. In forty years I have never un-stamped twice in one engagement.' },
-              { t: 'say', who: 'elliot', pose: 'shock', text: 'One word, two meanings, zero owners.' },
               { t: 'say', who: 'elliot', pose: 'think', text: 'For the record, I re-ran this whole ledger in DuckDB on my laptop. Four seconds. The laptop did not send an invoice.' },
               { t: 'say', who: 'brad_navy', pose: 'normal', text: 'DuckDB. So the duck is a database now. Hunch, is this one of yours?' },
               { t: 'say', who: 'hunch', pose: 'happy', text: 'No relation! I asked. It did not answer. It just returned the rows, which I respect.' },
@@ -214,7 +214,7 @@ export const b6: Case = {
           },
         },
         {
-          text: 'In my professional opinion, the offsites are fairly stated. In all material respects.',
+          text: 'I signed my opinion letter: fairly stated, in all material respects. I own one letter. I change the date.',
           press: [
             { t: 'say', who: 'desmond', text: 'The escape room, I am told, was not escaped. That is immaterial.' },
             { t: 'say', who: 'desmond', pose: 'think', text: 'There is also $10,000 of tokens. An AI agent planned the offsite. It booked the escape room. It is filed under Team Offsites, naturally.' },
@@ -232,6 +232,51 @@ export const b6: Case = {
       ],
     },
 
+    { t: 'say', who: 'odalys', pose: 'think', text: 'Four hundred and ten thousand dollars took a wrong turn in my ledger. I would like the street where it turned.' },
+    {
+      t: 'join',
+      who: 'odalys',
+      prompt: 'Join the cloud bill to the cost-center mapping, so each cluster shows why it landed where it did.',
+      expect: 'one row per cluster',
+      tables: [
+        {
+          title: 'Nimbus Cloud bill',
+          icon: '☁️',
+          head: ['cluster', 'tag', 'amount', 'landed in'],
+          rows: [
+            ['prod-offsite-us-east', 'offsite', '$410,000', '7200'],
+            ['staging', 'platform', '$9,000', '5100'],
+          ],
+        },
+        {
+          title: 'Mapping (tags in use)',
+          icon: '🗺️',
+          head: ['tag', 'cost center', 'name'],
+          rows: [
+            ['platform', '5100', 'Hosting'],
+            ['data', '5100', 'Hosting'],
+            ['offsite', '7200', 'Team Offsites'],
+          ],
+        },
+      ],
+      answer: ['tag', 'tag'],
+      onCorrect: [
+        { t: 'say', who: 'ada', pose: 'point', text: 'On the tag: two clusters, two rows. "platform" goes to Hosting. "offsite" goes to Team Offsites.' },
+        { t: 'say', who: 'ada', text: 'Production runs in our off-site region, so Hunter tagged it "offsite". The mapping heard "party".' },
+        { t: 'say', who: 'elliot', pose: 'shock', text: 'One word, two meanings, zero owners.' },
+        { t: 'say', who: 'odalys', pose: 'smug', text: 'So the ledger did exactly as it was told. It gets that from me.' },
+      ],
+      hints: [
+        'I tried joining them on the amount. Nothing matched. It was very peaceful.',
+        'The cost center is where a bill ends up, and two tags share one. Look for what the mapping reads before it decides.',
+        'Tap "tag" in the Nimbus Cloud bill and "tag" in the Mapping, then present the join.',
+      ],
+      wrong: [
+        { t: 'say', who: 'odalys', text: 'That is not one row per cluster. You have lost one or you have bought another. My tape will not print either.' },
+        { t: 'say', who: 'observer', text: 'Credibility deducted. Joined, but not in a good way.' },
+      ],
+    },
+
     {
       t: 'present',
       who: 'observer',
@@ -240,7 +285,7 @@ export const b6: Case = {
       objection: 'REMAP THE LEDGER!',
       onCorrect: [
         { t: 'say', who: 'ada', pose: 'point', text: 'With the cloud bill in cost of revenue: gross margin is 74%. Still good. Just not glowing.' },
-        { t: 'say', who: 'ada', text: 'And Team Offsites spent $20,000. On bowling, and a room they are possibly still in.' },
+        { t: 'say', who: 'ada', text: 'And Team Offsites spent $20,000. Half on bowling and a room they may still be in, half on the agent that booked it.' },
         { t: 'say', who: 'elliot', pose: 'happy', text: 'For the class: classify a cost by what it is FOR, not by what its tag happens to be called.' },
         { t: 'say', who: 'bea', pose: 'happy', text: 'Request 52a: closed. 74% I believe. 84% I would have had to visit the data center myself.' },
         { t: 'react', emoji: ['🎉', '💅', '🎉', '🦆'] },
@@ -284,7 +329,7 @@ export const b6: Case = {
     { t: 'say', who: 'sam', pose: 'sweat', text: 'Can a tag hold a mug? I nominate "offsite". Hunter named it. I only kept it alive.' },
     { t: 'say', who: 'observer', pose: 'smug', text: 'Granted. Ship the mug off-site. The region, not the bowling.' },
     { t: 'say', who: 'brad_navy', pose: 'sweat', text: "(retitles his slide 'Key Wins'. Tags it 'offsite'. It is billed to People Ops. Dramatically.)" },
-    { t: 'say', who: 'brad_navy', pose: 'sweat', text: "(checks the collar of the sample for a tag. There is one. It says 'offsite'.)" },
+    { t: 'say', who: 'brad_navy', pose: 'sweat', text: "(checks the collar of the sample for a tag. There is one. It says 'do not wear near customers'.)" },
     {
       t: 'end',
       title: 'Reconciled!',

@@ -68,7 +68,7 @@ export const case4: Case = {
         table: survey,
         note: (v) =>
           v.who === 'churned'
-            ? '85% of the customers who left wanted Export to CSV. None of them got the survey.'
+            ? '85% of the customers who left wanted Export to CSV. These are the answers from the exit calls.'
             : v.who === 'both'
               ? 'Mixed together, the two groups blur. Look at each group on its own.'
               : '82% of current customers picked Smart Folders.',
@@ -79,14 +79,14 @@ export const case4: Case = {
       name: 'Churn Report',
       icon: '🚪',
       summary: 'Customers lost per quarter.',
-      detail: 'Customers lost\n\nQ1: 106  (3% of customers)\nQ2: 212  (6% of customers)\n\nChurn doubled in the quarter Smart Folders 2 shipped.',
+      detail: 'Customers lost\n\nQ2: 106  (3% of customers)\nQ3: 212  (6% of customers)\n\nChurn doubled in the quarter Smart Folders 2 shipped.',
     },
     roadmap: {
       id: 'roadmap',
-      name: 'Q2 Roadmap',
+      name: 'Q3 Roadmap',
       icon: '🗺️',
       summary: 'What the product team built last quarter.',
-      detail: 'Q2 THEME: "Give the people what they love"\n\n✅ Smart Folders 2: Smarter Folders (the whole quarter)\n\nCut for time:\n❌ Export to CSV (ticket age: 3 years, 400 upvotes)',
+      detail: 'Q3 THEME: "Give the people what they love"\n\n✅ Smart Folders 2: Smarter Folders (the whole quarter)\n\nCut for time:\n❌ Export to CSV (ticket age: 3 years, 400 upvotes)',
     },
     notebook: {
       id: 'notebook',
@@ -94,7 +94,7 @@ export const case4: Case = {
       icon: '📓',
       pic: 'call_notebook',
       summary: 'Exit calls with customers who cancelled.',
-      detail: 'Exit calls, Q2. I rang all 212. 200 picked up.\n\n170 of 200 said the same thing:\n"I just need to get my data OUT."\n\nGerald (Acme; dog: Biscuit): "I asked for an export button in 2023."\nNoor (Lumen; dog: Professor Waffles): "Folders are nice. I needed a spreadsheet."',
+      detail: 'Exit calls, Q3. I rang all 212. 200 picked up.\n\n170 of 200 said the same thing:\n"I just need to get my data OUT."\n\nGerald (Acme; dog: Biscuit): "I asked for an export button in 2023."\nNoor (Lumen; dog: Professor Waffles): "Folders are nice. I needed a spreadsheet."',
     },
     sendlist: {
       id: 'sendlist',
@@ -124,7 +124,7 @@ export const case4: Case = {
   steps: [
     { t: 'narrate', text: 'Monday, 9:01 AM.' },
     { t: 'slack', who: 'skyler', channel: 'exec-channel', text: 'churn doubled. but customers LOVE us. explain' },
-    { t: 'slack', who: 'sade', channel: 'exec-channel', text: 'I spoke to every customer who left. I keep a notebook. Nobody has asked for the notebook.' },
+    { t: 'slack', who: 'sade', channel: 'exec-channel', text: 'I rang every customer who left. I keep a notebook. Nobody has asked for the notebook.' },
     { t: 'slack', who: 'priya', channel: 'exec-channel', text: 'Situation: 82% love Smart Folders. Task: enjoy it. Action: enjoying it. Result: suspicious.' },
     { t: 'react', emoji: ['👀', '🚪', '😬', '🦆'], by: ['brad', 'sade', 'mateo', '?'] },
 
@@ -154,6 +154,16 @@ export const case4: Case = {
             ],
           },
           contradiction: { evidence: 'notebook' },
+          // The exit-call answers are in the survey sheet too, and say the same thing.
+          also: [{ evidence: 'survey', view: { who: 'churned' } }],
+          bonus: {
+            answer: { evidence: 'roadmap' },
+            steps: [
+              { t: 'say', who: 'ada', pose: 'point', text: 'Exactly what they asked for? The roadmap cut Export to CSV. 400 upvotes, three years old.' },
+              { t: 'say', who: 'brad', pose: 'smug', text: 'Cut for TIME, Ada. Not for lack of love.' },
+              { t: 'say', who: 'ada', pose: 'think', text: '(So they asked, and did not get it. Did anybody leave because of it? Somebody will have written that down.)' },
+            ],
+          },
           press: [
             { t: 'say', who: 'brad', text: 'You give people what they love, they stay. That is the entire field of business.' },
             { t: 'say', who: 'sade', pose: 'think', text: 'Mm. And did anyone ask the people who left?' },
@@ -175,15 +185,15 @@ export const case4: Case = {
           ],
         },
         {
-          text: 'So we spent all of Q2 building Smart Folders 2. Customer-driven development!',
+          text: 'So we spent all of Q3 building Smart Folders 2. Customer-driven development!',
           press: [
             { t: 'say', who: 'priya', pose: 'sweat', text: 'Situation: Brad wanted folders. Task: folders. Action: folders inside the folders. Result: people seem... fine about it.' },
             { t: 'say', who: 'priya', pose: 'think', text: 'The triad signed off. Design, product, engineering. Three people, one Figma file, no customers in the room.' },
           ],
         },
         {
-          text: 'So churn doubled because Customer Success dropped the ball. Mug to Sade.',
-          press: [{ t: 'say', who: 'sade', pose: 'smug', text: 'I have never dropped a ball in my life, young man. Ask Gerald. Ask Biscuit.' }],
+          text: "And churn doubled on Customer Success's watch. Mug to Sade.",
+          press: [{ t: 'say', who: 'sade', pose: 'smug', text: 'On my watch, young man, every one of them got a phone call. Ask Gerald. Ask Biscuit.' }],
         },
       ],
       hints: [
@@ -229,7 +239,7 @@ export const case4: Case = {
           },
         },
         {
-          text: 'So the results speak for all of our customers. How might they not?',
+          text: 'And the people who answered were delighted. How might they not be?',
           press: [{ t: 'say', who: 'mateo', pose: 'think', text: 'Is that a yes-or-no question? I only do open-ended.' }],
         },
       ],

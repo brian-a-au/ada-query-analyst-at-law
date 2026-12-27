@@ -59,7 +59,6 @@ async function worker(list) {
       return connect.call(this, to, ...rest);
     };
   });
-  await page.goto(`${url}licenses/`).catch(() => undefined);
   await page.goto(`${url}404.html`);
   await page.evaluate(async () => {
     window.A = await import('/src/ui/audio.ts');

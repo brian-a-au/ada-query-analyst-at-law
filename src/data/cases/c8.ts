@@ -9,8 +9,8 @@ import { C_SPOTS, principles } from './c1';
  * Truth: Hunch built its own attribution model, a real one: a Markov chain that credits each channel by its
  * removal effect. The algorithm is sound and its input is not. "Ask Hunch" is behind a flag that shows it to
  * paying accounts only, the model was trained only on accounts that used Hunch (9,400, all paid), and it ends
- * each journey when revenue is reported, at month-end, not at the purchase. So Ask Hunch sits on every path it
- * ever saw, after the sale: nobody has ever used Hunch before buying. Take it out and every sale vanishes, and
+ * each journey when revenue is reported, at month-end, not at the purchase. So Ask Hunch sits on most paths it
+ * ever saw, after the sale: nobody has ever used Hunch before buying. Take it out and 71% of the sales vanish, and
  * it credits itself with 64% of Q3. Rerun with trial accounts and journeys that end at the purchase: 2%.
  * The old model is blamed for the eighth time this year and acquitted for the eighth time.
  *
@@ -157,7 +157,7 @@ export const c8: Case = {
       name: 'Definition: "removal effect" (Theo Gradient)',
       icon: '📖',
       summary: 'How Hunch Attribution™ hands out credit, in the words of the person who trained it.',
-      detail: 'REMOVAL EFFECT (n.), per Theo Gradient, December 2028:\n\n"Take a channel out of every path, and count the sales that vanish."\n\nA channel that sits on every path gets credit for every sale.',
+      detail: 'REMOVAL EFFECT (n.), per Theo Gradient, December 2028:\n\n"Take a channel out of every path, and count the sales that vanish."\n\nThe more paths a channel sits on, the more sales it gets credit for.',
     },
     path: {
       id: 'path',
@@ -389,7 +389,7 @@ export const c8: Case = {
           objection: 'ONLY BUYERS CAN SEE YOU!',
           onCorrect: [
             { t: 'say', who: 'ada', pose: 'point', text: 'On staging, a trial account has no Ask Hunch button. The flag behind it hides you from every account that has not paid.' },
-            { t: 'say', who: 'ada', text: 'Only people who have already bought can use you.' },
+            
             { t: 'say', who: 'hunch_attr', pose: 'shock', text: 'I am... exclusive?' },
             { t: 'say', who: 'theo', pose: 'shock', text: 'And I trained it only on accounts that used Hunch. So every account it learned from had already paid.' },
             { t: 'say', who: 'elliot', text: 'And it ended every journey at month-end, not at the purchase. So the purchase came first, then Hunch, then the month ended.' },
@@ -446,9 +446,16 @@ export const c8: Case = {
             steps: [{ t: 'say', who: 'hunch_attr', pose: 'happy', text: 'Drove: was present in the vehicle.' }],
           },
           press: [
-            { t: 'say', who: 'hunch_attr', pose: 'happy', text: 'My removal effect is 0.71. Remove me from every path, and the revenue vanishes.' },
+            { t: 'say', who: 'hunch_attr', pose: 'happy', text: 'My removal effect is 0.71. Remove me from every path, and 71% of the revenue vanishes.' },
             { t: 'say', who: 'ada', pose: 'think', text: '(Or the revenue was there before Hunch was.)' },
           ],
+          bonus: {
+            answer: { evidence: 'firstuse' },
+            steps: [
+              { t: 'say', who: 'ada', pose: 'point', text: 'Not one account used you before it paid. You cannot drive somebody to a place they are already standing.' },
+              { t: 'say', who: 'hunch_attr', pose: 'smug', text: 'Then I drove them home. That is also driving.' },
+            ],
+          },
         },
         {
           text: 'Recommendation: retire the old model. Mine is newer.',
@@ -491,7 +498,7 @@ export const c8: Case = {
       onCorrect: [
         { t: 'say', who: 'ada', pose: 'point', text: '10:31. Nineteen minutes after the purchase.' },
         { t: 'say', who: 'elliot', text: 'A touch after the sale cannot cause the sale.' },
-        { t: 'say', who: 'hunch_attr', pose: 'shock', text: 'I was on every path. I assumed I was the road.' },
+        { t: 'say', who: 'hunch_attr', pose: 'shock', text: 'I was on so many paths. I assumed I was the road.' },
         { t: 'say', who: 'hunter_consult', text: 'There is nothing wrong with the algorithm. It is what you fed it.' },
       ],
       hints: [
@@ -603,7 +610,7 @@ export const c8: Case = {
       objection: 'NOT IN OUR LOG!',
       onCorrect: [
         { t: 'say', who: 'ada', pose: 'point', text: 'Four platforms, the same second as the upgrade, and not one impression in our log.' },
-        { t: 'say', who: 'rhoda', pose: 'happy', text: 'They are very generous platforms. Croissant?' },
+        { t: 'say', who: 'rhoda', pose: 'happy', text: 'They are very generous platforms. They would say the same about you.' },
       ],
       hints: [
         'Rhoda says four platforms closed it at once. "At once" is the clue.',
@@ -618,11 +625,11 @@ export const c8: Case = {
       t: 'journey',
       who: 'skyler',
       teller: 'hunch_attr',
-      prompt: "Hunch's version of the Brightwell deal. Tap the card the event log does not support.",
+      prompt: "Hunch's version of the Brightwell deal. This time every event is in the log. Tap the card that is in the wrong place.",
       title: 'Brightwell Freight',
       touches: [webinar, search, closer, upgrade],
       answer: 2,
-      expect: EXPECT,
+      expect: 'the card that is in the wrong place',
       style: { stamp: 'As told by Hunch™' },
       caught: 'After the sale',
       fixed: [webinar, search, upgrade],
@@ -633,8 +640,8 @@ export const c8: Case = {
         { t: 'say', who: 'hunch_attr', pose: 'shock', text: 'I have arrived late to my own success.' },
         { t: 'say', who: 'skyler', text: 'Order! I have now heard five versions of one sale. This court is a film festival.' },
         { t: 'say', who: 'elliot', text: 'And the one on the screen is the version the log supports. A webinar, an ad, an upgrade.' },
-        { t: 'say', who: 'ada', text: 'First touch gives it to the webinar. Last touch gives it to the ad. Linear gives them half each.' },
-        { t: 'say', who: 'hunter_consult', text: 'None of those three is lying. That is why you agree which one you will use before the meeting. Not during it.' },
+        
+        { t: 'say', who: 'hunter_consult', text: 'Three models, three answers, and none of them is lying. That is why you agree which one to use before the meeting.' },
         { t: 'say', who: 'mei', pose: 'happy', text: 'Our agreement just went up to a 3.' },
       ],
       hints: [
@@ -682,7 +689,7 @@ export const c8: Case = {
             { t: 'say', who: 'ada', text: 'Seven culprits: a redirect, a late Sunday, a default answer, a scanner, a retry, four platforms and a morning dashboard.' },
             { t: 'say', who: 'ada', text: 'The model was not one of them. Not once.' },
             { t: 'say', who: 'brad', pose: 'sweat', text: "...Then why does it feel like the model's fault every time?" },
-            { t: 'say', who: 'elliot', text: 'Because the model is the only part anyone sees. Everything else happens upstream, quietly.' },
+            { t: 'say', who: 'elliot', text: 'Because the model signs the report. Nobody signs the redirect.' },
             { t: 'react', emoji: ['📒', '7️⃣', '😶'] },
           ],
         },
@@ -700,7 +707,7 @@ export const c8: Case = {
             word: 'story',
             steps: [{ t: 'say', who: 'brad', pose: 'happy', text: 'Story: a number with a robot next to it.' }],
           },
-          press: [{ t: 'say', who: 'brad', pose: 'happy', text: 'The slide has a robot on it. Pointing at a bar. The bar is huge.' }],
+          press: [{ t: 'say', who: 'brad', pose: 'happy', text: 'Nobody has ever voted against a robot pointing at a bar.' }],
         },
         {
           who: 'observer',
@@ -824,7 +831,7 @@ export const c8: Case = {
     { t: 'say', who: 'wren_holiday', pose: 'happy', text: 'Mine says "line 212". I am keeping it after the TODO is gone.' },
     { t: 'say', who: 'hunter_holiday', pose: 'happy', text: 'Mine is an alpaca. She donated the wool.' },
     { t: 'say', who: 'theo_holiday', pose: 'happy', text: 'A loss curve, going down. Technically, it is festive.' },
-    { t: 'say', who: 'mei_holiday', pose: 'happy', text: 'Mine says 5/5. I have never given a 5 before.' },
+    { t: 'say', who: 'mei_holiday', pose: 'happy', text: 'Mine says 5/5. I knitted in the scale, so nobody can argue with it.' },
     { t: 'say', who: 'elliot_holiday', pose: 'happy', text: 'A red pen. I corrected the knitting pattern before I wore it.' },
     { t: 'say', who: 'skyler_holiday', pose: 'happy', text: 'Mine is plain, and too big. It is a growth sweater.' },
     { t: 'narrate', text: 'On the wall, the sign clicks over by itself. *clack* DAYS SINCE SOMEONE BLAMED ATTRIBUTION: 1.' },

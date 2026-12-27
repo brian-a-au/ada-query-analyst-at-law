@@ -5,7 +5,7 @@ import { B_SPOTS } from './b1';
 /**
  * Series B, Case 5: The Case of the CAC Payback Shortcut.
  * The dollar is: what it cost to win.
- * Truth: the deck says customer acquisition cost is $180 with a two-month
+ * Truth: the deck says customer acquisition cost is $180 with a one-month
  * payback. Priya built "Cost per signup" for the growth team: $1.8M of spend
  * over 10,000 signups, free ones included. Only 600 of them pay. The chart
  * title was cut off at 20 characters, so "Cost per Acquisition (all signups)"
@@ -22,7 +22,7 @@ function cac(v: ChartView) {
       [paying ? 'Divided by: new paying customers' : 'Divided by: all signups', paying ? '600' : '10,000'],
       ['Cost per acquisition', paying ? '$3,000' : '$180'],
       ['Monthly margin per paying customer', '$200'],
-      ['Payback', paying ? '15 months' : '"2 months"'],
+      ['Payback', paying ? '15 months' : '1 month'],
     ],
     hi: [[1, 1], [2, 1], [4, 1]] as [number, number][],
   };
@@ -46,7 +46,7 @@ export const b5: Case = {
       name: "Pre-read: Request 40a, CAC",
       icon: '📎',
       summary: 'Sent the night before. Nobody read it.',
-      detail: "DILIGENCE PRE-READ · Request 40a\nFrom: Bea Novak, Vance Capital\n\nTopic: CAC of $180, payback two months (slide 8).\n\nWhat I will ask:\n1. Spend divided by what, exactly?\n2. How many of those people pay?\n3. Where did the chart title go? It looks shorter than its author.\n\nDefinitions I will be using: a customer is someone who pays.\nOthers may define it differently. They may say so on the stand. Bring both.\nP.S. If CAC were $180, you would not need our money.",
+      detail: "DILIGENCE PRE-READ · Request 40a\nFrom: Bea Novak, Vance Capital\n\nTopic: CAC of $180, payback one month (slide 8).\n\nWhat I will ask:\n1. Spend divided by what, exactly?\n2. How many of those people pay?\n3. Where did the chart title go? It looks shorter than its author.\n\nDefinitions I will be using: a customer is someone who pays.\nOthers may define it differently. They may say so on the stand. Bring both.\nP.S. If CAC were $180, you would not need our money.",
     },
     beadef: {
       id: 'beadef',
@@ -60,14 +60,14 @@ export const b5: Case = {
       name: 'Investor Deck, Slide 8',
       icon: '📊',
       summary: 'Unit economics.',
-      detail: 'SERIES B DATA ROOM · Slide 8\n\n"CAC: $180. Payback: 2 months."\n\nChart title: "Cost per Acquisition"\nSpeaker note from Brad: "best in class. pause for gasp."',
+      detail: 'SERIES B DATA ROOM · Slide 8\n\n"CAC: $180. Payback: 1 month."\n\nChart title: "Cost per Acquisition"\nSpeaker note from Brad: "best in class. pause for gasp."',
     },
     cac: {
       id: 'cac',
       name: 'CAC Calculation',
       icon: '➗',
       summary: 'Spend on top. Something underneath.',
-      detail: 'How the acquisition cost on slide 8 is calculated.\n\nYou can re-cut this table: choose what the spend is divided by.',
+      detail: 'How the acquisition cost on slide 8 is calculated, as of quarter end.\n\nYou can re-cut this table: choose what the spend is divided by.',
       chart: {
         controls: [{ id: 'by', label: 'Divide spend by', options: [{ id: 'signups', label: 'All signups' }, { id: 'paying', label: 'New paying customers' }] }],
         table: cac,
@@ -79,7 +79,7 @@ export const b5: Case = {
       name: 'Investor Deck, Slide 8 (refreshed)',
       icon: '🔄',
       summary: 'The live chart updated itself, mid-meeting.',
-      detail: 'SERIES B DATA ROOM · Slide 8 · auto-refreshed 2:14 PM\n\n"CAC: $176. Payback: 2 months."\n\nAn hour ago this slide said $180.\nNothing was bought, launched or sold in that hour.',
+      detail: 'SERIES B DATA ROOM · Slide 8 · auto-refreshed 2:14 PM\n\n"CAC: $176. Payback: 1 month."\nChart title: "Cost per Acquisition"\n\nAn hour ago this slide said $180.\nNothing was bought, launched or sold in that hour.',
     },
     funnel2: {
       id: 'funnel2',
@@ -122,7 +122,7 @@ export const b5: Case = {
   startingEvidence: ['preread', 'deck', 'cac', 'spec', 'funnel', 'mug'],
   steps: [
     { t: 'scene', spot: 'slack' },
-    { t: 'slack', who: 'bea', channel: 'data-room', text: 'Request 40a: CAC of $180 with a 2-month payback. Either this is the best company I have ever audited, or the denominator is wrong. By end of day.' },
+    { t: 'slack', who: 'bea', channel: 'data-room', text: 'Request 40a: CAC of $180 with a 1-month payback. Either this is the best company I have ever audited, or the denominator is wrong. By end of day.' },
     { t: 'slack', who: 'brad', channel: 'data-room', text: 'Option one, Bea. Best company you have ever audited.' },
     { t: 'slack', who: 'priya_pod', channel: 'data-room', text: 'Situation: she said "denominator". Task: find my spec. Action: finding it. Result: it had a label.' },
     { t: 'react', emoji: ['👀', '➗', '😬', '🦆'], by: ['kofi', 'elliot', 'priya_pod', 'hunch'] },
@@ -143,7 +143,7 @@ export const b5: Case = {
       witness: 'bea',
       statements: [
         {
-          text: "The chart on slide 8 is Ms. Backlog's. Her definition is spend divided by customers acquired. That is what CAC means.",
+          text: "The chart on slide 8 is Ms. Backlog's. In her own words, it is spend divided by customers acquired. That is what CAC means.",
           define: {
             word: "CAC",
             steps: [
@@ -153,6 +153,7 @@ export const b5: Case = {
             ],
           },
           contradiction: { evidence: 'spec' },
+          also: [{ evidence: 'cac', view: { by: 'signups' } }],
           objection: 'READ THE SPEC!',
           press: [
             { t: 'say', who: 'bea', text: 'The slide says "Cost per Acquisition". I take a title at its word.' },
@@ -169,10 +170,10 @@ export const b5: Case = {
           ],
         },
         {
-          text: 'By that definition, the deck claims it costs $180 to acquire a customer, paid back in two months.',
+          text: 'By that definition, the deck claims it costs $180 to acquire a customer, paid back in one month.',
           press: [
             { t: 'say', who: 'bea', text: 'For comparison, the companies I audit average fourteen months. One claimed eleven. They were lying.' },
-            { t: 'say', who: 'brad', pose: 'happy', text: 'So we are seven times better than everyone! Contrarian corner: maybe we are just great?' },
+            { t: 'say', who: 'brad', pose: 'happy', text: 'So we are fourteen times better than everyone! Contrarian corner: maybe we are just great?' },
           ],
         },
         {
@@ -183,7 +184,7 @@ export const b5: Case = {
       hints: [
         'Bea trusts the slide title. The problem is in how she starts.',
         'She says the chart divides by customers acquired. The Metric Spec states the real formula.',
-        "Present Priya's Metric Spec against \"her definition is spend divided by customers acquired\".",
+        "Present Priya's Metric Spec against \"In her own words, it is spend divided by customers acquired\".",
       ],
       wrong: [
         { t: 'say', who: 'brad', pose: 'think', text: "I'd call that evidence orthogonal." },
@@ -204,9 +205,9 @@ export const b5: Case = {
       objection: 'CHECK THE REFRESH!',
       onCorrect: [
         { t: 'say', who: 'ada', pose: 'point', text: 'Two hundred new signups in the last hour. Source: a badge scanner at a conference booth. New paying customers: zero.' },
-        { t: 'say', who: 'ada', text: 'The spend did not change. Nobody bought anything. The number got better because people accepted a free tote bag.' },
+        { t: 'say', who: 'ada', text: 'The spend did not change. Nobody bought anything. The number got better because a badge scanner went beep.' },
         { t: 'say', who: 'chip', pose: 'happy', text: 'That is my booth! Scan a badge, get a tote. I had two hundred customers who said yes!' },
-        { t: 'say', who: 'elliot', pose: 'think', text: 'Remember this one, class. If a metric improves when nothing good happened, it is measuring something else.' },
+        { t: 'say', who: 'elliot', pose: 'think', text: 'A metric that improves when nothing good happened is measuring something else. Usually foot traffic.' },
       ],
       hints: ['Your evidence was replaced. Open the refreshed copies and compare them with what you remember.', 'Present the refreshed Signup Funnel. Source: the line with "+200 this hour".'],
       wrong: [{ t: 'say', who: 'bea', text: 'That did not change in the last hour. Request 40b is now open.' }],
@@ -247,6 +248,7 @@ export const b5: Case = {
               ],
             },
             contradiction: { evidence: 'funnel2' },
+            also: [{ evidence: 'preread' }, { evidence: 'cac', view: { by: 'paying' } }],
             objection: 'CHECK THE FUNNEL!',
             press: [
               { t: 'say', who: 'priya_pod', text: 'Signups are our North Star. You do not question the North Star. You put it on a poster.' },
@@ -262,9 +264,9 @@ export const b5: Case = {
           },
         },
         {
-          text: 'And I labelled it. Fully. Whatever reached the deck, it did not leave my dashboard looking like that.',
+          text: 'And I labelled it. Fully. On my dashboard the title still says "all signups". Something else took that off.',
           press: [
-            { t: 'say', who: 'hunch', pose: 'think', text: 'I checked how charts leave the dashboard. Titles are cut at 20 characters. Footnotes are not exported. Source attached.' },
+            { t: 'say', who: 'hunch', pose: 'think', text: 'I found out how charts leave the dashboard. There is a settings page. I have not summarized it. I am growing. Source attached.' },
             { t: 'gain', evidence: 'titlebug', text: '✂️ Chart Export Settings added to your Evidence Drive.' },
             { t: 'say', who: 'hunch', pose: 'sorry', text: 'I know something about being cut off mid-sent' },
           ],
@@ -289,8 +291,7 @@ export const b5: Case = {
       objection: 'FIX THE DENOMINATOR!',
       onCorrect: [
         { t: 'say', who: 'ada', pose: 'point', text: 'Divided by paying customers: $3,000 each. At $200 a month of margin, that pays back in 15 months.' },
-        { t: 'say', who: 'ada', text: "Priya's title was 46 characters. The export keeps 20. \"Cost per Acquisition (all signups, incl. free)\" arrived as \"Cost per Acquisition\"." },
-        { t: 'say', who: 'elliot', pose: 'happy', text: 'For the class: a ratio is two decisions. Always say what is underneath. If the name cannot fit the denominator, the name is too short.' },
+        { t: 'say', who: 'elliot', pose: 'happy', text: 'A ratio is two decisions: what goes on top, and what goes underneath. This one had only ever been introduced by its top half.' },
         { t: 'say', who: 'bea', pose: 'happy', text: 'Request 40a: closed. Fifteen months is ordinary. I can underwrite ordinary. I cannot underwrite the moon.' },
         { t: 'say', who: 'priya_pod', pose: 'happy', text: 'Result: 15 months, correctly divided. THAT is going in the promo packet.' },
         { t: 'react', emoji: ['🎉', '➗', '🎉', '🦆'] },
@@ -302,6 +303,43 @@ export const b5: Case = {
         'Present the CAC Calculation with "New paying customers" selected.',
       ],
       wrong: [{ t: 'say', who: 'observer', text: 'That is not a cost per customer.' }],
+    },
+
+    { t: 'say', who: 'bea', pose: 'think', text: 'One thing is still open. The spec carried a warning. The slide did not. I would like to know who relieved it of one.' },
+    { t: 'say', who: 'priya_pod', pose: 'happy', text: 'A missing label? This is TRUE CRIME CORNER. I have had the microphone on all day for this.' },
+    { t: 'gain', evidence: 'titlebug', text: '✂️ Hunch slides a page across the table. Chart Export Settings added to your Evidence Drive.' },
+    {
+      t: 'accuse',
+      who: 'priya_pod',
+      prompt: 'Who took my label? Name the culprit, the place, and what was taken.',
+      slots: [
+        { label: 'Who', icon: '🕵️', options: ['Priya', 'Brad', 'The length limit', 'The badge scanner'] },
+        { label: 'Where', icon: '🚪', options: ['on the spec', 'in the export to slides', 'in the 2:14 refresh'] },
+        { label: 'What', icon: '🏷️', options: ['four dollars', '"(all signups, incl. free)"', 'the pause for gasp'] },
+      ],
+      answer: ['The length limit', 'in the export to slides', '"(all signups, incl. free)"'],
+      people: ['Priya', 'Brad'],
+      person: [
+        { t: 'say', who: 'priya_pod', pose: 'shock', text: 'A person? This show does not name people! It names settings, and occasionally sponsors.' },
+        { t: 'say', who: 'brad', pose: 'sweat', text: 'I have never made a title shorter in my life. Ask anyone who has seen my title.' },
+      ],
+      objection: 'CHECK THE SETTINGS!',
+      onCorrect: [
+        { t: 'say', who: 'ada', pose: 'point', text: 'The length limit, in the export to slides. Priya\'s title is 46 characters long. The export keeps 20.' },
+        { t: 'say', who: 'ada', text: '"Cost per Acquisition" is exactly 20. The cut landed on the end of a word, so it did not even look like a cut.' },
+        { t: 'say', who: 'priya_pod', pose: 'shock', text: 'No dots. No ragged edge. Twenty characters, and gone. It was the perfect crop.' },
+        { t: 'say', who: 'elliot', pose: 'happy', text: 'For the class: put the denominator where nobody can cut it off. "Cost per signup" is fifteen characters. It would have lived.' },
+        { t: 'react', emoji: ['🔥', '✂️', '😱', '🦆'] },
+      ],
+      hints: [
+        'In every true crime podcast it is someone the victim trusted. The victim is a label. Labels trust everybody.',
+        'Put the name on Priya\'s Metric Spec next to the chart title on slide 8. What is missing? Then read the first line of the Chart Export Settings.',
+        'Who: The length limit. Where: in the export to slides. What: "(all signups, incl. free)".',
+      ],
+      wrong: [
+        { t: 'say', who: 'priya_pod', pose: 'think', text: 'Ooh. Bold theory. The listeners do not buy it. Both of them.' },
+        { t: 'say', who: 'observer', text: 'Credibility deducted. I am one of the listeners.' },
+      ],
     },
 
     { t: 'say', who: 'observer', pose: 'happy', text: 'Ms. Backlog is NOT GUILTY. She wrote "do not use" in capitals. That is all a person can do.' },

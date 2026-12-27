@@ -189,7 +189,7 @@ export const d4: Case = {
             {
               id: 'ledger', label: 'The feed ledger', x: 86, y: 54,
               steps: [
-                { t: 'narrate', text: '"Bowls out: 14. Bowls back: 14." The same two numbers every day, in pencil.' },
+                { t: 'narrate', text: 'A notebook on a nail. Hunter counts the bowls out, and he counts the bowls back.' },
                 { t: 'gain', evidence: 'feedledger' },
               ],
             },
@@ -209,7 +209,6 @@ export const d4: Case = {
                 { t: 'say', who: 'ada', pose: 'point', text: 'The app says 15. There are fourteen alpacas and a post.' },
                 { t: 'say', who: 'hunter_consult', pose: 'happy', text: 'The app counts collars. It is very good at collars.' },
                 { t: 'say', who: 'hunter_consult', pose: 'think', text: 'It has just never been out here.' },
-                { t: 'say', who: 'ada', pose: 'think', text: '(Fourteen. Somebody had to go and look.)' },
               ],
             },
           ],
@@ -309,7 +308,7 @@ export const d4: Case = {
     { t: 'say', who: 'brad', pose: 'sweat', text: 'It is not personal. I like Ada. I would like her to be faster and to agree.' },
     { t: 'say', who: 'ada', text: 'Net retention is 104%. I counted it from the invoices.' },
     { t: 'say', who: 'ada', text: '$25,000 of it is still in dispute, and I wrote that on the table.' },
-    { t: 'say', who: 'hunch_2', pose: 'sweat', text: 'I would like it noted that I did not make the slide.' },
+    { t: 'say', who: 'hunch_2', pose: 'sweat', text: 'For the record, I did not make the slide.' },
     { t: 'say', who: 'ada', pose: 'think', text: '(It is six against one. So the question is whether it is six.)' },
 
     // Testimony 1: "Six Teams Agree" (Echo)
@@ -323,7 +322,7 @@ export const d4: Case = {
       idle: 'Great pause!',
       statements: [
         {
-          text: 'Great question! Six teams wrote six strategy memos.',
+          text: 'Great question! Six teams asked for six strategy memos.',
           press: [
             { t: 'say', who: 'skyler', pose: 'sweat', text: 'I asked for "something with vision in it".' },
             { t: 'say', who: 'echo', pose: 'happy', text: 'And I gave you your own name! Great name!' },
@@ -585,7 +584,7 @@ export const d4: Case = {
       ],
       wrong: [{ t: 'say', who: 'observer', text: 'Credibility: reduced.' }],
     },
-    { t: 'say', who: 'bea', text: 'Five answers and no contradictions. I will sign for this one.' },
+    { t: 'say', who: 'bea', text: 'Five answers, and the record agrees with every one. I will sign for this one.' },
     { t: 'say', who: 'observer', pose: 'think', text: 'I have one question.' },
     { t: 'say', who: 'ada', pose: 'think', text: '(Everyone in the room is thinking it. Is it AI?)' },
     { t: 'say', who: 'observer', text: 'What is your phone number?' },
@@ -634,7 +633,7 @@ export const d4: Case = {
         },
         {
           label: 'one answer',
-          prompt: 'Why did I say it?',
+          prompt: 'Why did I say it, before there were any memos?',
           answer: { evidence: 'summary' },
           onCorrect: [{ t: 'say', who: 'ada', pose: 'point', text: 'It is what you had read. One line, with no heading.' }],
           hints: ["Present Echo's Summary. It is the seventh source."],

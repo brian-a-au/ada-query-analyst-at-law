@@ -175,7 +175,7 @@ export const c3: Case = {
           },
           press: [
             { t: 'say', who: 'hunter_consult', text: 'The model counts promo codes and tagged links. Podcasts do not leave many links.' },
-            { t: 'say', who: 'brad', pose: 'sweat', text: 'So the model is deaf.' },
+            { t: 'say', who: 'brad', pose: 'sweat', text: 'So the model has never listened to a podcast. I knew it.' },
           ],
         },
         {
@@ -278,6 +278,13 @@ export const c3: Case = {
             { t: 'gain', evidence: 'form', text: '🧩 Signup Form Config added to your Evidence Drive.' },
           ],
           contradiction: { evidence: 'form' },
+          bonus: {
+            answer: { evidence: 'timing' },
+            steps: [
+              { t: 'say', who: 'ada', pose: 'point', text: 'On a phone, the median answer took 0.8 seconds. That is not long to choose anything.' },
+              { t: 'say', who: 'mei', pose: 'think', text: 'Fast is suspicious. It is not proof. I would want to see what was on the screen.' },
+            ],
+          },
           objection: 'IT WAS ALREADY CHOSEN!',
           onCorrect: [
             { t: 'say', who: 'ada', pose: 'point', text: 'On desktop the first option is "Choose one", and it cannot be submitted. On a phone it is "Podcast", already selected.' },
@@ -293,7 +300,7 @@ export const c3: Case = {
           text: 'Whatever the bug is, it is not me. I was acquitted once, and I would like to keep my record.',
           press: [
             { t: 'say', who: 'skyler', text: 'Your record is one accusation and one acquittal, Mr. Quispe. Today decides the second.' },
-            { t: 'say', who: 'mateo', pose: 'sweat', text: 'How might we... appeal in advance?' },
+            { t: 'say', who: 'mateo', pose: 'sweat', text: 'Can I appeal in advance?' },
           ],
         },
       ],
@@ -309,7 +316,7 @@ export const c3: Case = {
     },
 
     { t: 'say', who: 'brad', pose: 'sweat', text: 'Fine, the phone answers are wonky. But people still love podcasts: they told us!' },
-    { t: 'say', who: 'mateo', pose: 'sweat', text: 'How might we check? ...The promo code report. I still have not opened it.' },
+    { t: 'say', who: 'mateo', pose: 'sweat', text: 'There is one way to check. The promo code report. I still have not opened it.' },
     { t: 'say', who: 'mei', pose: 'happy', text: 'I will open it. Opening things is a 5.' },
     { t: 'gain', evidence: 'promo', text: '🎙️ Podcast Promo Code Report added to your Evidence Drive.' },
     {
@@ -321,8 +328,8 @@ export const c3: Case = {
       onCorrect: [
         { t: 'say', who: 'ada', pose: 'point', text: 'The code QUERYPOD was read out on three shows in March. 41 people used it, not 1,958.' },
         { t: 'say', who: 'brad', pose: 'sweat', text: '41 is a very loyal audience.' },
-        { t: 'say', who: 'mei', pose: 'happy', text: 'What people say and what they do are two datasets. I would rate this one a 5.' },
-        { t: 'say', who: 'elliot', pose: 'think', text: 'Neither number is the whole truth. Desktop says 9%, the model says 3%, and the code says 41 people.' },
+        { t: 'say', who: 'mei', pose: 'happy', text: 'What people say and what they do are two datasets. Only one of them can type in a promo code.' },
+        { t: 'say', who: 'elliot', pose: 'think', text: 'Desktop says 9%, the model says 3%, and the code says 41 people.' },
         { t: 'say', who: 'elliot', text: 'Podcasts are real. They are just not 40%.' },
         { t: 'say', who: 'hunter_consult', text: 'And the model can only hear a podcast that leaves a link. Give it a tagged link and a code, and it will count them.' },
       ],

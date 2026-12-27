@@ -229,7 +229,7 @@ export interface Statement {
    * An optional extra catch. Presenting this evidence here is not the answer, but it is a fair
    * point: it costs nothing, plays `steps` and counts as an extra found.
    */
-  bonus?: { answer: Answer; steps: Step[]; /** A point the player already made in the main game (New Game+): still free, but not counted as an extra. */ known?: boolean };
+  bonus?: { answer: Answer; /** Other evidence that makes the same point. */ also?: Answer[]; steps: Step[]; /** A point the player already made in the main game (New Game+): still free, but not counted as an extra. */ known?: boolean };
 }
 
 export interface CrossExam {
@@ -458,8 +458,8 @@ export interface Vote {
 
 /**
  * A Clue-style accusation: one card from each slot ("Who", "Where", "With"). A wrong guess says how many of the
- * cards were right. Options in `people` name a person: picking one plays `person` too, because the culprit is
- * never a person.
+ * cards were right. Options in `people` are the joke cards (a person, or a thing nobody should blame): picking one
+ * plays `person` too, and it is never the answer, because the culprit is never a person.
  */
 export interface Accuse {
   t: 'accuse';

@@ -48,9 +48,10 @@ This page has three parts. The first part lists what the game does for players w
 
 ### Motion, sound and timing
 
-- When the system asks for reduced motion, the game turns its movement down. This covers the screen shake, the idle movement of the characters, the animation of the credits and the way a recap card and its stamp arrive. The characters do not blink, one pose changes to the next without a fade, and the camera does not move. It also turns off phone vibration.
+- When the system asks for reduced motion, the game turns its movement down. This covers the screen shake, the idle movement of the characters, the animation of the credits, the camera in the season scenes and the way a recap card and its stamp arrive. The characters do not blink, one pose changes to the next without a fade, and the camera does not move. It also turns off phone vibration.
 - Settings has a switch for screen shake. The same switch covers phone vibration.
 - Settings has a sound level (Off, Quiet, On) and a separate switch for music and room tone. The music gets quieter while a character shouts. No sound plays before your first tap or key press.
+- Each season opens and closes with a short scene of two or three pictures. Every picture has a caption, which a screen reader reads aloud. The scene moves on by itself. A tap or a key goes to the next picture, and the Skip button or the Escape key ends the scene. You can watch a scene again in the Gallery.
 - Auto-play is off until you turn it on, in the menu or with the A key. It moves lines on by themselves at one of three speeds, and it stops at every statement and question. The time does not run while a panel is open. The A key and the **AUTO** tag on the text box stop it. It does not know how long a screen reader needs for a line, so leave it off when you use one.
 - Settings has four text speeds. The fastest, Instant, shows a whole line at once.
 - When a full screen arrives during play, e.g., the game over screen, you cannot tap or click its buttons for the first third of a second. This stops a tap that you meant for a line of dialogue from pressing a button on the new screen. The keyboard is not held back.
