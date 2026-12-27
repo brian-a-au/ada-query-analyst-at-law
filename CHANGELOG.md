@@ -8,6 +8,18 @@ The version numbers follow [Semantic Versioning](https://semver.org/). In this g
 - The second number changes when a release adds cases or features.
 - The third number changes when a release only fixes bugs or wording.
 
+## 1.5.0 (2026-12-27)
+
+This update is mostly about sound. Saved games are not affected.
+
+- Every witness now cries out in their own words when their lie breaks. The gallery gasps, and then it murmurs.
+- About thirty more people have short spoken reactions, e.g., Topher, Wren, Lena and the agents of Series D.
+- The last case of each season has its own music in court. The game over screen has music too.
+- The gallery applauds at the verdict. A verdict with full Credibility also has bells.
+- A video call rings, a new season opens with its own sound, and evidence sounds like paper when you pick it up.
+- Voices from the two desks come a little from the left and the right.
+- The Case of the Slop Join and The Case of the Monday Dip have new covers.
+
 ## 1.4.0 (2026-12-26)
 
 This release adds three ways to play and a cover for every case. Saved games are not affected.

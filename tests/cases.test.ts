@@ -20,11 +20,11 @@ import { PLUS } from '../src/data/plus';
 import { ALL_HANDS, APPENDIX } from '../src/data/allhands';
 import { TITLE_CAST, TITLE_CAST_NEXT, TITLE_QUIPS } from '../src/data/titles';
 import type { Answer, Case, Character, Pose, Statement, Step } from '../src/engine/types';
-import { intentProblems, joinRows, journeyProblems, pollCounts, recapProblems, shoutsOf, triageProblems } from '../src/engine/walk';
+import { intentProblems, joinRows, journeyProblems, pollCounts, recapProblems, shoutsOf, trialTrack, triageProblems, voiceOf, walkSteps } from '../src/engine/walk';
 import intentFixture from './fixtures/intent';
 import journeyFixture from './fixtures/journey';
 import triageFixture from './fixtures/triage';
-import { REACTIONS, reactionFor } from '../src/data/reactions';
+import { REACTIONS, cryFor, reactionFor } from '../src/data/reactions';
 // @ts-expect-error a plain script
 import { loudness } from '../tools/audio/gen.mjs';
 // @ts-expect-error a plain script
@@ -582,7 +582,7 @@ describe('names', () => {
 describe('voiced callouts', () => {
   it('has no clip that runs on (the speech model sometimes adds words of its own)', () => {
     // 16-bit mono at 24,000 samples a second, after a 44-byte header.
-    const long = [...files].filter((f) => f.endsWith('.wav')).map((f) => [f, (statSync(joinPath(dir, f)).size - 44) / 48000] as const).filter(([f, s]) => s > (f.includes('/re-') ? 2.2 : 2.6));
+    const long = [...files].filter((f) => f.endsWith('.wav')).map((f) => [f, (statSync(joinPath(dir, f)).size - 44) / 48000] as const).filter(([f, s]) => s > (/\/re-(?!broken)/.test(f) ? 2.2 : 2.6));
     expect(long).toEqual([]);
   });
   it('has every clip at its loudness, so no voice booms and none is lost', () => {
@@ -627,13 +627,18 @@ describe('spoken reactions', () => {
     expect(reactionFor('skyler', 'normal', 'Credibility deducted. Focus, Ada.')).toEqual({ key: 'skyler/re-credibility-deducted', ruling: true });
     expect(reactionFor('skyler', 'normal', 'Orders are up this week.')).toBeNull();
     expect(reactionFor('brad', 'smug', 'Easy.')).toEqual({ key: 'brad/re-smug', ruling: false });
-    expect(reactionFor('mika', 'happy', 'Hi!')).toBeNull();
+    expect(reactionFor('astrid', 'happy', 'Hi!')).toBeNull();
+  });
+  it('gives a costume, a disguise and an earlier self the voice of the person in it', () => {
+    expect(reactionFor('topher_lodge', 'happy', 'Welcome!')).toEqual({ key: 'topher/re-happy', ruling: false });
+    expect(cryFor('caller')).toBe('pat/re-broken');
+    expect(cryFor('duck')).toBeNull();
   });
 });
 
 describe('music', () => {
   it('has a recorded loop, with its length, for every season and every moment', () => {
-    const want = ['title', 'investigate', 'puzzle', 'reveal', 'verdict', ...new Set(CASES.map((c) => `trial_${c.season}`))];
+    const want = ['title', 'investigate', 'puzzle', 'reveal', 'verdict', 'finale', 'gameover', ...new Set(CASES.map((c) => `trial_${c.season}`))];
     for (const t of want) {
       expect(existsSync(joinPath(ROOT, `src/assets/audio/music/${t}.mp3`)), t).toBe(true);
       expect((loops as Record<string, number>)[t], t).toBeGreaterThan(30);
@@ -654,5 +659,32 @@ describe('blinks', () => {
         else for (const [x, y, w, h, skin, line] of e) if (x < 0 || y < 0 || x + w > 768 || y + h > 1024 || w < 8 || h < 5 || ![skin, line].every((c) => /^#[0-9a-f]{6}$/.test(c))) bad.push(`${key}: ${JSON.stringify([x, y, w, h, skin, line])}`);
       }
     expect(bad, bad.join('\n')).toEqual([]);
+  });
+});
+
+describe('cries', () => {
+  it('gives everyone whose lie breaks a cry of their own, except the duck', () => {
+    const silent = new Set<string>();
+    for (const c of [...CASES, ...PLUS_CASES])
+      walkSteps(c.steps, (s) => {
+        if (s.t !== 'cross' || s.practice) return;
+        const look = (st: Statement) => {
+          const who = c.cast[st.who ?? s.witness]!;
+          if ((st.contradiction || st.define?.answers) && who.look.kind !== 'duck' && !cryFor(voiceOf(who))) silent.add(`${c.id}: ${who.id}`);
+          if (st.adds) look(st.adds);
+        };
+        s.statements.forEach(look);
+      });
+    expect([...silent]).toEqual([]);
+  });
+
+  it('plays the finale music in the last hearing of each season, and nowhere else', () => {
+    const finales = CASES.filter((c) => trialTrack(c) === 'finale').map((c) => c.id);
+    expect(finales).toHaveLength(new Set(CASES.map((c) => c.season)).size);
+    for (const season of new Set(CASES.map((c) => c.season))) expect(CASES.filter((c) => c.season === season && finales.includes(c.id)), season).toHaveLength(1);
+  });
+
+  it('has the gallery on file', () => {
+    for (const f of ['gasp', 'uproar', 'applause']) expect(existsSync(joinPath(ROOT, `src/assets/audio/${f}.mp3`)), f).toBe(true);
   });
 });

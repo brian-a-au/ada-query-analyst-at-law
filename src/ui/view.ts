@@ -1,5 +1,5 @@
 import type { Case, Character, ChartView, Evidence, Insight, JoinTable, Journey, Pose, Presented, Slide, Spot, Touch, UpcomingCase } from '../engine/types';
-import { answerKey, creditText, insightHolds, joinRows, pileKey, shoutKey, shoutsOf, voiceOf as callVoice, walkSteps, type ModelTab, type RecapShow } from '../engine/walk';
+import { answerKey, creditText, insightHolds, joinRows, pileKey, shoutKey, shoutsOf, trialTrack, voiceOf as callVoice, walkSteps, type ModelTab, type RecapShow } from '../engine/walk';
 import { readCopy, type AutoSpeed, type SaveCopy, type Store, type TextSpeed } from '../engine/save';
 import { portraitSVG } from './portraits';
 import { backgroundSVG, deskSVG, EMPTY, MIRRORED, ROOM_BASE, ROOM_DESK, ROOM_MOOD, ROOM_SEATS, ROOM_WHOLE, roomDrawn } from './scenes';
@@ -9,7 +9,7 @@ import { lidsFor } from './blink';
 import { Camera } from './camera';
 import { fit, watchFit } from './fit';
 import { askInstall, forgetAll, installBy, offlineState, saveAll } from './offline';
-import { REACTION_GAP, REACTION_REST, reactionFor, reactionKeys } from '../data/reactions';
+import { REACTION_GAP, REACTION_REST, cryFor, reactionFor, reactionKeys } from '../data/reactions';
 import { LEVELS, blip, cuesInText, play, playVoice, preloadVoices, setAmbience, preloadMusic, setHeartbeat, setMusic, setMusicEnabled, setVolume, unlockAudio, type Cue, type Track, type Voice } from './audio';
 import { backgroundArt, coverArt, deskArt, exactPose, propArt, spriteArt, titleArt } from './art';
 import { RATINGS, type DictEntry } from '../data/dictionary';
@@ -119,6 +119,8 @@ const VOICES: Record<string, Voice> = {
   topher: { pitch: 230, wave: 'sawtooth' },
   marge: { pitch: 270, wave: 'triangle' },
 };
+/** Which side of the room a seat is on, for the ear: a little, never hard left or right. */
+const SIDE: Partial<Record<Spot, number>> = { defense: -0.3, cocounsel: -0.38, prosecution: 0.3 };
 const NARRATOR: Voice = { pitch: 130, wave: 'triangle' };
 function voiceOf(c: Character | null): Voice {
   if (!c) return NARRATOR;
@@ -361,7 +363,7 @@ export class View {
     // Ordinary buttons click. Puzzle, investigation and testimony buttons have sounds of their own.
     document.addEventListener('click', (e) => {
       const b = (e.target as HTMLElement).closest('button');
-      if (b && !b.disabled && !b.closest('#puzzle, #invest, #cross-controls, #advance')) play(b.classList.contains('close') ? 'cancel' : 'select');
+      if (b && !b.disabled && !b.closest('#puzzle, #invest, #cross-controls, #advance')) play(b.classList.contains('close') ? 'cancel' : b.closest('#modal .list') || b.matches('.case') ? 'page' : 'select');
     });
 
     this.watchSideways();
@@ -552,11 +554,18 @@ export class View {
     if (this.inGame) setMusic(track);
   }
 
+  /** The calls that have rung in this case. */
+  private rung = new Set<Spot>();
   setSpot(spot: Spot) {
     if (this.inGame) setAmbience(this.ambienceFor(spot));
     if (spot === this.spot && this.room === this.roomShown) return;
     const prev = this.spot;
     this.spot = spot;
+    // A call rings the first time in a case. After that, whoever it is only joins again.
+    if (this.inGame && !this.skipping && (spot === 'farmcall' || spot === 'zoom')) {
+      play(this.rung.has(spot) ? 'join' : spot === 'farmcall' ? 'ring' : 'join');
+      this.rung.add(spot);
+    }
     this.roomShown = this.room;
     this.slackEl.hidden = spot !== 'slack';
     // A new visit to Slack starts with an empty channel.
@@ -1347,7 +1356,7 @@ export class View {
     const [series, sub] = name.split(' · ');
     card.innerHTML = `${art ? `<img src="${art}" alt="">` : ''}<div class="words"><span class="series">${esc(series ?? name)}</span><b>${esc(sub ?? '')}</b><span class="line">${esc(line)}</span></div>`;
     el('#app').appendChild(card); // over the stage and the dialogue box, so on a phone it fills the screen
-    play('testimony');
+    play('season');
     await new Promise<void>((r, reject) => {
       const off = () => {
         clearTimeout(t);
@@ -1866,8 +1875,18 @@ export class View {
     this.portrait.classList.remove('breakdown');
     void this.portrait.offsetWidth;
     this.portrait.classList.add('breakdown');
+    // The gallery first, then the witness, over the crash. The next reaction waits its turn after this one.
+    if (!this.skipping) play('gasp');
+    this.sinceReaction = 0;
     try {
-      await this.wait(this.skipping ? 300 : 1000);
+      if (this.skipping) await this.wait(300);
+      else {
+        await this.wait(220);
+        const cry = cryFor(callVoice(who));
+        const long = cry ? playVoice(cry, LEVELS.cry, 0.5) : 0;
+        await this.wait(Math.min(Math.max(780, (long || 0) * 1000), 1500));
+        play('uproar');
+      }
     } finally {
       this.portrait.classList.remove('breakdown');
       this.speedlines.classList.remove('show');
@@ -2124,7 +2143,7 @@ export class View {
     if ((spot ?? this.spot) === 'slack') return;
     const r = reactionFor(callVoice(who), pose, text);
     if (!r || (!r.ruling && (!changed || this.sinceReaction <= REACTION_GAP || this.linesSaid - (this.lastSaid.get(r.key) ?? -REACTION_REST) < REACTION_REST))) return;
-    if (playVoice(r.key, r.ruling ? LEVELS.ruling : LEVELS.reaction, r.ruling ? 0.4 : 0.25) === false) return;
+    if (playVoice(r.key, r.ruling ? LEVELS.ruling : LEVELS.reaction, r.ruling ? 0.4 : 0.25, SIDE[spot ?? this.spot ?? 'witness'] ?? 0) === false) return;
     this.sinceReaction = 0;
     this.lastSaid.set(r.key, this.linesSaid);
   }
@@ -3664,6 +3683,9 @@ export class View {
     setAmbience(null);
     this.setSkip(false);
     play('verdict');
+    // The gallery is on its feet once the stamp has landed, and a verdict without a scratch gets its bells.
+    window.setTimeout(() => play('applause'), 650);
+    if (credibility === max && !more.part) window.setTimeout(() => play('perfect'), 1500);
     const x = more.extras;
     const extras = x ? `<p class="extras">★ Extras found: <b>${x.found} of ${x.total}</b>${x.missed.length ? `. Still out there: ${esc([...new Set(x.missed)].map((m) => (x.missed.filter((y) => y === m).length > 1 ? `${x.missed.filter((y) => y === m).length} × ${m}` : m)).join(', '))}.` : ' ✓'}</p>` : '';
     const menu = more.choices
@@ -3837,10 +3859,10 @@ export class View {
     window.setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   }
 
-  /** A full-screen message such as the verdict or a game over. */
-  message(kicker: string, title: string, body: string, button: string, tone: 'win' | 'lose' = 'win', alt?: string): Promise<string> {
+  /** A full-screen message such as a game over, with music of its own or none. */
+  message(kicker: string, title: string, body: string, button: string, tone: 'win' | 'lose' = 'win', alt?: string, music: Track | null = null): Promise<string> {
     setHeartbeat(false);
-    setMusic(null);
+    setMusic(music);
     return this.screenWith(`
       <div class="msg-screen ${tone}">
         <div class="kicker">${esc(kicker)}</div>
@@ -3912,7 +3934,7 @@ export class View {
    */
   preload(c: Case) {
     preloadVoices([...shoutsOf(c).map((s) => s.key), ...reactionKeys(new Set(Object.values(c.cast).map(callVoice)))]);
-    preloadMusic([`trial_${c.season}`, 'reveal', 'puzzle']);
+    preloadMusic([trialTrack(c), 'reveal', 'puzzle']);
     const urls = new Set<string>();
     const place = (spot: Spot) => {
       for (const u of [backgroundArt(spot), deskArt(spot)]) if (u) urls.add(u);
@@ -3969,6 +3991,7 @@ export class View {
   /** Gets the stage ready for a case. */
   beginCase(spot: Spot, seen: string[] = []) {
     this.inGame = true;
+    this.rung.clear();
     setMusic(null);
     this.setSkip(false);
     this.log = [];

@@ -27,17 +27,52 @@ export const VOICES = {
       'A precise, dry woman in her early thirties, an investment analyst, calling out one line across a quiet data room. Firm and clipped, more certain than loud, the way someone reads out a finding. No pause before or after, no laughter, no extra words.',
     react: 'A precise, dry woman in her early thirties, an investment analyst reading a spreadsheet. Close to the microphone, quiet and natural. Only the one word or sound, nothing before or after.',
   },
-  // The next six only react (src/data/reactions.ts): a gasp, a chuckle, one word. They are spoken, not shouted.
+  // The next six, and everybody after them, only react (src/data/reactions.ts): a gasp, a chuckle, one word. They are spoken, not shouted.
   skyler: { voice: 'Charon', style: 'A composed, dry-witted man of about forty presiding over a meeting as if it were a courtroom. Close to the microphone, natural and unhurried. Only the one word or sound, nothing before or after.' },
   brad: { voice: 'Fenrir', style: 'A brash, likeable salesman in his thirties, full of confidence. Close to the microphone, natural. Only the one word or sound, nothing before or after.' },
   elliot: { voice: 'Iapetus', style: 'A gentle, patient former teacher in his fifties with a dry sense of humour. Close to the microphone, soft and natural. Only the one word or sound, nothing before or after.' },
   hunch: { voice: 'Leda', style: 'A tiny, relentlessly cheerful robot assistant, high-pitched, bright and a little too eager. Only the one word or sound, nothing before or after.' },
   ingrid: { voice: 'Gacrux', style: 'A grand, charismatic marketing chief in her sixties who treats every meeting as a stage. Close to the microphone, rich and theatrical. Only the one word or sound, nothing before or after.' },
   hunter_consult: { voice: 'Puck', style: 'An easygoing, sunny man in his late thirties who left an office job for a farm and is glad of it. Close to the microphone, relaxed and warm. Only the one word or sound, nothing before or after.' },
+  // Everybody else reacts too, and cries out when their lie breaks (`broken`).
+  observer: { voice: 'Algenib', style: 'A wealthy, impatient investor in his fifties with a low, polished voice. Close to the microphone, natural. Only the word or words given, nothing before or after.' },
+  topher: { voice: 'Sadachbia', style: 'A loud, breezy startup founder in his early thirties who believes every word he says. Close to the microphone, natural. Only the word or words given, nothing before or after.' },
+  marge: { voice: 'Vindemiatrix', style: 'A warm, unhurried Nigerian-American office manager in her fifties who has seen everything. Close to the microphone, natural. Only the word or words given, nothing before or after.' },
+  skyler14: { voice: 'Charon', style: 'A nervous, hopeful junior product manager in his mid twenties, lighter and quicker than he will sound later in life. Close to the microphone, natural. Only the word or words given, nothing before or after.' },
+  wren: { voice: 'Autonoe', style: 'A calm, dry data engineer in her early thirties who has been on call all night. Close to the microphone, natural. Only the word or words given, nothing before or after.' },
+  sam: { voice: 'Zubenelgenubi', style: 'A scruffy, sleepy software engineer in his late twenties. Close to the microphone, natural. Only the word or words given, nothing before or after.' },
+  lena: { voice: 'Pulcherrima', style: 'An elegant, commanding chief financial officer in her fifties. Close to the microphone, natural. Only the word or words given, nothing before or after.' },
+  odalys: { voice: 'Sulafat', style: 'A precise, sharp Cuban-American finance controller in her forties. Close to the microphone, natural. Only the word or words given, nothing before or after.' },
+  mateo: { voice: 'Achird', style: 'A gentle, earnest Peruvian researcher in his late twenties. Close to the microphone, natural. Only the word or words given, nothing before or after.' },
+  mika: { voice: 'Zephyr', style: 'A bubbly product marketer in her early twenties, full of energy. Close to the microphone, natural. Only the word or words given, nothing before or after.' },
+  remi: { voice: 'Umbriel', style: 'A soft-spoken, careful data scientist in his mid twenties. Close to the microphone, natural. Only the word or words given, nothing before or after.' },
+  rhoda: { voice: 'Aoede', style: 'A warm, upbeat advertising account director in her forties. Close to the microphone, natural. Only the word or words given, nothing before or after.' },
+  priya: { voice: 'Despina', style: 'An earnest, slightly stressed product manager in her early thirties. Close to the microphone, natural. Only the word or words given, nothing before or after.' },
+  chip: { voice: 'Orus', style: 'A booming, charming sales lead in his forties. Close to the microphone, natural. Only the word or words given, nothing before or after.' },
+  sade: { voice: 'Gacrux', style: 'A warm, grounded Nigerian-British woman in her fifties, head of customer success. Not theatrical. Close to the microphone, natural. Only the word or words given, nothing before or after.' },
+  val: { voice: 'Laomedeia', style: 'A fast, confident Colombian-American account executive in her thirties. Close to the microphone, natural. Only the word or words given, nothing before or after.' },
+  tavi: { voice: 'Callirrhoe', style: 'A bright, quick, curious twenty-year-old intern with a light, androgynous voice. Close to the microphone, natural. Only the word or words given, nothing before or after.' },
+  mei: { voice: 'Achernar', style: 'A precise, bright researcher in her mid twenties. Close to the microphone, natural. Only the word or words given, nothing before or after.' },
+  theo: { voice: 'Sadaltager', style: 'An endlessly enthusiastic machine learning engineer in his late twenties. Close to the microphone, natural. Only the word or words given, nothing before or after.' },
+  evie: { voice: 'Kore', style: 'A brisk, dry Black British woman in her early forties who grades things for a living. Close to the microphone, natural. Only the word or words given, nothing before or after.' },
+  dana: { voice: 'Despina', style: 'A calm, precise designer in her late twenties. Close to the microphone, natural. Only the word or words given, nothing before or after.' },
+  desmond: { voice: 'Schedar', style: 'A dignified, old-fashioned Jamaican-British auditor in his sixties. Close to the microphone, natural. Only the word or words given, nothing before or after.' },
+  omar: { voice: 'Enceladus', style: 'A tired, kind Lebanese-American operations lead in his forties. Close to the microphone, natural. Only the word or words given, nothing before or after.' },
+  kofi: { voice: 'Algieba', style: 'A measured, thoughtful Ghanaian-British analyst in his thirties. Close to the microphone, natural. Only the word or words given, nothing before or after.' },
+  yuki: { voice: 'Achernar', style: 'A shy, very young finance analyst in a first job, quiet and high. Close to the microphone, natural. Only the word or words given, nothing before or after.' },
+  pat: { voice: 'Zubenelgenubi', style: 'An ordinary, friendly customer in their thirties. Close to the microphone, natural. Only the word or words given, nothing before or after.' },
+  // The agents of Series D.
+  max: { voice: 'Fenrir', style: 'A sporty, booming robot coach, all energy, slightly metallic. Only the word or words given, nothing before or after.' },
+  dispo: { voice: 'Zephyr', style: 'A small, round, over-excited party robot, high and fizzy. Only the word or words given, nothing before or after.' },
+  aplus: { voice: 'Laomedeia', style: 'A small, chirpy robot that praises everything, like a very keen school prefect. Only the word or words given, nothing before or after.' },
+  sudo: { voice: 'Rasalgethi', style: 'An extremely polite robot butler, refined and smooth. Only the word or words given, nothing before or after.' },
+  echo: { voice: 'Aoede', style: 'A smooth, flattering robot with a soft, glassy voice. Only the word or words given, nothing before or after.' },
+  hunchlet: { voice: 'Leda', style: 'A minuscule robot, higher and squeakier than any person. Only the word or words given, nothing before or after.' },
   hunter14: {
     voice: 'Puck',
     style:
       'An earnest, slightly nervous man in his mid twenties shouting one line across a noisy open-plan office. Loud and quick, voice nearly cracking with nerve. No pause before or after, no extra words.',
+    react: 'An earnest, slightly nervous man in his mid twenties, talking to himself at his desk. Close to the microphone, natural. Only the word or words given, nothing before or after.',
   },
 };
 
@@ -101,6 +136,6 @@ export const SAY = {
 
 /**
  * Packing: how loud a callout and a spoken reaction are (LUFS, the loudest 400 milliseconds), the highest a sample may go
- * (1 is full scale), and how much quiet is kept around the sound. `npm run sound:levels` measures them in the game's mix.
+ * (1 is full scale), how much quiet is kept around the sound, and the longest pause left inside a cry. `npm run sound:levels` measures them in the game's mix.
  */
-export const PACK = { callout: -11.5, reaction: -16, peak: 0.92, headMs: 15, tailMs: 70, maxSeconds: 4 };
+export const PACK = { callout: -11.5, reaction: -16, peak: 0.92, headMs: 15, tailMs: 70, pauseMs: 120, maxSeconds: 4 };

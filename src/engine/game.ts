@@ -1,7 +1,7 @@
 import type { Accuse, Answer, Case, Character, ChartCrime, CrossExam, Investigate, Intent, Join, Journey, Locks, Present, Presented, Reconcile, Spot, Statement, Step, Testify, Triage, Vote } from './types';
 import { DICTIONARY } from '../data/dictionary';
 import type { Checkpoint, Store } from './save';
-import { answerKey, extrasOf, joinRows, journeyTabs, MAX_CREDIBILITY, pileKey, pollCounts, scriptKey, SHOUTS } from './walk';
+import { answerKey, extrasOf, joinRows, journeyTabs, MAX_CREDIBILITY, pileKey, pollCounts, scriptKey, SHOUTS, trialTrack } from './walk';
 import { asks } from './parts';
 import { seasonRecap } from './progress';
 import { idleLine } from '../data/idle';
@@ -159,6 +159,7 @@ export class Game {
           'Try again',
           'lose',
           'Back to title',
+          'gameover',
         );
         if (choice === 'alt') throw new Quit();
       }
@@ -319,7 +320,7 @@ export class Game {
         // A question in the middle of something keeps the music it came in on.
         return this.track ? this.present(s) : this.scored('puzzle', () => this.present(s));
       case 'locks':
-        return this.scored(s.style === 'whys' ? 'reveal' : `trial_${this.c.season}`, () => this.locks(s));
+        return this.scored(s.style === 'whys' ? 'reveal' : trialTrack(this.c), () => this.locks(s));
       case 'investigate':
         return this.scored('investigate', () => this.investigate(s));
       case 'reconcile':
@@ -329,7 +330,7 @@ export class Game {
       case 'join':
         return this.scored('puzzle', () => this.join(s));
       case 'testify':
-        return this.scored(`trial_${this.c.season}`, () => this.testify(s));
+        return this.scored(trialTrack(this.c), () => this.testify(s));
       case 'vote':
         return this.scored('puzzle', () => this.vote(s));
       case 'accuse':
@@ -445,7 +446,7 @@ export class Game {
     this.view.setGoal('Goal: find the statement your evidence disproves.');
     // Sit on a statement long enough and the witness says something about it. Once per testimony.
     this.view.setIdle(witness, x.idle ?? idleLine(x.witness, x.title));
-    this.setTrack(`trial_${this.c.season}`);
+    this.setTrack(trialTrack(this.c));
     let i = 0;
     try {
       for (;;) {

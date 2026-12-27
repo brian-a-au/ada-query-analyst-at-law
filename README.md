@@ -237,7 +237,7 @@ CHANGELOG.md            what changed in each release
 ### Tools
 
 - **Art:** character sprites, backgrounds and desks are generated with Google's Gemini image API by `tools/art/gen.mjs`, which also cuts out the backgrounds and packs everything into `src/assets/art/`. Every pose is an edit of one approved reference, so faces stay consistent. See [`tools/art/README.md`](tools/art/README.md).
-- **Sound:** every effect is synthesised in the browser with Web Audio (`src/ui/audio.ts`). The music, the voiced callouts ("Objection!", "Hold it!" and the rest) and the short spoken reactions are recorded files in `src/assets/audio/`, made with `npm run music:make` and `npm run voice:make`. See [`tools/audio/README.md`](tools/audio/README.md).
+- **Sound:** almost every effect is synthesised in the browser with Web Audio (`src/ui/audio.ts`). The music, the voiced callouts ("Objection!", "Hold it!" and the rest) and the short spoken reactions are recorded files in `src/assets/audio/`, made with `npm run music:make` and `npm run voice:make`. See [`tools/audio/README.md`](tools/audio/README.md).
 - **Fonts:** Bangers and Nunito, bundled through Fontsource.
 
 ## Security

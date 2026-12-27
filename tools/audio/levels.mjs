@@ -32,7 +32,7 @@ const { CUES, TRACKS, ROOMS } = await server.ssrLoadModule('/src/ui/audio.ts');
 const jobs = [
   ...CUES.map((c) => ({ group: 'effect', name: c, ms: 1500, run: ['play', c] })),
   ...['ada/objection', 'ada/hold-it', 'ada/because', 'ada/does-not-tie-out', 'hunter14/hold-it', 'hunter14/because', 'bea/contradiction'].map((k) => ({ group: 'callout', name: k, ms: 1900, run: ['playVoice', k, 1] })),
-  ...Object.entries(REACTIONS).flatMap(([who, set]) => Object.entries(set).map(([n, r]) => ({ group: r.opens ? 'ruling' : 'reaction', name: `${who}/${n}`, ms: 1500, run: ['playVoice', `${who}/re-${n}`, r.opens ? 'RULING' : 'REACTION'] }))),
+  ...Object.entries(REACTIONS).flatMap(([who, set]) => Object.entries(set).map(([n, r]) => ({ group: r.opens ? 'ruling' : n === 'broken' ? 'cry' : 'reaction', name: `${who}/${n}`, ms: 1500, run: ['playVoice', `${who}/re-${n}`, r.opens ? 'RULING' : n === 'broken' ? 'CRY' : 'REACTION'] }))),
   ...['square', 'triangle', 'sawtooth', 'sine'].map((wave) => ({ group: 'text', name: `blips ${wave}`, ms: 1500, run: ['blips', wave] })),
   ...TRACKS.map((t) => ({ group: 'music', name: t, ms: 6000, run: ['setMusic', t] })),
   ...ROOMS.map((r) => ({ group: 'room', name: r, ms: 3500, run: ['setAmbience', r] })),
@@ -68,7 +68,7 @@ async function worker(list) {
   for (const j of list) {
     const data = await page.evaluate(async ({ run: [fn, a, b], ms }) => {
       const rest = (n) => new Promise((r) => setTimeout(r, n));
-      const level = b === 'RULING' ? A.LEVELS.ruling : b === 'REACTION' ? A.LEVELS.reaction : b;
+      const level = b === 'RULING' ? A.LEVELS.ruling : b === 'REACTION' ? A.LEVELS.reaction : b === 'CRY' ? A.LEVELS.cry : b;
       if (fn === 'playVoice') {
         A.preloadVoices([a]);
         await rest(250);

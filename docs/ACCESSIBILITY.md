@@ -139,7 +139,7 @@ The aim is for Ada Query: Analyst at Law to meet the Web Content Accessibility G
 - A small window with a high browser zoom has the same problems as a phone held sideways, e.g., 200% zoom on a 1280 by 720 laptop. It gets no notice.
 - No setting changes the size of text outside the dialogue box. In a window larger than a laptop's, all text and all buttons grow with the window.
 - The game needs JavaScript. Without it, the page shows a short notice and nothing else.
-- Sound effects, music and voices have no captions of their own. Every shout and every spoken ruling is also shown as text. Four characters also make a short sound when their mood changes, e.g., a chuckle, and that sound is not described. No puzzle depends on a sound.
+- Sound effects, music and voices have no captions of their own. Every shout and every spoken ruling is also shown as text. Most characters also make a short sound when their mood changes, e.g., a chuckle or a "Hmm". When a lie breaks, the witness cries out, the gallery gasps and the music changes. These sounds are not written on the screen. The picture shows the same moment with a new face, a flash and the next line, and no puzzle depends on a sound.
 
 ### How to report a problem
 

@@ -226,6 +226,13 @@ export const answerKey = (p: { evidence: string; view?: Record<string, string> }
 /** Whose voice a character shouts in. A costume (Brad's coats) shouts in its wearer's voice. */
 export const voiceOf = (ch: Character): string => ch.fallbackArt ?? ch.id;
 
+/** The music of a case's testimonies: its season's, or the finale's in the case that closes one (the one with the Five Whys). */
+export const trialTrack = (c: Case): `trial_${Case['season']}` | 'finale' => {
+  let last = false;
+  walkSteps(c.steps, (s) => (last ||= s.t === 'locks' && s.style === 'whys'));
+  return last ? 'finale' : `trial_${c.season}`;
+};
+
 /** The file name a callout's voice clip goes by: "WHERE'S THE DENOMINATOR?!" is "where-s-the-denominator". */
 export const shoutSlug = (text: string): string =>
   text
