@@ -20,7 +20,7 @@ import { PLUS } from '../src/data/plus';
 import { ALL_HANDS, APPENDIX } from '../src/data/allhands';
 import { TITLE_CAST, TITLE_CAST_NEXT, TITLE_QUIPS } from '../src/data/titles';
 import type { Answer, Case, Character, Pose, Statement, Step } from '../src/engine/types';
-import { intentProblems, joinRows, journeyProblems, pollCounts, recapProblems, triageProblems } from '../src/engine/walk';
+import { intentProblems, joinRows, journeyProblems, pollCounts, recapProblems, shoutsOf, triageProblems } from '../src/engine/walk';
 import intentFixture from './fixtures/intent';
 import journeyFixture from './fixtures/journey';
 import triageFixture from './fixtures/triage';
@@ -569,5 +569,27 @@ describe('names', () => {
   it('gives every outfit on the Org Chart a label that is not just the name again', () => {
     const chars: Record<string, Character> = CAST;
     for (const p of ORG.flatMap((t) => t.people)) for (const [id, label] of p.looks) expect(label, id).not.toBe(chars[id]?.name);
+  });
+});
+
+describe('voiced callouts', () => {
+  const dir = joinPath(ROOT, 'src/assets/audio/voice');
+  const files = new Set(readdirSync(dir, { recursive: true }).map((f) => String(f).replaceAll('\\', '/')));
+  /** The recordings of one callout: hold-it.wav, hold-it.2.wav, hold-it.3.wav... */
+  const takes = (key: string) => {
+    let n = files.has(`${key}.wav`) ? 1 : 0;
+    while (n && files.has(`${key}.${n + 1}.wav`)) n++;
+    return n;
+  };
+
+  it('has a recording for every callout, and several for one that a case plays again and again', () => {
+    const bad: string[] = [];
+    for (const c of [...CASES, ...PLUS_CASES, PLUS_INTRO])
+      for (const s of shoutsOf(c)) {
+        // Five in a row (the Five Whys) is the longest run, so five different takes are always enough.
+        const need = Math.min(s.times, 5);
+        if (takes(s.key) < need) bad.push(`${c.id}: "${s.text}" can play ${s.times} times and has ${takes(s.key)} of the ${need} recordings it needs (TAKES in tools/audio/config.mjs, then npm run voice:make)`);
+      }
+    expect(bad, bad.join('\n')).toEqual([]);
   });
 });

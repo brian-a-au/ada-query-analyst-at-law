@@ -486,13 +486,15 @@ export function definitionsOf(c: Case): { id: string; word: string; who: string;
 }
 
 /** Every callout a case can shout and who shouts it, once each. The voice tool makes one clip per line. */
-export function shoutsOf(c: Case): { who: string; text: string; key: string }[] {
-  const out = new Map<string, { who: string; text: string; key: string }>();
-  const add = (id: string, text: string) => {
+export function shoutsOf(c: Case): { who: string; text: string; key: string; times: number }[] {
+  const out = new Map<string, { who: string; text: string; key: string; times: number }>();
+  const add = (id: string, text: string, times = 1) => {
     const ch = c.cast[id];
     if (!ch || !shoutSlug(text)) return;
     const key = shoutKey(ch, text);
-    if (!out.has(key)) out.set(key, { who: voiceOf(ch), text, key });
+    const had = out.get(key);
+    if (had) had.times += times;
+    else out.set(key, { who: voiceOf(ch), text, key, times });
   };
   walkSteps(
     c.steps,
@@ -502,13 +504,13 @@ export function shoutsOf(c: Case): { who: string; text: string; key: string }[] 
       else if (s.t === 'reconcile') add(c.player, s.objection ?? (s.mode === 'same' ? SHOUTS.same : SHOUTS.differ));
       else if (s.t === 'chartcrime') add(c.player, s.objection ?? SHOUTS.crime);
       else if (s.t === 'join') add(c.player, s.objection ?? SHOUTS.join);
-      else if (s.t === 'testify') add(s.who, s.objection ?? SHOUTS.contradiction);
+      else if (s.t === 'testify') add(s.who, s.objection ?? SHOUTS.contradiction, s.questions.length);
       else if (s.t === 'vote') add(c.player, s.objection ?? SHOUTS.recount);
       else if (s.t === 'accuse') add(c.player, s.objection ?? SHOUTS.accuse);
       else if (s.t === 'journey') add(c.player, s.objection ?? SHOUTS.journey);
       else if (s.t === 'triage') add(c.player, s.objection ?? SHOUTS.triage);
       else if (s.t === 'intent') add(c.player, s.objection ?? SHOUTS.intent);
-      else if (s.t === 'locks') add(c.player, s.objection ?? (s.style === 'whys' ? SHOUTS.whys : SHOUTS.locks));
+      else if (s.t === 'locks') add(c.player, s.objection ?? (s.style === 'whys' ? SHOUTS.whys : SHOUTS.locks), s.blocks.length);
     },
     (st) => {
       add(c.player, st.pressShout ?? SHOUTS.press);

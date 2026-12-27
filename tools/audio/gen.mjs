@@ -18,7 +18,7 @@ import { readFile, writeFile, mkdir, readdir, access } from 'node:fs/promises';
 import { realpathSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { MODELS, VOICES, QUESTION_STYLE, USE_SHOUT_TAG, ACRONYMS, SAY, PACK } from './config.mjs';
+import { MODELS, VOICES, QUESTION_STYLE, USE_SHOUT_TAG, ACRONYMS, SAY, PACK, TAKES } from './config.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const RAW = path.join(ROOT, 'art-src/voice');
@@ -68,7 +68,11 @@ async function lines() {
     const walk = await server.ssrLoadModule('/src/engine/walk.ts');
     const all = new Map();
     for (const c of [...cases.CASES, ...cases.PLUS_CASES, cases.PLUS_INTRO]) for (const s of walk.shoutsOf(c)) if (!all.has(s.key)) all.set(s.key, s);
-    return [...all.values()].map((s) => ({ ...s, slug: s.key.split('/')[1] }));
+    return [...all.values()].flatMap((s) => {
+      const line = s.key.split('/')[1];
+      // The extra takes of a callout that comes up often: hold-it.2, hold-it.3 and so on.
+      return [{ ...s, line, slug: line }, ...(TAKES[s.key] ?? []).map((note, i) => ({ ...s, line, slug: `${line}.${i + 2}`, note }))];
+    });
   } finally {
     await server.close();
   }
@@ -81,7 +85,7 @@ export function spoken(text) {
   return lower.replace(/^[^a-zA-Z0-9]*[a-z]/, (m) => m.toUpperCase()).replace(/\bi\b/g, 'I');
 }
 
-const styleFor = (who, text) => `${VOICES[who].style}${/\?/.test(text) ? ` ${QUESTION_STYLE}` : ''}`;
+const styleFor = (who, text, note) => `${VOICES[who].style}${/\?/.test(text) ? ` ${QUESTION_STYLE}` : ''}${note ? ` ${note}` : ''}`;
 
 // ------------------------------------------------------------------ Gemini
 
@@ -288,14 +292,14 @@ async function cmdMake() {
   const tag = flags.tag ? true : flags['no-tag'] ? false : USE_SHOUT_TAG;
   const missing = [...new Set(all.map((l) => l.who))].filter((w) => !VOICES[w]);
   if (missing.length) throw new Error(`No voice cast for: ${missing.join(', ')}. Add them to VOICES in tools/audio/config.mjs.`);
-  const todo = all.filter((l) => (!rest.length || rest.includes(l.who)) && (!only || only.includes(l.slug)));
+  const todo = all.filter((l) => (!rest.length || rest.includes(l.who)) && (!only || only.includes(l.slug) || only.includes(l.line)));
   if (!todo.length) console.log('Nothing matches. Run "list" to see speakers and line names.');
   for (const l of todo) {
     const raw = path.join(RAW, l.who, `${l.slug}.wav`);
     if (flags.force || !(await exists(raw))) {
       const say = `${tag ? '<shout> ' : ''}${spoken(l.text)}`;
-      console.log(`Voice: ${l.who} "${say}"`);
-      await write(raw, await speak(say, styleFor(l.who, l.text), VOICES[l.who].voice));
+      console.log(`Voice: ${l.who} "${say}"${l.note ? ` (${l.slug})` : ''}`);
+      await write(raw, await speak(say, styleFor(l.who, l.text, l.note), VOICES[l.who].voice));
     } else if (await exists(path.join(OUT, l.who, `${l.slug}.wav`))) continue;
     await packOne(l.who, l.slug);
   }
@@ -314,7 +318,7 @@ async function cmdReview() {
   const rows = [];
   for (const l of all) {
     const f = path.join(OUT, l.who, `${l.slug}.wav`);
-    rows.push(`<tr><td>${l.who}</td><td>${l.text.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</td><td>${(await exists(f)) ? `<audio controls preload="none" src="../${rel(f)}"></audio>` : '<i>not made</i>'}</td><td><code>npm run voice:make -- --only ${l.slug} --force</code></td></tr>`);
+    rows.push(`<tr><td>${l.who}</td><td>${l.text.replace(/&/g, '&amp;').replace(/</g, '&lt;')}${l.note ? `<br><small>${l.note}</small>` : ''}</td><td>${(await exists(f)) ? `<audio controls preload="none" src="../${rel(f)}"></audio>` : '<i>not made</i>'}</td><td><code>npm run voice:make -- --only ${l.slug} --force</code></td></tr>`);
   }
   const html = `<!doctype html><meta charset="utf-8"><title>Voice review</title><style>body{font:15px system-ui;margin:24px;background:#12172e;color:#e3e8f5}td{padding:6px 12px;border-bottom:1px solid #2a3260;vertical-align:middle}code{color:#ffd43b;font-size:12px}audio{height:32px}</style><h1>Voiced callouts</h1><p>Play each one. To redo a take, run the command beside it.</p><table>${rows.join('')}</table>`;
   const f = path.join(ROOT, 'art-src/voice.html');

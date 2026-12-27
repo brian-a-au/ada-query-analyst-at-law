@@ -38,7 +38,7 @@ A callout ("OBJECTION!", "HOLD IT!", "WHERE'S THE DENOMINATOR?!") can be shouted
 | --- | --- | --- | --- |
 | 1. See the lines | `npm run voice:list` | Every callout in every case, by speaker, and which clips exist. No key needed | 0 |
 | 2. Check the key | `npm run voice:test` | Two takes of "Objection!" in `art-src/voice/`: plain, and with the model's shout tag | 2 |
-| 3. Make them | `npm run voice:make` | Generates every missing clip, trims and levels it | about 84 |
+| 3. Make them | `npm run voice:make` | Generates every missing clip, trims and levels it | 191 in all |
 | 4. Listen | `npm run voice:review` | Builds `art-src/voice.html` with a player and a redo command beside each line | 0 |
 | 5. Play | `npm run dev` | | |
 
@@ -49,6 +49,7 @@ How it fits together:
 - **Lines** are read from the case scripts (`shoutsOf` in `src/engine/walk.ts`), so a new case needs no list: run `voice:make` again and only the new lines are generated.
 - **Casting** is in `tools/audio/config.mjs`: one stock voice and one delivery note per speaker. A costume shouts in its wearer's voice. A new speaker must be added to `VOICES` before `voice:make` will run.
 - **Files** are `src/assets/audio/voice/<who>/<line>.wav` (committed). Raw takes stay in `art-src/voice/` (git-ignored).
+- **Extra takes.** A callout that a case can play twice or more needs several recordings, so that nobody hears the same one twice in a row (the Five Whys says "BECAUSE!" five times). `TAKES` in `config.mjs` has a delivery note for each extra take. They are packed as `<line>.2.wav`, `<line>.3.wav` and so on, and the game plays them in turn. `npm test` fails when a callout has too few, up to five. `--only hold-it` picks every take of a line, and `--only hold-it.3` picks one.
 - **In the game**, a callout with a clip plays the clip and holds the bubble until it is said. A callout with no clip keeps the synthesised sting. Clips are fetched one case at a time.
 
 These are new performances in stock voices. Never ask the model to imitate an actor or the delivery of another game, and never use clips ripped from one.

@@ -31,6 +31,49 @@ export const VOICES = {
   },
 };
 
+/**
+ * Callouts that come up again and again, with a delivery note for each extra take (the first take has none). The game
+ * plays the takes in turn. A callout a case can play twice or more needs at least two; `npm test` checks. Each take
+ * must also work alone: a player may hear them in any order after a game over.
+ */
+const HOLD = [
+  'This time quick and sharp, a snap interruption.',
+  'This time with a rising, suspicious edge, as if something just did not add up.',
+  'This time lower and slower, very sure of it, with weight on both words.',
+  'This time bright and eager, having just spotted something.',
+  'This time exasperated, for the hundredth time today.',
+  'This time amused, almost smiling, but still loud.',
+  'This time urgent, the loudest of all, stretching the first word.',
+];
+const BECAUSE = [
+  'This time a little faster and more certain, building on the last answer.',
+  'This time stretching the second syllable, enjoying it.',
+  'This time low, intense and deliberate, closing in on the real answer.',
+  'This time triumphant, the loudest of all, the final answer.',
+];
+const DECLINED = ['This time brisk and cheerful, as if clicking a button.', 'This time slow and final, enjoying each syllable.'];
+const AGAIN = 'This time harder and faster, with more attack on the first syllable.';
+export const TAKES = {
+  'ada/hold-it': HOLD,
+  'hunter14/hold-it': HOLD.slice(0, 6),
+  'ada/because': BECAUSE,
+  'hunter14/because': BECAUSE,
+  'bea/contradiction': [
+    'This time quieter and colder, almost pleased.',
+    'This time quick and flat, like ticking a box.',
+    'This time stretching the word syllable by syllable.',
+    'This time the loudest and sharpest of all, the last word on the matter.',
+  ],
+  'ada/meeting-declined': DECLINED,
+  'hunter14/meeting-declined': DECLINED,
+  'ada/objection': [AGAIN, 'This time stretching the middle syllable, grand and theatrical.', 'This time low, controlled and dangerous, then a hard stop.'],
+  'ada/does-not-tie-out': [AGAIN],
+  'ada/sample-size': [AGAIN],
+  'ada/it-was-already-chosen': ['This time slower, landing hard on the word already.'],
+  'hunter14/recount': [AGAIN],
+  'ada/chart-crime': ['This time scandalised, as if reporting a real crime.'],
+};
+
 /** Added to the style for a callout that is a question ("SAMPLE SIZE?!"). */
 export const QUESTION_STYLE = 'Incredulous, rising sharply at the end.';
 
@@ -43,6 +86,7 @@ export const ACRONYMS = ['ARR', 'SQL', 'Q47'];
 /** What is actually spoken, for a callout the model would misread. Keyed by the callout exactly as written in the script. */
 export const SAY = {
   'READ THE README!': 'Read the read-me!',
+  'THEIR IT CLICKED IT!': 'Their I.T. clicked it!',
 };
 
 /** Loudest sample after packing (1 is full scale), and how much quiet is kept around the shout. */

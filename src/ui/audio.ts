@@ -40,6 +40,16 @@ for (const [k, v] of Object.entries(files)) fileFor.set(k.replace('../assets/aud
 const voiceFiles = import.meta.glob('../assets/audio/voice/*/*.{ogg,mp3,wav}', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const voiceUrl = new Map<string, string>();
 for (const [k, v] of Object.entries(voiceFiles)) voiceUrl.set(k.replace('../assets/audio/voice/', '').replace(/\.(ogg|mp3|wav)$/, ''), v);
+/**
+ * The takes of each callout: "ada/hold-it" is hold-it.wav, then hold-it.2.wav, hold-it.3.wav and so on. A callout
+ * that comes up often has several, and they take turns, so the same recording is never heard twice in a row.
+ */
+const takesOf = new Map<string, string[]>();
+for (const k of [...voiceUrl.keys()].sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))) {
+  const line = k.replace(/\.\d+$/, '');
+  takesOf.set(line, [...(takesOf.get(line) ?? []), k]);
+}
+const turn = new Map<string, number>();
 const voiceBuf = new Map<string, AudioBuffer>();
 const voiceLoading = new Map<string, Promise<AudioBuffer | null>>();
 
@@ -448,15 +458,16 @@ function loadVoice(key: string): Promise<AudioBuffer | null> {
 
 /** Fetches the voiced callouts a case can use, so the first shout is not late. Keys are "<who>/<line>". */
 export function preloadVoices(keys: string[]) {
-  for (const k of keys) if (voiceUrl.has(k) && !voiceBuf.has(k)) void loadVoice(k);
+  for (const line of keys) for (const k of takesOf.get(line) ?? []) if (!voiceBuf.has(k)) void loadVoice(k);
 }
 
 /**
  * Plays a voiced callout in place of the sting. Returns false when there is no clip for it (or sound cannot play yet),
  * so the caller plays the sting, and otherwise how long the clip runs in seconds (0 if it is still loading).
  */
-export function playVoice(key: string): number | false {
-  if (volume <= 0 || !voiceUrl.has(key)) return false;
+export function playVoice(line: string): number | false {
+  const takes = takesOf.get(line);
+  if (volume <= 0 || !takes) return false;
   const c = ensure();
   if (!c || c.state !== 'running') return false;
   const start = (buf: AudioBuffer) => {
@@ -466,6 +477,9 @@ export function playVoice(key: string): number | false {
     src.start();
     duck(buf.duration + 0.25);
   };
+  const n = turn.get(line) ?? 0;
+  turn.set(line, n + 1);
+  const key = takes[n % takes.length]!;
   const buf = voiceBuf.get(key);
   if (buf) {
     start(buf);
