@@ -809,7 +809,9 @@ function stopTrack() {
   if (!playing || !ctx) return;
   const { name, src, gain, at, from, drums } = playing;
   const len = (loopLengths as Record<string, number>)[name]!;
-  trackPos.set(name, (from + ctx.currentTime - at) % len);
+  // A track starts a moment after it is asked for (`at`). Stopped before that, it has not moved: a place before the
+  // beginning would be refused the next time it starts, and there would be no music.
+  trackPos.set(name, (from + Math.max(0, ctx.currentTime - at)) % len);
   gain.gain.cancelScheduledValues(ctx.currentTime);
   gain.gain.setTargetAtTime(0, ctx.currentTime, 0.25);
   src.stop(ctx.currentTime + 1.5);

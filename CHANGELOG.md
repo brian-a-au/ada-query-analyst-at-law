@@ -19,6 +19,7 @@ This release adds a short game to come back to, and it changes how lines and ver
 - On a wide window the results page has two columns, so you can see the action items you must choose from without scrolling. On a phone they come before the extras.
 - The list in the Evidence Drive shows an item's picture when it has one.
 - Footnotes on slides are larger, so you can read them on a phone.
+- A piece of music no longer goes silent until you reload the page. This happened when it was stopped at the moment it started.
 
 ## 1.6.0 (2026-12-27)
 

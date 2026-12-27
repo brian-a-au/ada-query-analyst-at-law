@@ -791,6 +791,38 @@ async function slideReview() {
   return bad;
 }
 
+// ---------------------------------------------------------------- music stopped as it starts
+// A track stopped in the instant it starts has to play the next time. It once kept a place before its own beginning,
+// which every browser refuses, and stayed silent until the page was loaded again.
+async function musicRestart() {
+  const bad = [];
+  const page = await browser.newPage();
+  page.on('pageerror', (e) => bad.push(e.message));
+  await page.goto(url);
+  await page.waitForSelector('#screen [data-go=select]');
+  await page.mouse.click(5, 5); // sound needs a tap first
+  const starts = await page.evaluate(async () => {
+    const { setMusic } = await import('/src/ui/audio.ts');
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const log = [];
+    const start = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (at, from) {
+      if (this.loop && from !== undefined && log.push(from) === 1) queueMicrotask(() => setMusic(null));
+      return start.apply(this, arguments);
+    };
+    setMusic('verdict');
+    for (let i = 0; i < 200 && !log.length; i++) await wait(50);
+    await wait(200);
+    setMusic('verdict');
+    for (let i = 0; i < 40 && log.length < 2; i++) await wait(50);
+    AudioBufferSourceNode.prototype.start = start;
+    return log;
+  });
+  if (starts.length !== 2 || starts.some((x) => !(x >= 0))) bad.push(`the track started at ${JSON.stringify(starts)}`);
+  await page.close();
+  return bad;
+}
+
 // ---------------------------------------------------------------- run
 const report = {};
 let failed = 0;
@@ -822,6 +854,13 @@ if (phone && engine !== firefox) {
   report.slideReview = { result: bad.length ? 'failed' : 'ok', layout: bad };
   if (bad.length) failed++;
   console.log(`${bad.length ? 'FAIL' : 'ok  '} the Monday Slide Review, one deck`);
+  for (const x of bad) console.log(`       ${x}`);
+}
+{
+  const bad = await musicRestart().catch((e) => [`crash: ${String(e).split('\n')[0].slice(0, 200)}`]);
+  report.musicRestart = { result: bad.length ? 'failed' : 'ok', layout: bad };
+  if (bad.length) failed++;
+  console.log(`${bad.length ? 'FAIL' : 'ok  '} music that is stopped as it starts, and played again`);
   for (const x of bad) console.log(`       ${x}`);
 }
 for (const c of cases) {
