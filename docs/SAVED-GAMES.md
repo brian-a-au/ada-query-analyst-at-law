@@ -37,10 +37,16 @@ Your browser keeps this storage separately for each website address. The save fo
 - **A private or incognito window.** The browser deletes the storage of a private window when you close it. The game still plays, but nothing is kept afterwards.
 - **Cleared browsing data.** If you clear the site data or the browsing data for this site, the browser deletes the save with it.
 - **A different address.** A copy of the game at another address, e.g. one you run on your own computer, has its own separate save.
-- **Safari, after a long gap.** Apple says that Safari can delete a website's storage when you have not visited the site for seven days. This has not been tested with the game. If you play in Safari and leave long gaps, your progress may be gone when you return.
+- **Safari, after a long gap.** Apple says that Safari can delete a website's storage when you have not visited the site for seven days. This has not been tested with the game. If you play in Safari and leave long gaps, your progress may be gone when you return. Save a copy to be safe. When you close a case, the game also asks the browser to keep its storage, but the browser decides.
 - **A browser that blocks storage.** Some privacy settings and some embedded views do not allow a site to store anything. The game still plays there, but it cannot save.
 
-The game has no way to copy a save from one browser or device to another.
+## How to keep a copy, or move to another device
+
+Open Settings. **Save a copy** puts a small file named `ada-query-save` and the date in your downloads. It holds your closed cases, grades, extras, shipped action items, the game in progress and the lines you have read.
+
+To use the copy, open the game in any browser, open Settings, choose **Load a copy** and pick the file. The game tells you what is in the copy first. Nothing changes until you choose **Replace my progress**. The copy then takes the place of the progress in that browser. Settings such as the text size stay as they are on that device.
+
+The file never leaves your device unless you send it somewhere yourself.
 
 ## New versions of the game
 

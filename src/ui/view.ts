@@ -1,11 +1,13 @@
 import type { Case, Character, ChartView, Evidence, Insight, JoinTable, Journey, Pose, Presented, Slide, Spot, Touch, UpcomingCase } from '../engine/types';
-import { answerKey, creditText, insightHolds, joinRows, pileKey, shoutKey, shoutsOf, walkSteps, type ModelTab, type RecapShow } from '../engine/walk';
-import type { Store, TextSpeed } from '../engine/save';
+import { answerKey, creditText, insightHolds, joinRows, pileKey, shoutKey, shoutsOf, voiceOf as callVoice, walkSteps, type ModelTab, type RecapShow } from '../engine/walk';
+import { readCopy, type SaveCopy, type Store, type TextSpeed } from '../engine/save';
 import { portraitSVG } from './portraits';
 import { backgroundSVG, deskSVG, EMPTY, MIRRORED, ROOM_BASE, ROOM_DESK, ROOM_MOOD, ROOM_SEATS, ROOM_WHOLE, roomDrawn } from './scenes';
 import { chartSVG, defaultView, tableHTML } from './chart';
 import { slideParts, slideSVG } from './slide';
-import { blip, cuesInText, play, playVoice, preloadVoices, setAmbience, setHeartbeat, setMusic, setMusicEnabled, setVolume, unlockAudio, type Cue, type Voice } from './audio';
+import { lidsFor } from './blink';
+import { REACTION_GAP, reactionFor, reactionKeys } from '../data/reactions';
+import { blip, cuesInText, play, playVoice, preloadVoices, setAmbience, preloadMusic, setHeartbeat, setMusic, setMusicEnabled, setVolume, unlockAudio, type Cue, type Track, type Voice } from './audio';
 import { backgroundArt, deskArt, exactPose, propArt, spriteArt, titleArt } from './art';
 import { RATINGS, type DictEntry } from '../data/dictionary';
 import { BIOS } from '../data/bios';
@@ -517,9 +519,9 @@ export class View {
     return (this.room && ROOM_MOOD[this.room]) || this.caseMood;
   }
 
-  /** The season's loop, for cross-examinations. Null stops it. */
-  setMusic(season: string | null) {
-    setMusic(this.inGame ? season : null);
+  /** The music of the moment, from the engine. Null for silence and room tone. */
+  setMusic(track: Track | null) {
+    if (this.inGame) setMusic(track);
   }
 
   setSpot(spot: Spot) {
@@ -566,9 +568,17 @@ export class View {
     const same = this.shown?.id === who.id && this.shown.spot === spot;
     this.shown = { id: who.id, pose, spot };
     const art = artFor(who, pose);
+    // The same person in a new pose: the old picture fades out over the new one, so the change reads as a movement.
+    const old = same && art ? this.portrait.querySelector<HTMLImageElement>('img.still') : null;
     this.portrait.innerHTML = art
-      ? `<img class="sprite still" src="${art.still}" alt="">` + (art.talk ? `<img class="sprite talk" src="${art.talk}" alt="">` : '')
+      ? `<img class="sprite still" src="${art.still}" alt="">` + (art.talk ? `<img class="sprite talk" src="${art.talk}" alt="">` : '') + lidsFor(art.still, who.look.kind === 'robot')
       : portraitSVG(who.look, pose);
+    if (old && !this.skipping) {
+      old.className = 'sprite was';
+      this.portrait.appendChild(old);
+      window.setTimeout(() => old.remove(), 240);
+    }
+    this.blinkSoon();
     this.portrait.style.filter = who.filter ?? '';
     this.portrait.classList.toggle('lowbatt', this.rescued && (who.id === 'hunch' || who.id.startsWith('hunch_')));
     this.portrait.classList.toggle('art', !!art);
@@ -582,6 +592,19 @@ export class View {
       this.portrait.classList.add('enter');
     }
     if (pose === 'shock' || pose === 'point') this.jolt(this.portrait);
+  }
+
+  private blinkTimer = 0;
+  /** Blinks every few seconds, now and then twice in a row. Not with reduced motion, which the style sheet decides. */
+  private blinkSoon(ms = 1200 + Math.random() * 3200) {
+    clearTimeout(this.blinkTimer);
+    this.blinkTimer = window.setTimeout(() => {
+      const lids = this.portrait.querySelector('.lids');
+      if (!lids) return;
+      lids.classList.add('shut');
+      window.setTimeout(() => lids.classList.remove('shut'), 130);
+      this.blinkSoon(Math.random() < 0.18 ? 300 : undefined);
+    }, ms);
   }
 
   private jolt(e: HTMLElement) {
@@ -2016,6 +2039,7 @@ export class View {
     for (const cue of cuesInText(text)) play(cue);
     // A ruling from the bench knocks the gavel: "Order!", "Overruled", "Sustained", said from the judge's seat.
     if (who && (spot ?? who.spot) === 'judge' && /^(Order|Overruled|Sustained)\b/.test(text)) play('gavel');
+    this.reactAloud(who, text, pose, spot);
     await this.type(text, this.textClass(who, text), !!who, voiceOf(who));
     this.log.push({ name: who?.name ?? '', text, cls: this.textClass(who, text) });
     // Skip switched on while this line was typing: it goes too, like a line already waiting.
@@ -2025,6 +2049,27 @@ export class View {
       return;
     }
     await this.waitAdvance();
+  }
+
+  /** A small note while the cases are still on their way, for a player quicker than their connection. */
+  setLoading(on: boolean) {
+    document.body.classList.toggle('loading', on);
+  }
+
+  private sinceReaction = 0;
+  private lastFace = '';
+  /** A short spoken reaction at the start of a line, when somebody's face changes, and Skyler's rulings (`src/data/reactions.ts`). */
+  private reactAloud(who: Character | null, text: string, pose: Pose, spot?: Spot) {
+    this.sinceReaction++;
+    if (!who) return;
+    const face = `${who.id}/${pose}`;
+    const changed = face !== this.lastFace;
+    this.lastFace = face;
+    // Nobody is heard in Slack.
+    if ((spot ?? this.spot) === 'slack') return;
+    const r = reactionFor(callVoice(who), pose, text);
+    if (!r || (!r.ruling && (!changed || this.sinceReaction <= REACTION_GAP))) return;
+    if (playVoice(r.key, r.ruling ? 0.6 : 0.45) !== false) this.sinceReaction = 0;
   }
 
   /** Skip mode on or off: the HUD button, or S. */
@@ -2611,6 +2656,7 @@ export class View {
     const s = this.store.settings;
     const wrap = document.createElement('div');
     wrap.className = 'settings';
+    let picked: SaveCopy | null = null;
     const speeds: TextSpeed[] = ['slow', 'normal', 'fast', 'instant'];
     wrap.innerHTML = `
       ${this.inGame ? '<button type="button" class="resume">Resume</button><button type="button" class="quit">Return to Title Screen</button><p class="small">Your progress is saved as you go. Continue picks up at this scene, or at the start of this testimony.</p>' : ''}
@@ -2620,7 +2666,10 @@ export class View {
       <div class="ctl"><span class="lab">Shake &amp; vibration</span><span class="seg"><button type="button" data-shake="1" class="${s.shake ? 'on' : ''}">On</button><button type="button" data-shake="0" class="${!s.shake ? 'on' : ''}">Off</button></span></div>
       <div class="ctl"><span class="lab">Sound</span><span class="seg">${[['0', 'Off'], ['0.5', 'Quiet'], ['1', 'On']].map(([v, l]) => `<button type="button" data-sound="${v}" class="${String(s.sound ?? 1) === v ? 'on' : ''}">${l}</button>`).join('')}</span></div>
       <div class="ctl"><span class="lab">Case order</span><span class="seg"><button type="button" data-unlock="0" class="${!s.unlockAll ? 'on' : ''}">One at a time</button><button type="button" data-unlock="1" class="${s.unlockAll ? 'on' : ''}">All unlocked</button></span></div>
-      <p class="fine saved">Progress is saved in this browser only. It does not follow you to another browser or device.</p>
+      <p class="fine saved">Progress is saved in this browser only. A browser can clear it, and Safari may after seven days away. Save a copy to keep it, or to carry on somewhere else.</p>
+      <div class="copies"><button type="button" class="save-copy">Save a copy</button><button type="button" class="load-copy">Load a copy</button></div>
+      <input type="file" class="copy-file" accept=".json,application/json" hidden>
+      <div class="copy-note" role="status"></div>
       <button type="button" class="erase">Erase all progress</button>
       <p class="fine">${NOT_AFFILIATED}</p>
       <p class="fine version">Version ${__APP_VERSION__}</p>`;
@@ -2629,6 +2678,19 @@ export class View {
       if (!b) return;
       if (b.classList.contains('resume')) return this.closeSheet();
       if (b.classList.contains('quit')) return this.requestQuit();
+      if (b.classList.contains('save-copy')) {
+        const day = new Date();
+        const stamp = [day.getFullYear(), day.getMonth() + 1, day.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
+        this.download(new Blob([this.store.copy()], { type: 'application/json' }), `ada-query-save-${stamp}.json`);
+        wrap.querySelector('.copy-note')!.textContent = 'Saved to your downloads. Load it in any browser, from this menu.';
+        return;
+      }
+      if (b.classList.contains('load-copy')) return wrap.querySelector<HTMLInputElement>('.copy-file')!.click();
+      if (b.classList.contains('use-copy')) {
+        if (picked && this.store.restore(picked)) location.reload();
+        else wrap.querySelector('.copy-note')!.textContent = 'This browser would not store it. Nothing has changed.';
+        return;
+      }
       if (b.classList.contains('erase')) {
         if (!b.dataset.armed) {
           b.dataset.armed = '1';
@@ -2651,6 +2713,24 @@ export class View {
       // The sheet was redrawn: put the keyboard back on the option that was just chosen.
       const key = (['speed', 'size', 'music', 'shake', 'unlock', 'sound'] as const).find((k) => b.dataset[k] !== undefined);
       if (key) this.sheet.querySelector<HTMLElement>(`[data-${key}="${b.dataset[key]}"]`)?.focus();
+    });
+    // A chosen file is read and described first. Nothing is replaced until the player says so.
+    wrap.querySelector('.copy-file')!.addEventListener('change', async (e) => {
+      const input = e.target as HTMLInputElement;
+      const file = input.files?.[0];
+      input.value = '';
+      if (!file) return;
+      const note = wrap.querySelector('.copy-note')!;
+      picked = file.size < 5_000_000 ? readCopy(await file.text().catch(() => '')) : null;
+      if (!picked) {
+        note.textContent = 'That is not a saved copy of this game. Look for a file named ada-query-save.';
+        return;
+      }
+      const cases = (n: number) => `${n} closed case${n === 1 ? '' : 's'}`;
+      const when = picked.savedAt ? `, saved on ${new Date(picked.savedAt).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}` : '';
+      note.innerHTML = `<p></p><button type="button" class="use-copy">Replace my progress</button>`;
+      note.querySelector('p')!.textContent = `This copy has ${cases(picked.closed)}${picked.studies ? ` and ${picked.studies} case stud${picked.studies === 1 ? 'y' : 'ies'}` : ''}${when}. It replaces the ${cases(this.store.mainCompleted)} in this browser.`;
+      note.querySelector('button')!.focus();
     });
     this.openSheet(this.inGame ? 'Menu' : 'Settings', wrap);
   }
@@ -2738,6 +2818,7 @@ export class View {
   ): Promise<string> {
     this.inGame = false;
     this.resetUI();
+    setMusic('title');
     // The line-up for this stage of the game: the lead in front, pointing at the logo, the others behind.
     // Robots float and the duck sits in the corner. One piece of key art replaces the line-up if it exists.
     const key = titleArt(stage.key);
@@ -3236,6 +3317,7 @@ export class View {
   caseSelect(cards: CaseCard[], head: { title: string; note?: string } = { title: 'Case select' }): Promise<string> {
     // A case that ends without a verdict screen (the New Game+ opening scene) comes straight here: its room tone and Skip stop too.
     setAmbience(null);
+    setMusic('title');
     this.setSkip(false);
     // Focus (and so scroll to) the case the player is most likely to want next: the one in progress, else the first unplayed one.
     const next = (cards.find((c) => c.progress) ?? cards.find((c) => c.status === 'new'))?.id;
@@ -3395,7 +3477,7 @@ export class View {
   ): Promise<string | null> {
     this.setGoal(null);
     setHeartbeat(false);
-    setMusic(null);
+    setMusic('verdict');
     // The case list comes next, not the title: room tone and Skip stop here, or they would carry over to it.
     setAmbience(null);
     this.setSkip(false);
@@ -3560,6 +3642,10 @@ export class View {
       await navigator.share({ files: [file], title: v.caseTitle, text: `${v.title} ${v.caseTitle}` });
       return;
     }
+    this.download(blob, name);
+  }
+
+  private download(blob: Blob, name: string) {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = name;
@@ -3643,7 +3729,8 @@ export class View {
    * backgrounds ahead of time, four at a time, in the order the script uses them.
    */
   preload(c: Case) {
-    preloadVoices(shoutsOf(c).map((s) => s.key));
+    preloadVoices([...shoutsOf(c).map((s) => s.key), ...reactionKeys(new Set(Object.values(c.cast).map(callVoice)))]);
+    preloadMusic([`trial_${c.season}`, 'reveal', 'puzzle']);
     const urls = new Set<string>();
     const place = (spot: Spot) => {
       for (const u of [backgroundArt(spot), deskArt(spot)]) if (u) urls.add(u);
@@ -3700,6 +3787,7 @@ export class View {
   /** Gets the stage ready for a case. */
   beginCase(spot: Spot, seen: string[] = []) {
     this.inGame = true;
+    setMusic(null);
     this.setSkip(false);
     this.log = [];
     this.spot = null;

@@ -7,6 +7,7 @@ import { idleLine } from '../data/idle';
 import { tipsFor } from '../data/tips';
 import { CASES, MAIN_CASES, SEASONS } from '../data/cases';
 import { Quit, type View } from '../ui/view';
+import type { Track } from '../ui/audio';
 
 /** Thrown when credibility hits zero. Play resumes from the last checkpoint. */
 class GameOver extends Error {}
@@ -177,6 +178,7 @@ export class Game {
   }
 
   private begin(from?: Checkpoint) {
+    this.track = null;
     this.credibility = from?.credibility ?? this.max;
     this.owned = new Set(from?.owned ?? this.c.startingEvidence);
     this.retry = from?.retry ?? { step: 0, owned: [...this.owned], spot: 'overview' };
@@ -249,6 +251,22 @@ export class Game {
     for (const s of steps) await this.step(s);
   }
 
+  /** The music playing now, so a puzzle in the middle of something hands it back afterwards. */
+  private track: Track | null = null;
+  private setTrack(track: Track | null) {
+    this.track = track;
+    this.view.setMusic(track);
+  }
+  private async scored(track: Track, play: () => Promise<void>): Promise<void> {
+    const before = this.track;
+    this.setTrack(track);
+    try {
+      await play();
+    } finally {
+      this.setTrack(before);
+    }
+  }
+
   private async step(s: Step): Promise<void> {
     switch (s.t) {
       case 'scene':
@@ -286,29 +304,30 @@ export class Game {
       case 'cross':
         return this.cross(s);
       case 'present':
-        return this.present(s);
+        // A question in the middle of something keeps the music it came in on.
+        return this.track ? this.present(s) : this.scored('puzzle', () => this.present(s));
       case 'locks':
-        return this.locks(s);
+        return this.scored(s.style === 'whys' ? 'reveal' : `trial_${this.c.season}`, () => this.locks(s));
       case 'investigate':
-        return this.investigate(s);
+        return this.scored('investigate', () => this.investigate(s));
       case 'reconcile':
-        return this.reconcile(s);
+        return this.scored('puzzle', () => this.reconcile(s));
       case 'chartcrime':
-        return this.chartCrime(s);
+        return this.scored('puzzle', () => this.chartCrime(s));
       case 'join':
-        return this.join(s);
+        return this.scored('puzzle', () => this.join(s));
       case 'testify':
-        return this.testify(s);
+        return this.scored(`trial_${this.c.season}`, () => this.testify(s));
       case 'vote':
-        return this.vote(s);
+        return this.scored('puzzle', () => this.vote(s));
       case 'accuse':
-        return this.accuse(s);
+        return this.scored('puzzle', () => this.accuse(s));
       case 'journey':
-        return this.journey(s);
+        return this.scored('puzzle', () => this.journey(s));
       case 'triage':
-        return this.triage(s);
+        return this.scored('puzzle', () => this.triage(s));
       case 'intent':
-        return this.intent(s);
+        return this.scored('puzzle', () => this.intent(s));
       case 'versus':
         return this.view.versus(s.word, { who: this.who(s.a.who), text: s.a.text }, { who: this.who(s.b.who), text: s.b.text }, s.stamp ?? 'Same word. Two meanings.');
       case 'tutorial':
@@ -413,7 +432,7 @@ export class Game {
     this.view.setGoal('Goal: find the statement your evidence disproves.');
     // Sit on a statement long enough and the witness says something about it. Once per testimony.
     this.view.setIdle(witness, x.idle ?? idleLine(x.witness, x.title));
-    this.view.setMusic(this.c.season);
+    this.setTrack(`trial_${this.c.season}`);
     let i = 0;
     try {
       for (;;) {
@@ -485,6 +504,7 @@ export class Game {
               await this.slam(a.evidence, true);
               await this.view.shout(player, st.define.objection ?? st.objection ?? SHOUTS.objection, this.spotOf(player.id));
               await this.view.breakdown(speaker);
+              this.setTrack('reveal');
               await this.run(st.define.onCorrect ?? st.onCorrect ?? []);
               return;
             }
@@ -513,6 +533,7 @@ export class Game {
               await this.slam(a.evidence, true);
               await this.view.shout(player, st.objection ?? SHOUTS.objection, this.spotOf(player.id));
               await this.view.breakdown(speaker);
+              this.setTrack('reveal');
               await this.run(st.onCorrect ?? []);
               return;
             }
@@ -529,7 +550,7 @@ export class Game {
     } finally {
       this.witness = null;
       this.view.setIdle(null, null);
-      this.view.setMusic(null);
+      this.setTrack(null);
     }
   }
 

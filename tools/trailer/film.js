@@ -16,7 +16,7 @@ import { play, preloadVoices, setAmbience, unlockAudio } from '/src/ui/audio.ts'
 export const LENGTH = 73.5;
 
 const store = new Store();
-store.setSettings({ textSpeed: 'fast', sound: 1, shake: true, music: true });
+store.setSettings({ textSpeed: 'fast', sound: 1, shake: true, music: false });
 const view = new View(store);
 view.inGame = true;
 view.beginCase('slack');

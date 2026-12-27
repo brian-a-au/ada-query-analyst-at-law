@@ -65,6 +65,13 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 #portrait img.sprite { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: center bottom; }
 #portrait.mirrored img.sprite { transform: scaleX(-1); }
 #portrait img.talk { opacity: 0; }
+/* A blink (src/ui/blink.ts): closed lids drawn over the picture, shown for a moment. It breathes with the picture. */
+#portrait svg.lids { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+#portrait svg.lids.shut { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { #portrait svg.lids { display: none; } }
+/* The pose just left, fading out over the new one, while the new one settles. */
+#portrait img.was { animation: leave .2s ease-out forwards; }
+@keyframes leave { to { opacity: 0; } }
 /* The talking frame is only the open mouth (tools/art: mouthPatch), laid over the still, which stays.
    Both keep breathing, in step: breathe stays the first animation, so talking never restarts it. */
 #portrait.has-talk.talking img.talk { animation: breathe 4.2s ease-in-out infinite, talkOpen 0.26s steps(1) infinite; }
@@ -792,7 +799,11 @@ body.no-shake #stage, body.no-shake #portrait.jolt { animation: none !important;
 .settings .fine { margin-top: 14px; }
 .settings .fine.version { margin-top: 4px; }
 .settings .fine.saved { margin-top: 26px; }
-.settings .fine.saved + .erase { margin-top: 10px !important; }
+.settings .copies { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+.settings .copies button, .settings .use-copy { min-height: 44px; border-radius: 8px; background: #1d3a8a; border: 2px solid var(--box-edge); font-weight: 800; }
+.settings .copy-note { text-align: center; font-size: 14px; font-weight: 700; }
+.settings .copy-note:not(:empty) { margin-top: 10px; }
+.settings .use-copy { width: 100%; margin-top: 8px; }
 .credits section { background: var(--paper); color: var(--ink); border: 3px solid var(--ink); border-radius: 10px; padding: 10px 14px 12px; box-shadow: 0 5px 0 rgba(0, 0, 0, .35); }
 .credits section:nth-of-type(odd) { transform: rotate(-.5deg); }
 .credits section:nth-of-type(even) { transform: rotate(.4deg); }
@@ -1632,3 +1643,7 @@ body.no-shake #portrait.breakdown { animation: none; }
   #puzzle.intent .status .echo { position: static; width: auto; height: auto; clip-path: none; }
   #puzzle.intent .status .echo + .count { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
+
+/* The rest of the game is still downloading (src/main.ts). Shown only if it takes a moment. */
+body.loading::after { content: 'Pulling the case files…'; position: fixed; inset: auto 0 45%; text-align: center; font-weight: 800; font-size: 20px; color: #fff; z-index: 60; opacity: 0; animation: fadeInLate .3s .35s ease-out forwards; }
+@keyframes fadeInLate { to { opacity: 1; } }

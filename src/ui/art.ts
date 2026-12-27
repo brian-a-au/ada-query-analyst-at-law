@@ -33,6 +33,10 @@ export function exactPose(id: string, pose: Pose): SpriteArt | null {
   return still ? { still, talk: urls.get(`${id}/${pose}_talk`) } : null;
 }
 
+/** "<character>/<pose>" for a sprite's URL, to look up what is known about that picture (`eyes.json`). */
+const keyOf = new Map([...urls].map(([k, u]) => [u, k]));
+export const artKey = (url: string) => keyOf.get(url) ?? null;
+
 /** The names of every packed picture in one folder ("bg", "prop", or a character id), for the Gallery. */
 export function artIn(dir: string): string[] {
   return [...urls.keys()].filter((k) => k.startsWith(`${dir}/`) && !k.endsWith('_talk')).map((k) => k.slice(dir.length + 1));

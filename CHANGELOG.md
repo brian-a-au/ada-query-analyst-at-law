@@ -8,6 +8,17 @@ The version numbers follow [Semantic Versioning](https://semver.org/). In this g
 - The second number changes when a release adds cases or features.
 - The third number changes when a release only fixes bugs or wording.
 
+## 1.2.0 (unreleased)
+
+This release adds recorded music, more voices and saved copies. Saved games are not affected.
+
+- The game has recorded music. Each season has its own track for the testimonies, and there are tracks for the title, investigations, puzzles, the moment a lie breaks and the verdict. You can turn the music off in Settings.
+- Skyler, Brad, Elliot and Hunch now have voices for short reactions, e.g., a gasp or a chuckle. Skyler also says the rulings aloud.
+- Characters blink, and one pose fades into the next.
+- You can save a copy of your progress to a file and load it in another browser or on another device. Both buttons are in Settings.
+- When you close your first case, the game asks the browser to keep your progress. The browser decides whether to do so.
+- The game starts faster for a new player. In a test on a slow phone connection, the menu appeared after 1.6 seconds instead of 5.7.
+
 ## 1.1.1 (2026-12-26)
 
 This release adds a trailer and more recordings of the callouts. Saved games are not affected.

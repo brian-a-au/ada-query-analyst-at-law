@@ -68,11 +68,16 @@ async function lines() {
     const walk = await server.ssrLoadModule('/src/engine/walk.ts');
     const all = new Map();
     for (const c of [...cases.CASES, ...cases.PLUS_CASES, cases.PLUS_INTRO]) for (const s of walk.shoutsOf(c)) if (!all.has(s.key)) all.set(s.key, s);
-    return [...all.values()].flatMap((s) => {
+    // The spoken reactions: re-order, re-order.2 and so on.
+    const { REACTIONS } = await server.ssrLoadModule('/src/data/reactions.ts');
+    const reactions = Object.entries(REACTIONS).flatMap(([who, set]) =>
+      Object.entries(set).flatMap(([name, r]) => Array.from({ length: r.takes }, (_, i) => ({ who, text: r.text, plain: true, line: `re-${name}`, slug: `re-${name}${i ? `.${i + 1}` : ''}`, key: `${who}/re-${name}`, note: `${r.note}${i ? ` Take ${i + 1}: noticeably different timing and pitch from the obvious reading.` : ''}` }))),
+    );
+    return [...reactions, ...[...all.values()].flatMap((s) => {
       const line = s.key.split('/')[1];
       // The extra takes of a callout that comes up often: hold-it.2, hold-it.3 and so on.
       return [{ ...s, line, slug: line }, ...(TAKES[s.key] ?? []).map((note, i) => ({ ...s, line, slug: `${line}.${i + 2}`, note }))];
-    });
+    })];
   } finally {
     await server.close();
   }
@@ -85,7 +90,7 @@ export function spoken(text) {
   return lower.replace(/^[^a-zA-Z0-9]*[a-z]/, (m) => m.toUpperCase()).replace(/\bi\b/g, 'I');
 }
 
-const styleFor = (who, text, note) => `${VOICES[who].style}${/\?/.test(text) ? ` ${QUESTION_STYLE}` : ''}${note ? ` ${note}` : ''}`;
+const styleFor = (who, text, note, plain) => `${VOICES[who].style}${/\?/.test(text) && !plain ? ` ${QUESTION_STYLE}` : ''}${note ? ` ${note}` : ''}`;
 
 // ------------------------------------------------------------------ Gemini
 
@@ -297,9 +302,9 @@ async function cmdMake() {
   for (const l of todo) {
     const raw = path.join(RAW, l.who, `${l.slug}.wav`);
     if (flags.force || !(await exists(raw))) {
-      const say = `${tag ? '<shout> ' : ''}${spoken(l.text)}`;
+      const say = l.plain ? l.text : `${tag ? '<shout> ' : ''}${spoken(l.text)}`;
       console.log(`Voice: ${l.who} "${say}"${l.note ? ` (${l.slug})` : ''}`);
-      await write(raw, await speak(say, styleFor(l.who, l.text, l.note), VOICES[l.who].voice));
+      await write(raw, await speak(say, styleFor(l.who, l.text, l.note, l.plain), VOICES[l.who].voice));
     } else if (await exists(path.join(OUT, l.who, `${l.slug}.wav`))) continue;
     await packOne(l.who, l.slug);
   }

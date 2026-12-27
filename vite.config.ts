@@ -9,10 +9,11 @@ export default defineConfig({
   base: './',
   define: { __APP_VERSION__: JSON.stringify(version) },
   build: {
-    // The script file is about 1,670 kB, or 580 kB gzipped. About 890 kB of that is the 215 open-mouth
-    // talking frames: each is under 4 kB, so Vite puts them inside the script file, and a mouth never
-    // has to wait for a download. The rest is the case scripts (every line of dialogue and every piece
-    // of evidence) and the code. That is fine for a game, so the size warning starts at 2 MB.
+    // Pictures are always files of their own. The talking frames are under 4 kB each, and Vite would otherwise pack all
+    // 370 of them into the script (1.5 MB), so that nothing could start until every mouth in the game had arrived.
+    // A case fetches its own ahead of time (`View.preload`).
+    assetsInlineLimit: (file) => (file.endsWith('.webp') ? false : undefined),
+    // What is left is the code and the case scripts: every line of dialogue and every piece of evidence.
     chunkSizeWarningLimit: 2048,
   },
 });

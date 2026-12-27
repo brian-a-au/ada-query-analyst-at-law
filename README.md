@@ -203,7 +203,8 @@ TypeScript and Vite, with no game engine. A visual novel is mostly text, timing 
 
 ```
 src/
-  main.ts               title, case select and the case loop
+  main.ts               the start: a new player's title screen, then the rest of the game behind it
+  app.ts                title, case select and the case loop
   engine/types.ts       the script format: steps, statements, evidence, charts, cases
   engine/game.ts        runs a case: camera, credibility, checkpoints
   engine/save.ts        autosave, settings, best grades (localStorage)
@@ -217,7 +218,7 @@ src/
   assets/art/           generated sprites, backgrounds and desks
 tests/                  unit tests, the case validator and the auto-player
 tools/art/              the art pipeline
-tools/audio/            the pipeline for the voiced callouts
+tools/audio/            the pipeline for the music, the callouts and the spoken reactions
 tools/play/             the browser smoke test
 taste/ada-query/        the look of the game on one page: colours, fonts and interface pieces
 docs/design.md          game design, review notes and ideas
@@ -229,7 +230,7 @@ CHANGELOG.md            what changed in each release
 ### Tools
 
 - **Art:** character sprites, backgrounds and desks are generated with Google's Gemini image API by `tools/art/gen.mjs`, which also cuts out the backgrounds and packs everything into `src/assets/art/`. Every pose is an edit of one approved reference, so faces stay consistent. See [`tools/art/README.md`](tools/art/README.md).
-- **Sound:** every effect is synthesised in the browser with Web Audio (`src/ui/audio.ts`). The only audio files are the voiced callouts ("Objection!", "Hold it!" and the rest), one clip per line in `src/assets/audio/voice/`, made with `npm run voice:make`. See [`tools/audio/README.md`](tools/audio/README.md).
+- **Sound:** every effect is synthesised in the browser with Web Audio (`src/ui/audio.ts`). The music, the voiced callouts ("Objection!", "Hold it!" and the rest) and the short spoken reactions are recorded files in `src/assets/audio/`, made with `npm run music:make` and `npm run voice:make`. See [`tools/audio/README.md`](tools/audio/README.md).
 - **Fonts:** Bangers and Nunito, bundled through Fontsource.
 
 ## Security

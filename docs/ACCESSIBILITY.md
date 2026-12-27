@@ -48,9 +48,9 @@ This page has three parts. The first part lists what the game does for players w
 
 ### Motion, sound and timing
 
-- When the system asks for reduced motion, the game turns its movement down. This covers the screen shake, the idle movement of the characters, the animation of the credits and the way a recap card and its stamp arrive. It also turns off phone vibration.
+- When the system asks for reduced motion, the game turns its movement down. This covers the screen shake, the idle movement of the characters, the animation of the credits and the way a recap card and its stamp arrive. The characters do not blink, and one pose changes to the next without a fade. It also turns off phone vibration.
 - Settings has a switch for screen shake. The same switch covers phone vibration.
-- Settings has a sound level (Off, Quiet, On) and a separate switch for music and room tone.
+- Settings has a sound level (Off, Quiet, On) and a separate switch for music and room tone. The music gets quieter while a character shouts. No sound plays before your first tap or key press.
 - Settings has four text speeds. The fastest, Instant, shows a whole line at once.
 - When a full screen arrives during play, e.g., the game over screen, you cannot tap or click its buttons for the first third of a second. This stops a tap that you meant for a line of dialogue from pressing a button on the new screen. The keyboard is not held back.
 - Nothing in the game has a time limit. A witness says one extra line if a statement waits for 30 seconds, and that line costs nothing.
@@ -137,7 +137,7 @@ The aim is for Ada Query: Analyst at Law to meet the Web Content Accessibility G
 - A small window with a high browser zoom has the same problems as a phone held sideways, e.g., 200% zoom on a 1280 by 720 laptop. It gets no notice.
 - Text outside the dialogue box has one size. No setting changes it.
 - The game needs JavaScript. Without it, the page shows a short notice and nothing else.
-- Sound effects and voiced shouts have no captions of their own. Every shout is also shown as text, and no puzzle depends on a sound.
+- Sound effects, music and voices have no captions of their own. Every shout and every spoken ruling is also shown as text. Four characters also make a short sound when their mood changes, e.g., a chuckle, and that sound is not described. No puzzle depends on a sound.
 
 ### How to report a problem
 

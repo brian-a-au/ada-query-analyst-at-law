@@ -4,7 +4,7 @@
  *
  * A failure names the case and the step, e.g. `case3 › steps[12] cross "The Funnel" › statements[2]`.
  */
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join as joinPath } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { CASES, PLUS_CASES, PLUS_INTRO } from '../src/data/cases';
@@ -24,6 +24,9 @@ import { intentProblems, joinRows, journeyProblems, pollCounts, recapProblems, s
 import intentFixture from './fixtures/intent';
 import journeyFixture from './fixtures/journey';
 import triageFixture from './fixtures/triage';
+import { REACTIONS, reactionFor } from '../src/data/reactions';
+import loops from '../src/assets/audio/music/loops.json';
+import eyes from '../src/assets/art/eyes.json';
 import { slideParts } from '../src/ui/slide';
 import { ROOM_BASE, ROOM_MOOD, ROOM_SVG, ROOM_WHOLE } from '../src/ui/scenes';
 
@@ -573,6 +576,16 @@ describe('names', () => {
 });
 
 describe('voiced callouts', () => {
+  it('has no clip that runs on (the speech model sometimes adds words of its own)', () => {
+    // 16-bit mono at 24,000 samples a second, after a 44-byte header.
+    const long = [...files].filter((f) => f.endsWith('.wav')).map((f) => [f, (statSync(joinPath(dir, f)).size - 44) / 48000] as const).filter(([f, s]) => s > (f.includes('/re-') ? 2.2 : 2.6));
+    expect(long).toEqual([]);
+  });
+  it('has every take of every spoken reaction', () => {
+    const bad = Object.entries(REACTIONS).flatMap(([who, set]) => Object.entries(set).filter(([name, r]) => takes(`${who}/re-${name}`) !== r.takes).map(([name, r]) => `${who}/re-${name}: ${takes(`${who}/re-${name}`)} of ${r.takes} takes (npm run voice:make)`));
+    expect(bad, bad.join('\n')).toEqual([]);
+  });
+
   const dir = joinPath(ROOT, 'src/assets/audio/voice');
   const files = new Set(readdirSync(dir, { recursive: true }).map((f) => String(f).replaceAll('\\', '/')));
   /** The recordings of one callout: hold-it.wav, hold-it.2.wav, hold-it.3.wav... */
@@ -589,6 +602,41 @@ describe('voiced callouts', () => {
         // Five in a row (the Five Whys) is the longest run, so five different takes are always enough.
         const need = Math.min(s.times, 5);
         if (takes(s.key) < need) bad.push(`${c.id}: "${s.text}" can play ${s.times} times and has ${takes(s.key)} of the ${need} recordings it needs (TAKES in tools/audio/config.mjs, then npm run voice:make)`);
+      }
+    expect(bad, bad.join('\n')).toEqual([]);
+  });
+});
+
+describe('spoken reactions', () => {
+  it('says Skyler\'s ruling only when the line opens with it', () => {
+    expect(reactionFor('skyler', 'normal', 'Credibility deducted. Focus, Ada.')).toEqual({ key: 'skyler/re-credibility-deducted', ruling: true });
+    expect(reactionFor('skyler', 'normal', 'Orders are up this week.')).toBeNull();
+    expect(reactionFor('brad', 'smug', 'Easy.')).toEqual({ key: 'brad/re-smug', ruling: false });
+    expect(reactionFor('mika', 'happy', 'Hi!')).toBeNull();
+  });
+});
+
+describe('music', () => {
+  it('has a recorded loop, with its length, for every season and every moment', () => {
+    const want = ['title', 'investigate', 'puzzle', 'reveal', 'verdict', ...new Set(CASES.map((c) => `trial_${c.season}`))];
+    for (const t of want) {
+      expect(existsSync(joinPath(ROOT, `src/assets/audio/music/${t}.mp3`)), t).toBe(true);
+      expect((loops as Record<string, number>)[t], t).toBeGreaterThan(30);
+    }
+  });
+});
+
+describe('blinks', () => {
+  it('has eyes for every character picture, inside the picture', () => {
+    const table = eyes as unknown as Record<string, [number, number, number, number, string, string][]>;
+    const bad: string[] = [];
+    // Nobody can see a caller's or a duck's eyes, and the pictures of rooms and things have none.
+    for (const dir of readdirSync(ART, { withFileTypes: true }).filter((d) => d.isDirectory() && !/^(bg|desk|prop|card|title|caller|duck.*)$/.test(d.name)))
+      for (const f of readdirSync(joinPath(ART, dir.name)).filter((n) => n.endsWith('.webp') && !n.includes('_talk'))) {
+        const key = `${dir.name}/${f.replace('.webp', '')}`;
+        const e = table[key];
+        if (!e) bad.push(`${key}: not in eyes.json (npm run art:eyes)`);
+        else for (const [x, y, w, h, skin, line] of e) if (x < 0 || y < 0 || x + w > 768 || y + h > 1024 || w < 8 || h < 5 || ![skin, line].every((c) => /^#[0-9a-f]{6}$/.test(c))) bad.push(`${key}: ${JSON.stringify([x, y, w, h, skin, line])}`);
       }
     expect(bad, bad.join('\n')).toEqual([]);
   });

@@ -11,6 +11,7 @@
 //   npm run play:browser -- four-pats butler-did-it+   just these cases (a "+" id is the New Game+ copy)
 //   npm run play:browser -- --all                 every main-game case
 //   npm run play:browser -- --webkit              in WebKit (Safari's engine) instead of Chromium; --firefox for Firefox
+//   npm run play:browser -- four-pats --part=two   its own report folder, so several runs can go at the same time
 //   npm run play:browser -- pipeline-almost+ --trace   also print every question, answer and line as it plays
 //
 // Writes play-report/<desktop|phone>/report.json and the screenshots next to it. Exits with 1 if any case
@@ -31,7 +32,9 @@ const all = args.includes('--all');
 const trace = args.includes('--trace');
 const engine = args.includes('--webkit') ? webkit : args.includes('--firefox') ? firefox : chromium;
 const mode = (phone ? 'phone' : 'desktop') + (engine === chromium ? '' : `-${engine.name()}`);
-const out = resolve(ROOT, 'play-report', mode);
+// --part=<name> gives a run its own report folder, so that several can go at the same time with different cases.
+const part = args.find((a) => a.startsWith('--part='))?.slice(7).replace(/\W/g, '');
+const out = resolve(ROOT, 'play-report', mode + (part ? `-${part}` : ''));
 // Firefox has no phone mode of its own: it gets the size and touch only.
 const PHONE = { hasTouch: true, deviceScaleFactor: 2, ...(engine === firefox ? {} : { isMobile: true }) };
 // A backstop only: a case that stops moving is caught sooner, after four 45-second stalls.
@@ -593,6 +596,47 @@ async function sideways() {
   return bad;
 }
 
+// ---------------------------------------------------------------- a new player, and a saved copy
+// A new player's title is drawn before the cases arrive (src/main.ts), and the development build reports an error if it is
+// not the title the cases give. Then a save goes out to a file from Settings, and back into an empty browser.
+async function newPlayer() {
+  const bad = [];
+  const ctx = await browser.newContext({ viewport: phone ? { width: 360, height: 640 } : { width: 1280, height: 800 }, acceptDownloads: true, ...(phone ? PHONE : {}) });
+  const page = await ctx.newPage();
+  page.on('console', (m) => m.type() === 'error' && bad.push(m.text().slice(0, 300)));
+  page.on('pageerror', (e) => bad.push(e.message));
+  const settings = async () => {
+    await page.waitForSelector('#screen [data-go=settings]');
+    await page.waitForTimeout(600); // a screen takes no tap in its first moments
+    await page.click('#screen [data-go=settings]');
+    await page.waitForSelector('.save-copy');
+  };
+  await page.goto(url);
+  await page.waitForSelector('#screen [data-go=select]');
+  await page.waitForTimeout(1500);
+  await page.evaluate((id) => localStorage.setItem('objection-handling.save.v1', JSON.stringify({ version: 1, completed: [id], best: { [id]: 5 }, checkpoint: null, settings: { textSpeed: 'instant', shake: true } })), MAIN[0]);
+  await page.reload();
+  await settings();
+  const [file] = await Promise.all([page.waitForEvent('download'), page.click('.save-copy')]);
+  const path = `${out}/copy.json`;
+  await file.saveAs(path);
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  await settings();
+  await page.setInputFiles('.copy-file', path);
+  await page.waitForSelector('.use-copy');
+  await page.locator('.use-copy').scrollIntoViewIfNeeded();
+  await page.screenshot({ path: `${out}/copy.png` });
+  const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  for (const v of r.violations) bad.push(`axe ${v.id}: ${v.help}`);
+  await Promise.all([page.waitForEvent('load'), page.click('.use-copy')]);
+  await page.waitForSelector('#screen [data-go=select]');
+  const back = await page.evaluate(() => JSON.parse(localStorage.getItem('objection-handling.save.v1') ?? '{}').completed);
+  if (back?.join() !== MAIN[0]) bad.push(`the copy brought back ${JSON.stringify(back)}`);
+  await ctx.close();
+  return bad;
+}
+
 // ---------------------------------------------------------------- run
 const report = {};
 let failed = 0;
@@ -603,6 +647,13 @@ if (phone && engine !== firefox) {
   report.sideways = { result: bad.length ? 'failed' : 'ok', layout: bad };
   if (bad.length) failed++;
   console.log(`${bad.length ? 'FAIL' : 'ok  '} the phone held sideways`);
+  for (const x of bad) console.log(`       ${x}`);
+}
+{
+  const bad = await newPlayer().catch((e) => [`crash: ${String(e).split('\n')[0].slice(0, 200)}`]);
+  report.newPlayer = { result: bad.length ? 'failed' : 'ok', layout: bad };
+  if (bad.length) failed++;
+  console.log(`${bad.length ? 'FAIL' : 'ok  '} a new player's title, and a save copied out and back`);
   for (const x of bad) console.log(`       ${x}`);
 }
 for (const c of cases) {

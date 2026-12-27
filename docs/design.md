@@ -32,7 +32,7 @@ Wrong evidence costs Credibility (5 segments). At zero, the CEO says "Let's circ
 | Customer journey | Built (Series C Cases 1, 4 and 8) | One customer's path as a row of numbered touchpoint cards with their source fields. Tap the card that should not count: a visit that lost its tags, a click no person made, a touch after the sale. A model switcher under the row (first touch, last touch, linear, and extra tabs a case writes out) shows who gets the credit, free, like re-cutting a chart. After the catch the row is shown put right and the credit moves. A row can be one person's telling, in their colours, for the finale's five versions of one sale. |
 | Triage | Built (Series D Case II) | Several findings on cards, each with two bars, and one slider that takes a day away. A finding that falls over when one day goes was never a finding. Keep or kill each card, then hand the pile in. Moving the slider is free. |
 | Intent | Built (Series D Case III) | A goal with gaps, and three phrases for each gap. Every phrase gets an answer from the agent that will carry the goal out and from the people who have to agree on it, so trying one is free. Handing the goal over is the answer. |
-| Sound | Built | Synthesised in the browser: text blips per character, shout stings, evidence chimes, a gong. No audio files. Music is still open. |
+| Sound | Built | Effects are synthesised in the browser: text blips per character, shout stings, evidence chimes, a gong. The music, the callouts and the spoken reactions are recorded files. |
 | Action items that carry over | Built (Series A 1 and 2, Series AI I) | At the verdict you ship one of three fixes. A later case remembers: a line changes, or a witness hands over evidence without being pressed. |
 | Extras | Built | Tells, optional extra objections and a thorough investigation are counted per case and shown on the verdict and the case list, so there is something to go back for. |
 | Calendar blocks | Built (Series A 5, Series B 1, Case 0) | A witness is "Busy" until each meeting is declined with a piece of evidence. |
@@ -365,12 +365,12 @@ Fixed in the continuity pass: Case 1 was dated November, after Case 2's October;
 - **Stalling.** Sit on a statement for thirty seconds and the witness notices, once.
 - **Hunch's memory.** Hunch remembers you, from the AI round on: one memory per case, each built from what happened and each slightly wrong ("Ada recurs. Annualized, there are twelve of her."). The finale's memory is right, and marked "checked".
 - **Sharing.** A verdict can be saved as a picture: a post in #wins with reactions.
-- **The heartbeat.** The game has no music. On the last bar of Credibility it gets a pulse.
+- **The heartbeat.** On the last bar of Credibility it gets a pulse.
 
 ## Feel
 
 - **The breakdown.** The genre's best moment is the witness falling apart, so every broken lie gets it: the evidence slams onto the desk, the callout, then the witness reels in their shock pose with a flash, speed lines and a falling sting. Wrong evidence bounces off the desk instead.
-- **Music.** The game had none. Now each season has one quiet loop, only during cross-examinations: office lo-fi, a glitchy arpeggio for the AI round, boardroom strings for Series B, a chiptune for 2013. On the last bar of Credibility the loop drops out and the heartbeat takes over. Every room has a low tone of its own: a clock in the Data Room, a fire at the lodge and the manor, wind on the dock.
+- **Music.** Recorded loops: one for each season's testimonies, and one each for the title, an investigation, a puzzle, the moment a lie breaks and the verdict. Plain dialogue has room tone only. On the last bar of Credibility the loop drops out and the heartbeat takes over. Every room has a low tone of its own: a clock in the Data Room, a fire at the lodge and the manor, wind on the dock.
 - **Summarize with Hunch.** The Log can be summarized by Hunch. The summary agrees with the first witness, confirms their first statement, records no action items and is 94% positive. It read the first 20 lines.
 - **Endorsements.** Achievements as profile endorsements: Bea for Tabs, Omar for Integrity ("Field: integrity. Value: high."), the duck for Thoroughness (it did not say anything). Brad endorses everyone for Orthogonal.
 - **Case files.** A closed case is stamped with its grade and has a sticky note naming the real culprit, in the analyst's hand: "a join ON vibes", "COUNT(*)", "my own report (A.Q.)".

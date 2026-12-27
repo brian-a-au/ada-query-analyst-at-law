@@ -1,6 +1,6 @@
 /**
- * Sound. Every cue is synthesised in the browser with Web Audio, so the game
- * ships no audio files and every sound is original. A cue can be replaced by a
+ * Sound. Every cue is synthesised in the browser with Web Audio, and every sound is original. The music and the
+ * voices are recorded files (tools/audio), fetched when they are needed. A cue can be replaced by a
  * recorded or generated file: drop `src/assets/audio/<cue>.ogg` (or .mp3/.wav)
  * and it plays instead of the synth. See tools/audio/README.md.
  *
@@ -10,6 +10,7 @@
  */
 
 import type { Case } from '../engine/types';
+import loopLengths from '../assets/audio/music/loops.json';
 
 export type Cue =
   | 'select' | 'confirm' | 'cancel' | 'nav' | 'open' | 'tick'
@@ -61,6 +62,8 @@ let voice: GainNode;
 /** The season's loop during cross-examinations, and the room's tone. Both under the master volume. */
 let music: GainNode;
 let amb: GainNode;
+/** Pulls the music down for a moment while somebody shouts. */
+let musicDip: GainNode;
 let noiseBuf: AudioBuffer;
 let volume = 1;
 const samples = new Map<string, AudioBuffer>();
@@ -94,7 +97,9 @@ function ensure(): AudioContext | null {
   music.gain.value = 0;
   amb = ctx.createGain();
   amb.gain.value = 0;
-  for (const b of [sfx, ui, voice, music, amb]) b.connect(master);
+  musicDip = ctx.createGain();
+  music.connect(musicDip).connect(master);
+  for (const b of [sfx, ui, voice, amb]) b.connect(master);
   noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
   const d = noiseBuf.getChannelData(0);
   for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -109,9 +114,12 @@ function ensure(): AudioContext | null {
 }
 
 /** Browsers only start audio after a click or a key press. Call this from one. */
+let unlocked = false;
 export function unlockAudio() {
+  unlocked = true;
   const c = ensure();
   if (c && c.state === 'suspended') void c.resume();
+  resumeTrack();
 }
 
 let heart = 0;
@@ -143,6 +151,7 @@ export function setHeartbeat(on: boolean) {
 export function setVolume(v: number) {
   volume = Math.min(Math.max(v, 0), 1);
   if (ctx) master.gain.setTargetAtTime(sliderGain(volume) * 0.8, ctx.currentTime, 0.02);
+  resumeTrack();
 }
 
 interface ToneOpts {
@@ -465,7 +474,7 @@ export function preloadVoices(keys: string[]) {
  * Plays a voiced callout in place of the sting. Returns false when there is no clip for it (or sound cannot play yet),
  * so the caller plays the sting, and otherwise how long the clip runs in seconds (0 if it is still loading).
  */
-export function playVoice(line: string): number | false {
+export function playVoice(line: string, level = 1): number | false {
   const takes = takesOf.get(line);
   if (volume <= 0 || !takes) return false;
   const c = ensure();
@@ -473,8 +482,13 @@ export function playVoice(line: string): number | false {
   const start = (buf: AudioBuffer) => {
     const src = c.createBufferSource();
     src.buffer = buf;
-    src.connect(sfx);
+    const g = c.createGain();
+    g.gain.value = level;
+    src.connect(g).connect(sfx);
     src.start();
+    // A shout has the floor: the music steps back for it. A quiet reaction only nudges it.
+    musicDip.gain.setTargetAtTime(1 - 0.65 * level, c.currentTime, 0.04);
+    musicDip.gain.setTargetAtTime(1, c.currentTime + buf.duration, 0.35);
     duck(buf.duration + 0.25);
   };
   const n = turn.get(line) ?? 0;
@@ -658,6 +672,112 @@ const LOOPS: Record<Case['season'], Loop> = {
   },
 };
 
+// ---- recorded music
+
+/**
+ * The recorded tracks: `src/assets/audio/music/<name>.mp3`, made and cut into seamless loops by `npm run music:make`
+ * (tools/audio/music.mjs). `trial_<season>` plays in that season's testimonies. The file holds the loop and then its
+ * first half second again, so looping from LAP to LAP + length is seamless whatever padding the decoder leaves.
+ */
+export type Track = 'title' | 'investigate' | 'puzzle' | 'reveal' | 'verdict' | `trial_${Case['season']}`;
+const trackFiles = import.meta.glob('../assets/audio/music/*.mp3', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+const trackUrl = (t: string) => trackFiles[`../assets/audio/music/${t}.mp3`];
+const LAP = 0.25;
+/** Decoded music is large (about 25 MB a track), so only the last few are kept. */
+const KEEP = 3;
+const trackBuf = new Map<string, AudioBuffer>();
+/** Where each track had got to, so a testimony's music carries on after a break in it instead of starting again. */
+const trackPos = new Map<string, number>();
+let track: Track | null = null;
+let playing: { name: string; src: AudioBufferSourceNode; gain: GainNode; at: number; from: number } | null = null;
+
+function stopTrack() {
+  if (!playing || !ctx) return;
+  const { name, src, gain, at, from } = playing;
+  const len = (loopLengths as Record<string, number>)[name]!;
+  trackPos.set(name, (from + ctx.currentTime - at) % len);
+  gain.gain.cancelScheduledValues(ctx.currentTime);
+  gain.gain.setTargetAtTime(0, ctx.currentTime, 0.25);
+  src.stop(ctx.currentTime + 1.5);
+  playing = null;
+}
+
+function startTrack(name: string, buf: AudioBuffer) {
+  const c = ctx!;
+  const len = (loopLengths as Record<string, number>)[name]!;
+  const from = trackPos.get(name) ?? 0;
+  const src = c.createBufferSource();
+  const gain = c.createGain();
+  src.buffer = buf;
+  src.loop = true;
+  src.loopStart = LAP;
+  src.loopEnd = LAP + len;
+  gain.gain.value = 0;
+  gain.gain.setTargetAtTime(1, c.currentTime, name === 'reveal' ? 0.05 : 0.4);
+  src.connect(gain).connect(music);
+  src.start(0, from);
+  playing = { name, src, gain, at: c.currentTime, from };
+}
+
+async function loadTrack(name: string): Promise<AudioBuffer | null> {
+  const had = trackBuf.get(name);
+  if (had) {
+    trackBuf.delete(name);
+    trackBuf.set(name, had);
+    return had;
+  }
+  try {
+    const r = await fetch(trackUrl(name)!);
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const buf = await ctx!.decodeAudioData(await r.arrayBuffer());
+    trackBuf.set(name, buf);
+    for (const old of [...trackBuf.keys()].slice(0, -KEEP)) trackBuf.delete(old);
+    return buf;
+  } catch {
+    return null;
+  }
+}
+
+/** Fetches a case's music into the browser's cache, so a track starts at once when its moment comes. */
+export function preloadMusic(names: Track[]) {
+  if (!musicOn || volume <= 0) return;
+  for (const n of names) if (trackUrl(n) && !trackBuf.has(n)) void fetch(trackUrl(n)!, { priority: 'low' } as RequestInit).then((r) => r.arrayBuffer()).catch(() => undefined);
+}
+
+/** What should be playing now, or null for silence. Tracks fade into one another. */
+export function setMusic(name: Track | null) {
+  if (name === track) return;
+  track = name;
+  stopTrack();
+  setLoop(null);
+  if (!name) return;
+  if (!ensure()) return;
+  musicLevel();
+  // Music is a download: with the sound or the music switched off, nothing is fetched until it is switched on.
+  // Nor before the first tap or key: a browser stays silent until then.
+  if (musicOn && volume > 0 && unlocked) void startWhenReady(name);
+}
+
+async function startWhenReady(name: Track) {
+  const buf = trackUrl(name) ? await loadTrack(name) : null;
+  if (track !== name || playing) return;
+  if (buf) startTrack(name, buf);
+  else if (name.startsWith('trial_')) setLoop(name.slice(6));
+}
+
+/** Music or sound was just switched on: whatever should be playing starts. */
+function resumeTrack() {
+  if (track && !playing && !loop && unlocked && ctx && musicOn && volume > 0) void startWhenReady(track);
+}
+
+// A hidden tab is silent: everything stops where it is and carries on when the player comes back.
+if (typeof document !== 'undefined')
+  document.addEventListener('visibilitychange', () => {
+    if (!ctx) return;
+    if (document.hidden) void ctx.suspend();
+    else if (unlocked) void ctx.resume();
+  });
+
 let loop: Loop | null = null;
 let loopTimer = 0;
 let nextAt = 0;
@@ -668,21 +788,19 @@ let ducked = false;
 const MUSIC_LEVEL = 0.55;
 function musicLevel() {
   if (!ctx) return;
-  const want = loop && musicOn && !ducked ? MUSIC_LEVEL : 0;
+  const want = track && musicOn && !ducked ? MUSIC_LEVEL : 0;
   music.gain.setTargetAtTime(want, ctx.currentTime, want ? 0.6 : 0.25);
 }
 
-/** The season's loop, or null for silence. Plays only while the game asks for it (cross-examinations). */
-export function setMusic(season: string | null) {
+/** A season's synthesised loop, or null: plays when its recorded track is missing or could not be fetched. */
+function setLoop(season: string | null) {
   const next = season ? ((LOOPS as Record<string, Loop>)[season] ?? null) : null;
   if (next === loop) return;
   loop = next;
-  const c = ensure();
-  if (!c) return;
-  musicLevel();
   clearInterval(loopTimer);
   loopTimer = 0;
-  if (!loop) return;
+  const c = ensure();
+  if (!loop || !c) return;
   pos = 0;
   nextAt = c.currentTime + 0.1;
   loopTimer = window.setInterval(() => {
@@ -713,6 +831,7 @@ export function setMusicEnabled(on: boolean) {
   musicOn = on;
   musicLevel();
   ambLevel();
+  resumeTrack();
 }
 
 // ---- room tone

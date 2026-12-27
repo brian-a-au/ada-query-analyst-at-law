@@ -24,6 +24,11 @@ export const VOICES = {
     style:
       'A precise, dry woman in her early thirties, an investment analyst, calling out one line across a quiet data room. Firm and clipped, more certain than loud, the way someone reads out a finding. No pause before or after, no laughter, no extra words.',
   },
+  // The next four only react (src/data/reactions.ts): a gasp, a chuckle, one word. They are spoken, not shouted.
+  skyler: { voice: 'Charon', style: 'A composed, dry-witted man of about forty presiding over a meeting as if it were a courtroom. Close to the microphone, natural and unhurried. Only the one word or sound, nothing before or after.' },
+  brad: { voice: 'Fenrir', style: 'A brash, likeable salesman in his thirties, full of confidence. Close to the microphone, natural. Only the one word or sound, nothing before or after.' },
+  elliot: { voice: 'Iapetus', style: 'A gentle, patient former teacher in his fifties with a dry sense of humour. Close to the microphone, soft and natural. Only the one word or sound, nothing before or after.' },
+  hunch: { voice: 'Leda', style: 'A tiny, relentlessly cheerful robot assistant, high-pitched, bright and a little too eager. Only the one word or sound, nothing before or after.' },
   hunter14: {
     voice: 'Puck',
     style:

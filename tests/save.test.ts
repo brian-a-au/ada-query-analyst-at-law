@@ -92,4 +92,57 @@ describe('Store', () => {
     expect(data.has(READ)).toBe(false);
     expect(store.isRead('a')).toBe(false);
   });
+
+  it('copies progress to a file and back, and keeps this device\'s own settings', async () => {
+    browser();
+    const a = await freshStore();
+    a.close('vanishing-signups');
+    a.setBest('vanishing-signups', 4);
+    a.addFound('vanishing-signups', 'define:0');
+    a.markGag('intro:skyler');
+    a.setSettings({ textSpeed: 'slow', unlockAll: true });
+    a.setCheckpoint({ caseId: 'nine-am-midnight', step: 3, credibility: 4, owned: ['deck'], seen: [], spot: 'judge', retry: { step: 2, owned: ['deck'], spot: 'judge' }, tried: { 'p:brad#Show me "the" chart.': ['deck?a=b'] } });
+    a.markRead('abc123');
+    const text = a.copy();
+    browser();
+    const b = await freshStore();
+    b.setSettings({ textSpeed: 'fast' });
+    const { readCopy } = await import('../src/engine/save');
+    const copy = readCopy(text)!;
+    expect(copy.closed).toBe(1);
+    expect(b.restore(copy)).toBe(true);
+    const again = await freshStore();
+    expect(again.isCompleted('vanishing-signups')).toBe(true);
+    expect(again.bestOf('vanishing-signups')).toBe(4);
+    expect(again.foundOf('vanishing-signups')).toEqual(['define:0']);
+    expect(again.gagSeen('intro:skyler')).toBe(true);
+    expect(again.checkpoint).toEqual(a.checkpoint);
+    expect(again.isRead('abc123')).toBe(true);
+    expect(again.settings.textSpeed).toBe('fast');
+    expect(again.settings.unlockAll).toBe(true);
+    expect(again.fresh).toBe(false);
+  });
+
+  it('refuses a file that is not a copy, and drops anything in one that is not a plain name', async () => {
+    browser();
+    const { readCopy } = await import('../src/engine/save');
+    for (const bad of ['', 'hello', '[]', '{}', '{"kind":"ada-query-save"}', '{"kind":"ada-query-save","save":{"version":2}}']) expect(readCopy(bad), bad).toBeNull();
+    const c = readCopy(JSON.stringify({ kind: 'ada-query-save', save: { version: 1, completed: ['ok-case', '<img src=x onerror=1>', 7], best: { 'ok-case': 'lots' }, checkpoint: { caseId: 'ok-case', step: -1 } }, read: ['fine', '<b>'] }))!;
+    expect(c.data.completed).toEqual(['ok-case']);
+    expect(c.data.best).toEqual({});
+    expect(c.data.checkpoint).toBeNull();
+    expect(c.read).toEqual(['fine']);
+  });
+
+  it('changes nothing when the browser cannot store a copy', async () => {
+    browser();
+    const a = await freshStore();
+    a.close('vanishing-signups');
+    const { readCopy } = await import('../src/engine/save');
+    const copy = readCopy(a.copy())!;
+    browser({}, { failWrites: true });
+    const b = await freshStore();
+    expect(b.restore(copy)).toBe(false);
+    expect(b.isCompleted('vanishing-signups')).toBe(false);
+  });
 });

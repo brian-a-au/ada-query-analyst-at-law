@@ -53,3 +53,18 @@ How it fits together:
 - **In the game**, a callout with a clip plays the clip and holds the bubble until it is said. A callout with no clip keeps the synthesised sting. Clips are fetched one case at a time.
 
 These are new performances in stock voices. Never ask the model to imitate an actor or the delivery of another game, and never use clips ripped from one.
+
+## Spoken reactions
+
+Skyler, Brad, Elliot and Hunch also gasp, chuckle, hum and give rulings. The lines are in `src/data/reactions.ts`, with a delivery note and a number of takes for each. `npm run voice:make` records them with the callouts, as `voice/<who>/re-<name>.wav`. The speech model allows 100 requests a day on the first paid tier. When that runs out, set `GEMINI_TTS_MODEL` to the next model in `MODELS`, and record the whole of one speaker with the same model so that the voice stays the same.
+
+## Music
+
+| Step | Command | What it does |
+| --- | --- | --- |
+| 1. Make | `npm run music:make` | Asks for one take of every track that has none (paid, about $0.10 each), then cuts the loops |
+| 2. Cut again | `npm run music:pack` | Cuts every loop again from the takes. Free |
+
+The tracks and what each should sound like are in `TRACKS` in `music.mjs`. Takes stay in `art-src/music/game/` (git-ignored). To replace a track, delete its take there and run `npm run music:make -- <track>`. The loops are in `src/assets/audio/music/`, all at the same loudness, and `loops.json` has the length of each. The game needs that length to loop without a gap.
+
+Describe the instruments and the mood. Never name an artist, a song or another game.

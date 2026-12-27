@@ -61,6 +61,72 @@ interface SaveData {
 const KEY = 'objection-handling.save.v1';
 /** Lines already read, kept apart from the save so the save stays small. Short hashes, one per line. */
 const READ_KEY = 'objection-handling.read.v1';
+/** How a saved copy says what it is. */
+const COPY = 'ada-query-save';
+
+/** What a saved copy holds, for the player to look at before it replaces anything. */
+export interface SaveCopy {
+  data: SaveData;
+  read: string[];
+  /** Main-game cases closed, case studies closed, and when the copy was made (0 if the file does not say). */
+  closed: number;
+  studies: number;
+  savedAt: number;
+}
+
+const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
+/** Case ids, evidence ids, extras and the like: never text to show, so anything that is not a plain name is dropped. */
+const isId = (v: unknown): v is string => typeof v === 'string' && /^[\w.:+-]{1,80}$/.test(v);
+const ids = (v: unknown): string[] => (Array.isArray(v) ? [...new Set(v.filter(isId))] : []);
+const table = <T>(v: unknown, ok: (x: unknown) => x is T): Record<string, T> => Object.fromEntries(Object.entries(isObject(v) ? v : {}).filter((e): e is [string, T] => isId(e[0]) && ok(e[1])));
+const isNumber = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0;
+
+/** A checkpoint out of a file: whole and well formed, or none. The case itself then checks that it still fits its script. */
+function readCheckpoint(v: unknown): Checkpoint | null {
+  if (!isObject(v) || !isId(v.caseId) || !isNumber(v.step) || !isNumber(v.credibility) || !isId(v.spot)) return null;
+  const r = v.retry;
+  if (!isObject(r) || !isNumber(r.step) || !isId(r.spot)) return null;
+  const inv = isObject(v.inv) && isId(v.inv.place) ? { place: v.inv.place, done: ids(v.inv.done), leads: ids(v.inv.leads) } : undefined;
+  // The questions here are the game's own words, used only to compare.
+  const tried = isObject(v.tried) ? Object.fromEntries(Object.entries(v.tried).map(([k, l]) => [k, Array.isArray(l) ? l.filter((x): x is string => typeof x === 'string') : []])) : undefined;
+  return {
+    caseId: v.caseId, step: Math.floor(v.step), credibility: v.credibility, owned: ids(v.owned), seen: ids(v.seen), spot: v.spot as Spot,
+    retry: { step: Math.floor(r.step), owned: ids(r.owned), spot: r.spot as Spot },
+    ...(inv ? { inv } : {}), ...(tried ? { tried } : {}), ...(v.rescued === true ? { rescued: true } : {}), ...(isId(v.script) ? { script: v.script } : {}),
+  };
+}
+
+/** Reads a saved copy. Null when the file is not one. */
+export function readCopy(text: string): SaveCopy | null {
+  let file: unknown;
+  try {
+    file = JSON.parse(text);
+  } catch {
+    return null;
+  }
+  if (!isObject(file) || file.kind !== COPY || !isObject(file.save) || file.save.version !== 1) return null;
+  const s = file.save;
+  const completed = ids(s.completed);
+  const settings = isObject(s.settings) ? s.settings : {};
+  return {
+    data: {
+      version: 1,
+      completed,
+      best: table(s.best, isNumber),
+      fixes: table(s.fixes, isId),
+      found: Object.fromEntries(Object.entries(isObject(s.found) ? s.found : {}).filter(([k]) => isId(k)).map(([k, v]) => [k, ids(v)])),
+      gags: ids(s.gags),
+      closedAt: table(s.closedAt, isNumber),
+      checkpoint: readCheckpoint(s.checkpoint),
+      settings: { ...DEFAULTS.settings, ...(settings.unlockAll === true ? { unlockAll: true } : {}), ...(settings.plusTest === true ? { plusTest: true } : {}) },
+    },
+    read: Array.isArray(file.read) ? file.read.filter((x): x is string => typeof x === 'string' && /^[\w-]{1,24}$/.test(x)) : [],
+    closed: completed.filter((id) => !id.endsWith('+')).length,
+    studies: completed.filter((id) => id.endsWith('+')).length,
+    savedAt: isNumber(file.savedAt) ? file.savedAt : 0,
+  };
+}
+
 const DEFAULTS: SaveData = { version: 1, completed: [], checkpoint: null, settings: { textSpeed: 'normal', shake: true } };
 
 /**
@@ -138,6 +204,12 @@ export class Store {
     }
   }
 
+  /** Nothing played, seen or unlocked yet: the title screen is the one every new player gets. */
+  get fresh(): boolean {
+    const d = this.data;
+    return !d.completed.length && !d.checkpoint && !d.gags?.length && !d.settings.unlockAll && !d.settings.plusTest;
+  }
+
   get settings(): Settings {
     return this.data.settings;
   }
@@ -152,6 +224,37 @@ export class Store {
   setCheckpoint(c: Checkpoint | null) {
     this.data.checkpoint = c;
     this.write();
+  }
+
+  /** Everything the player has done, as the text of a file they can keep or carry to another browser. */
+  copy(): string {
+    return JSON.stringify({ kind: COPY, savedAt: Date.now(), save: this.data, read: [...this.readSet()] });
+  }
+
+  /**
+   * Puts a saved copy in place of this browser's progress. Text speed, sound and the other settings stay as they are
+   * on this device; "All unlocked" comes with the copy, because it decides which cases are open. False if the browser
+   * could not store it, and then nothing has changed.
+   */
+  restore(c: SaveCopy): boolean {
+    const data: SaveData = { ...c.data, settings: { ...this.data.settings, unlockAll: c.data.settings.unlockAll, plusTest: c.data.settings.plusTest } };
+    const before = [KEY, READ_KEY].map((k) => { try { return localStorage.getItem(k); } catch { return null; } });
+    try {
+      localStorage.setItem(KEY, JSON.stringify(data));
+      localStorage.setItem(READ_KEY, c.read.join(' '));
+    } catch {
+      try {
+        [KEY, READ_KEY].forEach((k, i) => (before[i] === null ? localStorage.removeItem(k) : localStorage.setItem(k, before[i]!)));
+      } catch {
+        /* nothing was stored before either */
+      }
+      return false;
+    }
+    this.data = data;
+    clearTimeout(this.readTimer);
+    this.readTimer = 0;
+    this.read = new Set(c.read);
+    return true;
   }
 
   /** Erases progress (verdicts, shipped fixes, extras found, the New Game+ tester switch) but keeps the other settings. */
@@ -180,6 +283,14 @@ export class Store {
   }
   bestOf(caseId: string): number {
     return this.data.best?.[caseId] ?? 0;
+  }
+  /**
+   * Asks the browser not to clear this site's storage on its own when space runs low. Chromium and Safari decide
+   * without asking the player; Firefox would open a permission box over the verdict, so it is left alone.
+   */
+  private keep() {
+    if (typeof navigator === 'undefined' || typeof window === 'undefined' || 'mozInnerScreenX' in window) return;
+    void navigator.storage?.persist?.().catch(() => undefined);
   }
   /** Records a verdict's Credibility. Returns true when it beats the previous best. */
   setBest(caseId: string, credibility: number): boolean {
@@ -225,6 +336,7 @@ export class Store {
     this.data.completed.push(caseId);
     this.data.closedAt = { ...this.data.closedAt, [caseId]: Date.now() };
     this.write();
+    this.keep();
   }
   /** When a case was first closed, if the save knows. */
   closedAt(caseId: string): number | undefined {
