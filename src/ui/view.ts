@@ -11,7 +11,7 @@ import { fit, watchFit } from './fit';
 import { askInstall, forgetAll, installBy, offlineState, saveAll } from './offline';
 import { REACTION_GAP, REACTION_REST, reactionFor, reactionKeys } from '../data/reactions';
 import { LEVELS, blip, cuesInText, play, playVoice, preloadVoices, setAmbience, preloadMusic, setHeartbeat, setMusic, setMusicEnabled, setVolume, unlockAudio, type Cue, type Track, type Voice } from './audio';
-import { backgroundArt, deskArt, exactPose, propArt, spriteArt, titleArt } from './art';
+import { backgroundArt, coverArt, deskArt, exactPose, propArt, spriteArt, titleArt } from './art';
 import { RATINGS, type DictEntry } from '../data/dictionary';
 import { BIOS } from '../data/bios';
 import { TITLE_QUIPS } from '../data/titles';
@@ -262,6 +262,12 @@ const SCREEN_TAP_GUARD = 350;
 
 /** How long auto-play leaves a finished line up, in milliseconds: a breath, and then time for every character. */
 export const readingTime = (text: string, speed: AutoSpeed): number => (700 + text.length * 42) * { slow: 1.5, normal: 1, fast: 0.6 }[speed];
+
+/** A case's cover picture, or nothing until it has one. The title beside it says what a screen reader needs. */
+const coverImg = (id: string): string => {
+  const src = coverArt(id);
+  return src ? `<img class="cover" src="${src}" alt="" width="640" height="360" loading="lazy">` : '';
+};
 
 /** A short, stable name for one line of dialogue (who says it, and what), for remembering what has been read. */
 function lineKey(who: string, text: string): string {
@@ -3468,6 +3474,7 @@ export class View {
     const next = (cards.find((c) => c.progress) ?? cards.find((c) => c.status === 'new'))?.id;
     const card = (c: CaseCard) => `
       <button type="button" class="case ${c.status}${c.progress ? ' going' : ''}" data-go="${c.status === 'locked' ? '' : c.id}" ${c.status === 'locked' ? 'disabled' : ''}${c.id === next ? ' data-autofocus' : ''}>
+        ${coverImg(c.id)}
         <span class="num">Case ${esc(c.label)}</span>
         <span class="t">${esc(c.title)}</span>
         <span class="tag">${esc(c.tagline)}</span>
@@ -3491,7 +3498,7 @@ export class View {
    * A closed case's file: how it went, and its parts, so a player can go back to one scene (or to where the extras they
    * missed are) without playing the rest. Resolves with "start", "part:N" or "back".
    */
-  caseFile(f: { label: string; title: string; tagline: string; best: number; max: number; culprit?: string; fix?: string; extras?: [number, number]; parts: { kind: string; text: string; missing: number }[]; /** The case whose saved game a new run replaces. */ saved?: string }): Promise<string> {
+  caseFile(f: { id: string; label: string; title: string; tagline: string; best: number; max: number; culprit?: string; fix?: string; extras?: [number, number]; parts: { kind: string; text: string; missing: number }[]; /** The case whose saved game a new run replaces. */ saved?: string }): Promise<string> {
     const grade = f.best ? RATINGS[Math.round((f.best / f.max) * 5)] : undefined;
     const facts = [
       grade ? `<div><dt>Verdict</dt><dd>${esc(grade)} · Credibility ${f.best} of ${f.max}</dd></div>` : '',
@@ -3501,6 +3508,7 @@ export class View {
     ].join('');
     return this.screenWith(`
       <div class="select-screen file-screen">
+        ${coverImg(f.id)}
         <div class="kicker">Case ${esc(f.label)} · closed</div>
         <h2 class="long">${esc(f.title)}</h2>
         <p class="note">${esc(f.tagline)}</p>

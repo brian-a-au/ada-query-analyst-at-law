@@ -13,6 +13,7 @@ The version numbers follow [Semantic Versioning](https://semver.org/). In this g
 This release adds three ways to play. Saved games are not affected.
 
 - A closed case now opens on its case file. The file shows how you did, and it lists the parts of the case. You can go straight to one part, e.g., to find an extra you missed. Your grade does not change when you start from a part.
+- Every case has an illustrated cover. You see it on the case list and on the case file.
 - Auto-play moves the lines on for you, at one of three speeds. It never answers a question, and it waits while you look at anything else. Turn it on in the menu or with the A key.
 - You can play without a connection. Settings has a button that saves the whole game on your device, and another that frees the space again.
 - You can install the game on a phone or a computer and open it like an app.

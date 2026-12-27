@@ -61,6 +61,7 @@ async function openFile(c: Case): Promise<boolean | null> {
   const found = store.foundOf(c.plusOf ?? c.id);
   const saved = store.checkpoint && ALL_CASES.find((x) => x.id === store.checkpoint!.caseId)?.title;
   const go = await view.caseFile({
+    id: c.id,
     label: c.label ?? String(c.number),
     title: c.title,
     tagline: c.tagline,

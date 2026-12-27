@@ -598,6 +598,10 @@ body.no-shake #stage, body.no-shake #portrait.jolt { animation: none !important;
   background: var(--paper); color: var(--ink); border: 3px solid var(--ink); box-shadow: 0 6px 0 var(--ink);
   font-family: inherit; font-size: 16px; letter-spacing: 0;
 }
+/* The cover runs to the edges of the card. The card's border is outside it. */
+.case .cover { display: block; width: calc(100% + 36px); height: auto; aspect-ratio: 16 / 9; margin: -16px -18px 4px; object-fit: cover; border-bottom: 3px solid var(--ink); border-radius: 9px 9px 0 0; }
+.case.locked .cover { filter: grayscale(1); }
+.file-screen .cover { display: block; width: 100%; height: auto; margin-bottom: 16px; border: 3px solid #fff; border-radius: 12px; }
 .case .num { font-family: var(--shout); font-size: 22px; color: #d6262f; }
 .case .t { font-weight: 800; font-size: 19px; line-height: 1.2; }
 .case .tag { margin: 0; padding: 0; background: none; font-size: 14px; font-weight: 600; color: #4a4458; vertical-align: 0; white-space: normal; }
@@ -1402,6 +1406,11 @@ body.no-shake #portrait.breakdown { animation: none; }
 #screen .case.done::before { content: ''; position: absolute; left: 14px; top: -11px; width: 74px; height: 12px; border: 3px solid var(--ink); border-bottom: 0; border-radius: 8px 8px 0 0; background: var(--paper); }
 /* Full-strength ink: at 80% opacity the red fell to 3.7:1 on the paper; #a61e1e is 6.7:1. */
 .case .graded { position: absolute; right: 12px; top: 12px; max-width: 46%; padding: 2px 8px; border: 3px solid #a61e1e; border-radius: 6px; color: #a61e1e; font-family: var(--shout); font-size: 15px; letter-spacing: .04em; line-height: 1.1; text-align: center; text-transform: uppercase; transform: rotate(8deg); mix-blend-mode: multiply; }
+/* With a cover, the stamp goes on the paper beside the case number, not over a face. */
+.case:has(.cover) > * { grid-column: 1; }
+.case:has(.cover) .cover { grid-row: 1; }
+.case:has(.cover) .num { grid-row: 2; }
+.case:has(.cover) .graded { grid-row: 2; position: relative; top: 0; right: 0; justify-self: end; align-self: start; max-width: 62%; }
 .case .culprit { justify-self: end; margin: 2px -6px 0 0; max-width: 80%; padding: 6px 10px 8px; background: #fff3a8; color: #3b3320; border-radius: 2px; box-shadow: 0 3px 0 rgba(0, 0, 0, .25); transform: rotate(-2.5deg); font-weight: 800; font-size: 13.5px; font-style: italic; line-height: 1.3; }
 .case .culprit small { display: block; font-style: normal; font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: #6e6128; }
 

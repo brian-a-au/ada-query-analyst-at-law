@@ -23,6 +23,7 @@ interface ArtConfig {
   DESKS: Record<string, string>;
   PROPS: Record<string, string>;
   GAGS: Record<string, Box[]>;
+  COVERS: Record<string, { who: string[]; prompt: string }>;
   GAG_ZONE: { left: [number, number]; right: [number, number]; y: [number, number] };
 }
 // The art tool is plain JavaScript with no types of its own.
@@ -148,6 +149,18 @@ describe('sight gags in a background', () => {
       for (const b of boxes) if (side(b) && !prompt.includes(`${side(b)} quarter of the wall`)) bad.push(`${key}: the prompt does not put "${b.name}" on the ${side(b)} quarter of the wall`);
       if (!prompt.includes('is plain empty wall')) bad.push(`${key}: the prompt does not keep the middle of the wall plain`);
     }
+    expect(bad, bad.join('\n')).toEqual([]);
+  });
+
+  it('has a cover, or a prompt for one, for every case', () => {
+    const packed = (path: string) => existsSync(joinPath(__dirname, '../src/assets/art', `${path}.webp`));
+    const bad: string[] = [];
+    for (const c of CASES) {
+      const cover = art.COVERS[c.id];
+      if (!packed(`cover/${c.id}`) && !cover) bad.push(`${c.id}: no picture and no prompt`);
+      for (const who of cover?.who ?? []) if (!packed(who)) bad.push(`${c.id}: the cover asks for ${who}, which is not a picture`);
+    }
+    for (const id of Object.keys(art.COVERS)) if (!CASES.some((c) => c.id === id)) bad.push(`${id}: a cover for no case`);
     expect(bad, bad.join('\n')).toEqual([]);
   });
 

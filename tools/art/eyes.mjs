@@ -16,7 +16,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const ART = resolve(ROOT, 'src/assets/art');
 const FILE = resolve(ART, 'eyes.json');
 const MODEL = process.env.GEMINI_VISION_MODEL || 'gemini-3.8-flash';
-const NOT_PEOPLE = ['bg', 'desk', 'prop', 'card', 'title'];
+const NOT_PEOPLE = ['bg', 'cover', 'desk', 'prop', 'card', 'title'];
 
 const only = process.argv.slice(2);
 const eyes = existsSync(FILE) ? JSON.parse(readFileSync(FILE, 'utf8')) : {};
