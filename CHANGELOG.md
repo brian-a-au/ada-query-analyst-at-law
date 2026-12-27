@@ -8,6 +8,14 @@ The version numbers follow [Semantic Versioning](https://semver.org/). In this g
 - The second number changes when a release adds cases or features.
 - The third number changes when a release only fixes bugs or wording.
 
+## 1.1.1 (2026-12-26)
+
+This release adds a trailer and more recordings of the callouts. Saved games are not affected.
+
+- The game has a trailer. You can watch it on [its own page](https://brian-a-au.github.io/ada-query-analyst-at-law/trailer.html), and the README shows a silent preview.
+- Callouts that repeat no longer sound the same each time. "Because!" has five recordings for Ada and five for Hunter, and Ada has eight of "Hold it!". The game plays them in turn.
+- Two unclear callouts were recorded again: "Their IT clicked it!" and "I call the duck!".
+
 ## 1.1.0 (2026-12-26)
 
 This release adds two seasons, with twelve new cases. The game now has 36 cases in six seasons. Saved games are not affected.
