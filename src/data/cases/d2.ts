@@ -410,6 +410,10 @@ export const d2: Case = {
       onCorrect: [
         { t: 'say', who: 'ada', pose: 'point', text: '3:15, three minutes after the job finished. 14,100 customers.' },
         { t: 'say', who: 'ada', text: 'The night before, there were 14,040. We did not lose 83% of them. We gained 60.' },
+        {
+          t: 'picture', caption: 'It was not empty. It was filling.', focus: 12, to: 88,
+          alt: 'A giant fish tank in a dark server room is being filled from a pipe, and goldfish pour in with the water. A swarm of tiny robots panics at the glass with rulers and red flares. Wren leans on the tank with a mug and points at the pipe.',
+        },
         { t: 'say', who: 'rewind', pose: 'happy', text: 'It had been fine.' },
         { t: 'say', who: 'skyler', pose: 'happy', text: 'I will write to the board. "We have our customers back."' },
         { t: 'say', who: 'lena', pose: 'smug', text: 'Say "roughly", darling. Then they will know it is from us.' },

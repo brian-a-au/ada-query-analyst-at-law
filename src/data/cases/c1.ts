@@ -46,6 +46,7 @@ export function principles(id: string, stars: number[]): Evidence {
     id,
     name: "Hunter's First Principles",
     icon: '📌',
+    pic: 'first_principles',
     summary: `Five lines in marker, taped to the War Room wall. ${stars.length ? `${count} gold star${stars.length > 1 ? 's' : ''}.` : 'Nobody has read it.'}`,
     detail: `${PRINCIPLES}\n\nGold stars: ${stars.length ? stars.map((n) => `★ Principle ${n}. ${STARS[n]}`).join('\n') : 'none yet.'}`,
   };
@@ -503,6 +504,10 @@ export const c1: Case = {
         { t: 'say', who: 'hunter_consult', text: 'The tags ride in the query string. Off means they stay behind.' },
         { t: 'say', who: 'ingrid', pose: 'sweat', text: 'I asked for a shorter URL. It is very short.' },
         { t: 'say', who: 'ada', pose: 'happy', text: 'The ads worked and the customers came. The model did nothing wrong.' },
+        {
+          t: 'picture', caption: 'The luggage arrived. The shortcut cut off every tag.', focus: 26, to: 80,
+          alt: 'At an airport baggage belt, bright suitcases roll through a shiny tunnel with a huge pair of scissors at its mouth. A hill of cut luggage tags lies underneath. Ingrid winces beside it. Hunter holds a plain suitcase that could belong to anybody.',
+        },
         { t: 'react', emoji: ['↪️', '🏷️', '🎉', '🦆'] },
       ],
       hints: [

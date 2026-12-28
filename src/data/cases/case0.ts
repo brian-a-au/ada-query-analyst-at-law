@@ -639,6 +639,10 @@ export const case0: Case = {
         { t: 'say', who: 'hunter14', text: 'Skyler did not break the number. Skyler rebuilt it from nothing, without knowing it had ever existed.' },
         { t: 'say', who: 'topher', pose: 'shock', text: 'So the wall has been wrong since 10x Day. I rang a gong for a TIMEOUT?' },
         { t: 'say', who: 'hunter14', pose: 'think', text: 'A number that can never go down cannot warn you. We had a smoke alarm that only played applause.' },
+        {
+          t: 'picture', caption: 'The alarm was working. It only knew how to clap.', focus: 26, to: 74,
+          alt: "A toaster is on fire in a messy startup office. On the ceiling, the smoke alarm has sprouted two white gloves, and it claps and throws confetti. Topher thinks it is wonderful. Hunter, on a stepladder with the alarm's cover in his hand, does not.",
+        },
         { t: 'say', who: 'investor', text: '*crackle* Sorry. I was on mute. For twenty minutes.' },
         { t: 'say', who: 'investor', text: '61,000 honest users beats 1.2 million decorative ones. Promote that PM. One more question. Is any of this Big Data?' },
         { t: 'say', who: 'hunter14', pose: 'think', text: 'It is 1.2 million rows, Mr. Vance. It fits in a spreadsheet.' },

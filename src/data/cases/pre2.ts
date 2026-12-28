@@ -426,6 +426,10 @@ export const pre2: Case = {
         { t: 'say', who: 'hunter_lodge', pose: 'point', text: 'Leaving out every @potluckr.com account: zero. Friday, Saturday, Sunday. Zero.' },
         { t: 'say', who: 'topher_lodge', pose: 'shock', text: 'Zero percent of goal?!' },
         { t: 'say', who: 'hunter_lodge', text: 'We launched a product and the only people who used it were the people who built it. In a lodge. In January.' },
+        {
+          t: 'picture', caption: 'The launch party was full. Everybody there worked there.', focus: 4, to: 94,
+          alt: 'Topher opens the door of a snowy log cabin with a red carpet, balloons and a tray of drinks. The only one outside is a puzzled deer. The table behind him is full, but only with his own colleagues. Marge serves the casserole.',
+        },
         { t: 'say', who: 'marge_lodge', pose: 'think', text: 'That is not a market, dear. That is a household.' },
       ],
       wrongCut: [{ t: 'say', who: 'skyler_lodge', text: 'That still has us in it. I think. Take us out, then present. (No Credibility lost.)' }],

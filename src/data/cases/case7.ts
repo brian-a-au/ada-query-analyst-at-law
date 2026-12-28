@@ -429,6 +429,10 @@ export const case7: Case = {
       onCorrect: [
         { t: 'say', who: 'ada', pose: 'point', text: 'With test accounts excluded: 60,400 users. Exactly what Finance counted.' },
         { t: 'say', who: 'ada', text: "Brad read his dashboard out loud. His dashboard was counting 40,000 copies of asdf." },
+        {
+          t: 'picture', caption: 'Forty thousand of his fans were the same cardboard fan.', focus: 0, to: 94,
+          alt: 'Brad waves from a balcony at an enormous crowd. Every person in it is the same flat cardboard figure on a stand. In front, Tavi gives a thumbs up beside an office copier that prints more of them onto a pile.',
+        },
         { t: 'say', who: 'elliot', pose: 'happy', text: 'And the answer to the pop quiz: a user is a person. Not a row.' },
         { t: 'say', who: 'brad', spot: 'cocounsel', pose: 'shock', text: "So I am... innocent? I have never been innocent before. It's incredible. Is this how Priya felt?!" },
         { t: 'react', emoji: ['🎉', '👥', '🔥', '🦆'] },

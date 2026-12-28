@@ -567,6 +567,8 @@ const PROP_STYLE =
   'Prop sprite for a Japanese-style courtroom visual novel game. Crisp, clean black line art, flat cel shading, saturated colors. The object is centered and fills the middle of the image. Plain flat solid pure magenta background (#FF00FF) filling the whole image. No shadow on the background, no people, no border.';
 export const PROPS = {
   // Each case's deciding piece of evidence. A picture never shows a word or number its evidence text does not.
+  // Hunter's poster, in every Series C case. It shows no stars, because their number changes.
+  first_principles: `${PROP_STYLE} A large sheet of cream poster paper, handwritten in thick black marker by somebody in a hurry, held up by four strips of yellow masking tape with one corner peeling off. The only legible words are the title in capitals at the top: "ATTRIBUTION FIRST PRINCIPLES". Below it are five numbered lines, "1." to "5.", whose words are only wavy marker scribbles that cannot be read. A faint coffee ring near the bottom edge.`,
   release_notes: `${PROP_STYLE} A printed page of software release notes on a clipboard, three bullet points, one of them highlighted in yellow marker. The only legible words are "Release 4.2" at the top.`,
   warehouse_readme: `${PROP_STYLE} A laminated note taped to the side of a grey server rack, handwritten in marker: "ALL TIMESTAMPS IN UTC" with three exclamation marks, and a small sad doodle of a clock.`,
   ab_readout: `${PROP_STYLE} A printed experiment readout with two big bars side by side labelled only "A" and "B", B slightly taller, and a large rubber stamp across the page that reads "SHIP IT". No other numbers.`,

@@ -352,6 +352,10 @@ export const pre1: Case = {
       onCorrect: [
         { t: 'say', who: 'hunter13', pose: 'point', text: 'Both years, each starting from its own September. They triple by Halloween. They are back by the first week of November.' },
         { t: 'say', who: 'hunter13', text: 'Same hill. Same week. One of them had an orange button and one did not.' },
+        {
+          t: 'picture', caption: 'He pressed the button, and the tide came in. As it does.', focus: 26, to: 90,
+          alt: "A moonlit beach at Halloween. Topher, in a cloud costume, stands on a rock with his foot on a glowing red button and takes the credit for the waves behind him. Marge, in a witch's hat, sits beside a post that shows how high the tide always comes.",
+        },
         { t: 'say', who: 'duck13', spot: 'defense', text: '(On Hunter\'s desk, the duck, in a small pumpkin hat, says nothing. It has seen three Octobers.)' },
         { t: 'say', who: 'topher13', pose: 'shock', text: 'So the button did nothing?' },
         { t: 'say', who: 'marge13', pose: 'think', text: 'People cook for each other when it gets dark, dear. They did it before you had a button. They did it before you had a company.' },

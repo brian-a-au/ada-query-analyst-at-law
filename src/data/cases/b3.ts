@@ -328,6 +328,10 @@ export const b3: Case = {
       onCorrect: [
         { t: 'say', who: 'ada', pose: 'point', text: 'Recurring billing only: $11.5 million. Exactly what Bea rebuilt from the invoices.' },
         { t: 'say', who: 'ada', text: 'The $75,000 of setup fees is real money. It counts once, as services revenue.' },
+        {
+          t: 'picture', caption: 'They paid once. Lena kept the door open every month.', focus: 8, to: 50,
+          alt: 'A long street runs through all the seasons, with a bowl on the step of every house. At the first door, in the snow, a small customer puts one gold coin in the bowl. Every other bowl is empty. Lena smiles beside the next door, and Ingrid ties a red ribbon.',
+        },
         { t: 'say', who: 'elliot', pose: 'happy', text: 'The rule for the class: define a metric on a field the business cannot rename. Billing frequency. Never the label.' },
         { t: 'say', who: 'lena', pose: 'think', text: '$11.5 million. ...Roughly twelve.' },
         { t: 'say', who: 'odalys', pose: 'point', text: 'ELEVEN POINT FIVE. *prints the tape*' },

@@ -14,7 +14,7 @@ import { REACTION_GAP, REACTION_REST, cryFor, reactionFor, reactionKeys } from '
 import { LEVELS, blip, cuesInText, play, playVoice, preloadVoices, setAmbience, preloadMusic, setHeartbeat, setHeat, setMusic, setLevel, setVolume, filmCue, stopFilmCue, unlockAudio, type Cue, type Track, type Voice } from './audio';
 import type { ReviewSlide } from '../data/review';
 import { breath, pieces } from './delivery';
-import { backgroundArt, coverArt, filmArt, deskArt, exactPose, propArt, spriteArt, titleArt } from './art';
+import { backgroundArt, coverArt, filmArt, deskArt, exactPose, propArt, revealArt, spriteArt, titleArt } from './art';
 import { RATINGS, type DictEntry } from '../data/dictionary';
 import { BIOS } from '../data/bios';
 import { TITLE_QUIPS } from '../data/titles';
@@ -1480,8 +1480,56 @@ export class View {
     }
   }
 
-  /** One shot's time on screen: over when it runs out, on a tap or on a key. */
-  private filmBeat(box: HTMLElement, ms: number): Promise<'next' | 'skip'> {
+  /**
+   * What really happened, painted over the whole screen once a case is broken. It waits for a tap or a key, like a line
+   * (Auto-play moves it on). Skip mode passes one the player has seen, and stops at a new one. A picture that is missing,
+   * or that does not load in time, is left out.
+   */
+  async picture(id: string, p: { caption: string; alt: string; focus: number; to?: number }) {
+    this.checkQuit();
+    const src = revealArt(id);
+    if (!src) return;
+    const key = lineKey('picture', p.caption);
+    const read = this.store.isRead(key);
+    if (this.skipping && read) return;
+    if (this.skipping) this.setSkip(false, 'Skip stopped: a picture you have not seen.');
+    const img = new Image();
+    img.src = src;
+    const loaded = await Promise.race([img.decode().then(() => true, () => false), new Promise<boolean>((r) => window.setTimeout(() => r(false), 4000))]);
+    this.checkQuit();
+    if (!loaded) return;
+    this.store.markRead(key);
+    this.log.push({ name: '', text: p.caption, cls: this.textClass(null, p.caption) });
+    img.alt = p.alt;
+    img.className = 'shot out';
+    img.style.setProperty('--at', `${p.focus}% 45%`);
+    img.style.setProperty('--to', `${p.to ?? p.focus}% 45%`);
+    img.style.setProperty('--t', '7s');
+    const box = document.createElement('div');
+    box.className = 'film picture';
+    box.setAttribute('role', 'dialog');
+    box.setAttribute('aria-label', 'What really happened');
+    box.setAttribute('aria-describedby', 'picture-caption');
+    box.innerHTML = `<div class="shots"></div><p class="caption" id="picture-caption">${esc(p.caption)}</p><button type="button" class="skip">Continue ▶</button>`;
+    box.querySelector('.shots')!.appendChild(img);
+    const back = document.activeElement as HTMLElement | null;
+    el('#app').appendChild(box);
+    box.querySelector<HTMLButtonElement>('.skip')!.focus({ preventScroll: true });
+    this.syncInert();
+    play('perfect');
+    const auto = this.store.settings.auto;
+    try {
+      await this.filmBeat(box, auto ? Math.max(5000, readingTime(p.caption, auto)) : null);
+    } finally {
+      box.classList.add('out');
+      window.setTimeout(() => box.remove(), 500);
+      this.syncInert();
+      if (back?.isConnected) back.focus({ preventScroll: true });
+    }
+  }
+
+  /** One shot's time on screen: over when it runs out (never, without a time), on a tap or on a key. */
+  private filmBeat(box: HTMLElement, ms: number | null): Promise<'next' | 'skip'> {
     return new Promise((resolve, reject) => {
       const born = performance.now();
       const off = () => {
@@ -1511,7 +1559,7 @@ export class View {
         off();
         reject(new Quit());
       };
-      const t = window.setTimeout(() => end('next'), ms);
+      const t = ms === null ? undefined : window.setTimeout(() => end('next'), ms);
       box.addEventListener('click', tap);
       window.addEventListener('keydown', key, true);
       this.waits.add(stop);
@@ -1541,7 +1589,7 @@ export class View {
         <h2>Gallery</h2>
         <div class="kicker">${all.length} pictures unlocked. Close more cases to find the rest.</div>
         ${films.length ? `<h3>Scenes <small>${films.length}</small></h3><div class="thumbs">${films.map((f) => `<button type="button" class="thumb scene" data-go="film:${f.id}" aria-label="Watch: ${esc(f.label)}"><img src="${filmArt(`${f.id}1`) ?? ''}" alt="" loading="lazy"><span>▶ ${esc(f.label)}</span></button>`).join('')}</div>` : ''}
-        ${sections.map((s) => `<h3>${esc(s.title)} <small>${s.items.length} of ${s.items.length + s.locked}</small></h3><div class="thumbs">${s.items.map((it) => `<button type="button" class="thumb" data-i="${all.indexOf(it)}" aria-label="${esc(it.caption)}"><img src="${it.src}" alt="" loading="lazy"><span>${esc(it.caption)}</span></button>`).join('')}${s.locked ? `<span class="thumb locked" aria-hidden="true">🔒 ${s.locked} more</span>` : ''}</div>`).join('')}
+        ${sections.map((s) => `<h3>${esc(s.title)} <small>${s.items.length} of ${s.items.length + s.locked}</small></h3><div class="thumbs">${s.items.map((it) => `<button type="button" class="thumb" data-i="${all.indexOf(it)}" aria-label="${esc(it.caption)}"><img src="${it.src}" alt="" loading="lazy"><span>${esc(it.caption).replace(/_/g, '_<wbr>')}</span></button>`).join('')}${s.locked ? `<span class="thumb locked" aria-hidden="true">🔒 ${s.locked} more</span>` : ''}</div>`).join('')}
         <button type="button" data-go="back" class="back">← Back</button>
         <div class="viewer" hidden role="dialog" aria-label="Picture"><img alt=""><p class="cap"></p><div class="row"><button type="button" class="prev" aria-label="Previous">◀</button><button type="button" class="close">Close</button><button type="button" class="next" aria-label="Next">▶</button></div></div>
       </div>`, (screen) => {
@@ -4315,7 +4363,10 @@ export class View {
       (s) => {
         if (s.t === 'say') sprite(s.who, s.pose ?? 'normal');
         else if (s.t === 'scene') place(s.spot);
-        else if (s.t === 'cross') {
+        else if (s.t === 'picture') {
+          const src = revealArt(c.id);
+          if (src) urls.add(src);
+        } else if (s.t === 'cross') {
           sprite(s.witness, 'normal');
           place('witness');
         } else if (s.t === 'present' || s.t === 'locks' || s.t === 'reconcile' || s.t === 'chartcrime') sprite(s.who, 'think');

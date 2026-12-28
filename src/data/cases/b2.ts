@@ -347,6 +347,10 @@ export const b2: Case = {
       onCorrect: [
         { t: 'say', who: 'ada', pose: 'point', text: 'From the service start date: $4.0 million. The other $300,000 is real. It just belongs to Q4.' },
         { t: 'say', who: 'ada', text: 'Sade left the dates blank, because blank was true. The model could not leave a blank alone.' },
+        {
+          t: 'picture', caption: 'The meter was running. Nobody had got in yet.', focus: 24, to: 97,
+          alt: 'An empty yellow taxi waits outside a house at dusk. The smiling golden meter on its roof prints an endless bill, which Elliot reads in shock. The customer is still asleep in bed with a dog. Sade is only now ringing the doorbell.',
+        },
         { t: 'say', who: 'bea', pose: 'happy', text: 'Request 19c: closed. A smaller number again. I am starting to look forward to these.' },
         { t: 'say', who: 'hunch', pose: 'happy', text: 'I have added a test: revenue_start is never before service_start. It fails three times. Correctly. Source attached.' },
         { t: 'react', emoji: ['🎉', '🧾', '🎉', '🦆'] },

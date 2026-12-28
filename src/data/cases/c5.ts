@@ -609,6 +609,10 @@ export const c5: Case = {
       objection: 'IT NEVER DELETES!',
       onCorrect: [
         { t: 'say', who: 'ada', pose: 'point', text: 'The first run put every row in, then ran out of time on the slow part. The retry did not know that. It began again from the top.' },
+        {
+          t: 'picture', caption: 'The table was set. Then it was set again, from the top.', focus: 18, to: 60,
+          alt: 'A long banquet table is already laid. A cheerful brass clockwork butler with a key in its back sets the whole table a second time, one plate on top of another, and glasses begin to fall. Wren and Hunter rush to stop it.',
+        },
         { t: 'say', who: 'wren', pose: 'shock', text: 'So nothing went wrong. Three sensible things happened in a row.' },
         { t: 'say', who: 'astrid', text: 'And touches has no key, so nobody at the door said "you are already in here". I drew a box around that door.' },
         { t: 'say', who: 'elliot', pose: 'think', text: 'For the class: a job you can run twice and get the same result is called idempotent.' },

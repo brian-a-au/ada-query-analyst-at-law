@@ -360,6 +360,10 @@ export const d4: Case = {
               { t: 'say', who: 'ada', text: 'The six memos are one source, copied six times.' },
               { t: 'say', who: 'brad', pose: 'sweat', text: 'But they all agreed with each other!' },
               { t: 'say', who: 'elliot', pose: 'think', text: 'For the class: a room full of mirrors is not a crowd.' },
+              {
+                t: 'picture', caption: 'It was a very good crowd, for one robot and some mirrors.', focus: 10, to: 52,
+                alt: 'Brad throws up his arms for a cheering crowd. It is one small robot, Echo, on a wooden box, and its reflection in six tall mirrors. Ada looks out from behind the last mirror.',
+              },
             ],
           },
           tell: {
@@ -383,6 +387,10 @@ export const d4: Case = {
             { t: 'say', who: 'mika', pose: 'sweat', text: 'I thought that mine was up to the original.' },
             { t: 'say', who: 'brad', pose: 'sweat', text: 'But they all agreed with each other!' },
             { t: 'say', who: 'elliot', pose: 'think', text: 'For the class: a room full of mirrors is not a crowd.' },
+            {
+              t: 'picture', caption: 'It was a very good crowd, for one robot and some mirrors.', focus: 10, to: 52,
+              alt: 'Brad throws up his arms for a cheering crowd. It is one small robot, Echo, on a wooden box, and its reflection in six tall mirrors. Ada looks out from behind the last mirror.',
+            },
             { t: 'react', emoji: ['🪞', '6️⃣', '1️⃣'] },
           ],
         },

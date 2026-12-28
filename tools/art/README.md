@@ -151,6 +151,8 @@ To make a case cover, write its scene in `COVERS` in `config.mjs`, then run `npm
 
 To make a shot of a season scene, write it in `FILM` in `films.mjs` and its caption in `src/data/films.ts`. Then run `npm run art -- films <shot>` and `npm run art -- pack <shot>`. A phone shows only a slice of the picture, so check the `focus` of each shot on a phone.
 
+To make the picture of what really happened in a case, write it in `REVEALS` in `reveals.mjs`, and add a `picture` step with its caption and description to the case. Then run `npm run art -- reveals <case id>` and `npm run art -- pack <case id>` (this packs the cover again too, with the same result). It must have no words or numbers in it. Look at both ends of the phone's slice (`focus` and `to`). To correct one, use `fix reveal/<case id>`.
+
 To change one thing in a finished background or cover, use `npm run art -- fix <spot or case id> "what to change"`. It edits the picture and keeps the old one in `art-src/bg-before/`. `npm run art -- pack <names>` packs only what you name.
 
 Check each prop against its evidence text: a picture never shows a word or number the evidence does not. Topher's broken pose is Case 0 only, so a snapped mallet is fine there.

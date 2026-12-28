@@ -306,6 +306,8 @@ export class Game {
       case 'react':
         // First names only, like a reaction tooltip. An id that is not in the cast is shown as written ("?").
         return this.view.react(s.emoji, s.by?.map((id) => (this.c.cast[id]?.name ?? id).replace(/^Data /, '').split(' ')[0]!));
+      case 'picture':
+        return this.view.picture(this.baseId, s);
       case 'gain': {
         // Handing over something the player already holds is not news.
         if (this.owned.has(s.evidence)) return;

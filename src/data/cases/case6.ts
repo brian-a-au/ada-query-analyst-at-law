@@ -332,6 +332,10 @@ export const case6: Case = {
         { t: 'say', who: 'ada', pose: 'point', text: 'Split by coupon. HUSTLE100 went from 5 trials a week to 1,900. The climb starts the week the forum post went up.' },
         { t: 'say', who: 'ada', text: 'Its conversion is 0%. Of course it is. Those accounts are free forever, so they never need to pay.' },
         { t: 'say', who: 'ada', text: "Ingrid's code, TRYSIGH, converts at 22%. That's better than people with no code at all." },
+        {
+          t: 'picture', caption: 'One old coupon. Good for everything. Good forever.', focus: 16, to: 65,
+          alt: 'Elliot points a red pen into a broom closet. A crowd of small people in pajamas lives inside, with bunk beds, washing lines and noodles, and each one waves the same golden ticket. Odalys stands at the door in shock, her calculator tape on the floor.',
+        },
         { t: 'say', who: 'elliot', pose: 'happy', text: 'One group sank the whole average. Ada showed her work. A-plus.' },
         { t: 'say', who: 'brad', pose: 'shock', text: 'So the blimp... WORKS?!' },
         { t: 'say', who: 'ingrid', pose: 'happy', text: 'Vindicated. Elevated. Inflated.' },

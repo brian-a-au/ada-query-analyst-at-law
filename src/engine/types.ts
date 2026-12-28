@@ -91,6 +91,13 @@ export type Step =
   | { t: 'shout'; who: string; text: string }
   /** Emoji reactions. In Slack they land on the newest message, each with the name of who added it: `by[i]` is a character id (or any label, such as "?") for `emoji[i]`. Anywhere else they float up the screen. */
   | { t: 'react'; emoji: string[]; by?: string[] }
+  /**
+   * What really happened, painted full screen: `src/assets/art/reveal/<case id>.webp`, one per case, prompt in
+   * `tools/art/reveals.mjs`. It goes in the `onCorrect` that breaks the case, after the player's explanation, and waits
+   * for a tap. `alt` says what is in the picture. `focus` and `to` are where a phone's slice of it starts and ends, in
+   * percent of the width.
+   */
+  | { t: 'picture'; caption: string; alt: string; focus: number; to?: number }
   | { t: 'gain'; evidence: string; text?: string }
   /** Evidence changes under the player: `from` leaves the Evidence Drive and `to` replaces it, marked new. */
   | { t: 'update'; from: string; to: string; text?: string }

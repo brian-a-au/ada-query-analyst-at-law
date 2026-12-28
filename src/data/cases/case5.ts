@@ -351,6 +351,10 @@ export const case5: Case = {
       onCorrect: [
         { t: 'say', who: 'ada', pose: 'point', text: 'From 500 customers picked at random: 46% promoters, 15% detractors. NPS 31.' },
         { t: 'say', who: 'ada', text: "The pop-up's 94 is real, but it only describes people in the middle of clicking a heart." },
+        {
+          t: 'picture', caption: 'They only asked people in the middle of saying yes.', focus: 44, to: 95,
+          alt: 'Under a wedding arch full of roses, Ingrid holds a golden microphone up to a beaming bride and groom. Behind a fence on both sides, rows of people stand with their arms folded. Nobody has asked them. Mateo points at them in alarm.',
+        },
         { t: 'say', who: 'hunch', pose: 'smug', text: 'This one is called selection bias. How you choose who to ask decides what you hear. I always say that.' },
         { t: 'say', who: 'skyler', pose: 'sweat', text: "31. It doesn't have the same... height." },
         { t: 'say', who: 'mateo', pose: 'happy', text: 'How might we feel great about 31? It is honestly a good score for software!' },

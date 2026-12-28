@@ -363,6 +363,10 @@ export const ai1: Case = {
         { t: 'say', who: 'ada', pose: 'point', text: 'Joined on account_id, the key in the data model: one match per customer. $2,090. Exactly what Finance says.' },
         { t: 'say', who: 'ada', text: "Joined on vibes, every customer also collected invoices from look-alike companies. Acme Corp got Acme Corporation's bill." },
         { t: 'say', who: 'ada', text: 'A thousand customers, two thousand matches. Every dollar counted about twice.' },
+        {
+          t: 'picture', caption: "Everyone who looked alike got everyone's bill.", focus: 28, to: 92,
+          alt: "Hunch, in a mail carrier's cap, salutes proudly on a quiet street. At every mailbox stands the same small person in the same round hat, buried in everybody else's letters. Elliot covers his face with one hand.",
+        },
         { t: 'say', who: 'elliot', pose: 'smug', text: 'Names are not keys. It is in the docs. It has been in the docs since before Hunch was installed.' },
         { t: 'say', who: 'hunch', pose: 'sweat', text: 'In my defense, nobody told me there were docs.' },
         { t: 'say', who: 'elliot', pose: 'think', text: 'That is the first accurate thing you have said today. See me after.' },

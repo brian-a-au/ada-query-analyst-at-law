@@ -414,6 +414,10 @@ export const case8: Case = {
         { t: 'say', who: 'ada', text: 'With a comment: "make it pop".' },
         { t: 'say', who: 'skyler', pose: 'shock', text: 'NNNNGH!' },
         { t: 'react', emoji: ['😱', '😱', '🔥', '😱', '🦆'] },
+        {
+          t: 'picture', caption: 'The judge did it, in the boardroom, with the keyboard.', focus: 10, to: 70,
+          alt: 'A dark boardroom at night. Ada shines a flashlight on Skyler, who stands on a chair in his socks, caught with a bicycle pump. Its hose blows up one golden cell of the giant spreadsheet on the wall until it bulges like a balloon.',
+        },
         { t: 'say', who: 'skyler', pose: 'sweat', text: 'It was midnight. The number in that cell looked small on the big screen. I typed in the forecast. I was going to change it back!' },
         { t: 'say', who: 'skyler', pose: 'sweat', text: 'I just... forgot. Because I never read the pre-read. Even my own.' },
         { t: 'say', who: 'hunch', pose: 'smug', text: "I'd like it noted that March 2nd was a Tuesday. I SAID TUESDAY." },

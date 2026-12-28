@@ -382,6 +382,10 @@ export const b1: Case = {
       onCorrect: [
         { t: 'say', who: 'ada', pose: 'point', text: 'Signed contracts only: 24 deals. $2.9 million. That is the number.' },
         { t: 'say', who: 'ada', text: 'The other $1.3 million is real pipeline. It is just not bookings yet.' },
+        {
+          t: 'picture', caption: 'Seven deals said yes. None of them said it with a pen.', focus: 14, to: 50,
+          alt: 'Seven chairs stand around a long meeting table. In each one floats a golden thumbs-up balloon, with an unsigned contract and an unused pen in front of it. Val sprays champagne. Bea searches an open book with a magnifying glass and finds nothing.',
+        },
         { t: 'say', who: 'bea', pose: 'happy', text: 'Request 12a: closed. Corrected figure accepted. Nobody has ever handed me a smaller number on purpose before.' },
         { t: 'say', who: 'observer', pose: 'think', text: '2.9. Is that an AI number?' },
         { t: 'say', who: 'hunch', pose: 'happy', text: 'No. I counted. 24 rows, 24 signatures. Source attached.' },

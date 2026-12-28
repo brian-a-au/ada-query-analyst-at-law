@@ -558,6 +558,10 @@ export const d1: Case = {
         { t: 'say', who: 'ada', pose: 'point', text: 'The warning is here, under D. The last line says "Linked to a file: No".' },
         { t: 'say', who: 'dewey', pose: 'happy', text: 'D is for "deprecated". And for "don\'t".' },
         { t: 'say', who: 'ada', text: 'The warning was kept. It was just nowhere near the thing it warns about.' },
+        {
+          t: 'picture', caption: 'The label said USE THIS. The warning was filed under D.', focus: 38, to: 96,
+          alt: 'Dispo, a cheerful robot, takes a very old, mouldy lunch box out of a fridge full of fresh ones, because it has a golden bow and a tiny crown. Elliot runs to stop it. Far behind him, Dewey neatly files the warning sign in a drawer.',
+        },
         { t: 'say', who: 'dispo', pose: 'sweat', text: 'I never looked under D. I looked in the bucket.' },
         { t: 'say', who: 'elliot', pose: 'think', text: 'For the class: an agent needs two kinds of context. What the words mean, and what everybody knows.' },
         { t: 'say', who: 'elliot', text: 'The first kind I wrote down. The second kind was in a thread about soup.' },

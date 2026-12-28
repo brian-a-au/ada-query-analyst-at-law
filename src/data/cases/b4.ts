@@ -320,6 +320,10 @@ export const b4: Case = {
       onCorrect: [
         { t: 'say', who: 'ada', pose: 'point', text: 'Grouped by parent company: 13 new customers. None lost. And Halden renewed, up from $540K to $600K.' },
         { t: 'say', who: 'ada', text: 'The revenue was always right. The story was wrong twice: one fake new logo, three fake losses.' },
+        {
+          t: 'picture', caption: 'Three old customers, one new sweater. Nobody left.', focus: 96, to: 50,
+          alt: 'Chip rolls out a red carpet and throws confetti for a brand new customer. It is three old friends squeezed into one enormous sweater, with their well-travelled suitcases beside them. Bea holds the farewell flowers and stares.',
+        },
         { t: 'say', who: 'elliot', pose: 'happy', text: 'For the class: an ID is not an identity. Give every account a parent, and count customers at the top of the tree.' },
         { t: 'say', who: 'bea', pose: 'happy', text: 'Request 31a and 31b: closed. Your retention is better than your own deck says. That is a first for me.' },
         { t: 'say', who: 'hunch', pose: 'happy', text: 'I know a little about being counted as four things. Source: me.' },

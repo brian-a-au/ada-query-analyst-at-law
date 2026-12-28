@@ -380,6 +380,10 @@ export const c7: Case = {
         { t: 'say', who: 'ada', pose: 'point', text: 'All 42 days. One spike on day 9, then a month that nobody looked at.' },
         { t: 'say', who: 'ada', text: 'Day 42: plus 14%, somewhere between plus 4% and plus 24%.' },
         { t: 'say', who: 'ada', pose: 'happy', text: 'The ads work. They just do not triple anything.' },
+        {
+          t: 'picture', caption: 'The race was 42 laps. She gave out the trophy on lap nine.', focus: 98, to: 44,
+          alt: 'At a racetrack on Halloween, Ingrid, dressed as a mad scientist, runs along the track and hangs a golden victory wreath on a startled horse. The race is still going on all around them. Remi watches from an empty stand with binoculars and worries.',
+        },
         { t: 'say', who: 'remi', pose: 'happy', text: '14%. I said it with a straight face. In a bell curve.' },
       ],
       hints: [
