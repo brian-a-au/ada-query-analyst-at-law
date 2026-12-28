@@ -293,6 +293,10 @@ export const ai3: Case = {
         { t: 'say', who: 'ada', pose: 'point', text: 'Reading all 48 million rows: California 22%, Texas 11%, New York 9%. Ohio: 3%.' },
         { t: 'say', who: 'ada', text: 'The table is sorted by signup date, oldest first. So the first 1,000 rows all belong to our very first customers.' },
         { t: 'say', who: 'ada', pose: 'smug', text: 'And according to our own About page, those were your classmates at Ohio State, Skyler. They signed up for pizza.' },
+        {
+          t: 'picture', caption: 'Hunch met the front row and described the whole stadium.', focus: 24, to: 76,
+          alt: 'In a packed stadium, Hunch holds a magnifying glass up to five friends who share a pizza on the front bench, and gives a thumbs up. Elliot points a red pen at the many thousands of people in the seats behind them.',
+        },
         { t: 'say', who: 'skyler', pose: 'shock', text: 'Go Buckeyes. ...Oh no.' },
         { t: 'say', who: 'sade', pose: 'happy', text: 'Gerald is in Oregon. I have said this. I shall be saying it again at lunch.' },
         { t: 'say', who: 'hunch', pose: 'sorry', text: 'I should have said how much I read. "Based on the first 1,000 rows." That is all it would have taken.' },

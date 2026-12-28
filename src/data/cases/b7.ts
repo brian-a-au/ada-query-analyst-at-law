@@ -327,6 +327,10 @@ export const b7: Case = {
       onCorrect: [
         { t: 'say', who: 'ada', pose: 'point', text: 'On a cash basis: $6.6 million in December. $750,000 after January 15. Out of cash in March.' },
         { t: 'say', who: 'ada', pose: 'sweat', text: 'Three months. Not eleven.' },
+        {
+          t: 'picture', caption: 'The plan expected 36 small bills. They all came on one day.', focus: 4, to: 50,
+          alt: 'The doors of an old bank burst open in the snow, and a crowd of smiling banknotes marches in all at once. They were expected one at a time, so there is a single tiny chair and one small cookie on a plate. Kofi is horrified. Lena hugs a piggy bank.',
+        },
         { t: 'narrate', text: '(Nobody reacts in Slack. Even the duck is typing, then not typing.)' },
         { t: 'say', who: 'elliot', pose: 'think', text: 'For the class. Accrual tells you whether the business works. Cash tells you whether it survives. Runway is always the second one.' },
         { t: 'say', who: 'kofi', pose: 'sweat', text: 'I have added a tab. It is called "payment dates". It is tab one now.' },

@@ -344,6 +344,10 @@ export const b6: Case = {
       onCorrect: [
         { t: 'say', who: 'ada', pose: 'point', text: 'With the cloud bill in cost of revenue: gross margin is 74%. Still good. Just not glowing.' },
         { t: 'say', who: 'ada', text: 'And Team Offsites spent $20,000. Half on bowling and a room they may still be in, half on the agent that booked it.' },
+        {
+          t: 'picture', caption: 'Somebody invited the data center to bowling night.', focus: 14, to: 78,
+          alt: 'In a neon bowling alley, an enormous server rack in bowling shoes and a party hat has flattened its bench and lifts a ball. Small paper teammates cheer around its feet. Desmond and Yuki stare up at it in shock.',
+        },
         { t: 'say', who: 'elliot', pose: 'happy', text: 'For the class: classify a cost by what it is FOR, not by what its tag happens to be called.' },
         { t: 'say', who: 'bea', pose: 'happy', text: 'Request 52a: closed. 74% I believe. 84% I would have had to visit the data center myself.' },
         { t: 'react', emoji: ['🎉', '💅', '🎉', '🦆'] },

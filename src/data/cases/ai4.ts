@@ -259,6 +259,10 @@ export const ai4: Case = {
         { t: 'say', who: 'ada', pose: 'point', text: 'Stitched by email and phone: four rows, one Pat. One person started. One person finished.' },
         { t: 'say', who: 'ada', text: 'Hunch counted every channel as a new person. So one customer who finished looked like four people, three of whom gave up.' },
         { t: 'say', who: 'ada', pose: 'smug', text: 'Do that for everyone, and 40,000 "people" turn out to be 12,200 customers. 10,000 of them finished. That is 82%, not 25%.' },
+        {
+          t: 'picture', caption: 'One customer. Four shadows. Hunch counted the shadows.', focus: 16, to: 58,
+          alt: 'Pat stands in front of a white wall and waves shyly. Four lamps throw four very different shadows of Pat: a spy in a hat, someone on a phone, someone on an old telephone and someone with a briefcase. Hunch looks at the shadows and writes them all down.',
+        },
         { t: 'say', who: 'dana', pose: 'happy', text: '// 82%. the redesign stays. told you: real, whole people.' },
         { t: 'say', who: 'brad', pose: 'shock', text: 'But... Hunch told ME completion was 61%! In the app!' },
         { t: 'say', who: 'sade', pose: 'think', text: 'It emailed me 90.' },

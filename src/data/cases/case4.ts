@@ -343,6 +343,10 @@ export const case4: Case = {
         { t: 'say', who: 'ada', pose: 'point', text: 'Among customers who left, 85% wanted one thing: Export to CSV. Only 5% cared about Smart Folders.' },
         { t: 'say', who: 'ada', text: 'The survey only reached people who stayed. Of course they love Smart Folders. It\'s part of why they stayed.' },
         { t: 'say', who: 'ada', text: 'Then the roadmap spent a whole quarter on folders, and cut the export button the leavers were asking for.' },
+        {
+          t: 'picture', caption: 'They asked the guests who were still at the party.', focus: 13, to: 90,
+          alt: 'Sade pulls back a curtain at an office party. Outside in the rain, a large crowd with suitcases points at a door that is chained and padlocked. Inside, Mateo smiles with a microphone and interviews four small guests in party hats, who hug folders.',
+        },
         { t: 'say', who: 'hunch', pose: 'smug', text: "It has a name: survivorship bias. You only heard from the survivors. I knew that the whole time." },
         { t: 'say', who: 'priya', pose: 'shock', text: 'The export ticket is three years old. It has 400 upvotes. I thought those were... decorative.' },
         { t: 'say', who: 'brad', pose: 'shock', text: 'So the 82% were real... and useless?!' },

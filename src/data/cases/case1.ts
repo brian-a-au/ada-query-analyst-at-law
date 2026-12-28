@@ -390,6 +390,10 @@ export const case1: Case = {
         { t: 'say', who: 'ada', pose: 'point', text: 'The dashboard only counts signup_completed. On Tuesday, Sam renamed it to user_signed_up.' },
         { t: 'say', who: 'ada', text: 'Count both names and the line goes flat. It matches billing, day for day.' },
         { t: 'say', who: 'ada', text: "And the 240 or so a day the old chart still saw? That's people on old versions of the mobile app, still sending the old name." },
+        {
+          t: 'picture', caption: 'The signups never stopped. They came in under a new name.', focus: 36, to: 90,
+          alt: "An old computer monitor sits on a stool and counts people at a dusty old door, where only a few with old phones come in. Behind its back a cheerful crowd streams in through a new blue door. Sam stands beside the new door with a screwdriver, sweating.",
+        },
         { t: 'say', who: 'brad', pose: 'shock', text: "So the line went down because... the line couldn't SEE?!" },
         { t: 'say', who: 'priya', pose: 'happy', text: "Result: my onboarding didn't break anything! Ada, I HAVE AN R!" },
         { t: 'say', who: 'hunch', pose: 'smug', text: "I'd like it noted that I said Tuesday." },

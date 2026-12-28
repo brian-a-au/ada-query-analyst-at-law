@@ -443,6 +443,10 @@ export const pre0: Case = {
       objection: 'I ACCUSE!',
       onCorrect: [
         { t: 'say', who: 'hunter_mm', pose: 'point', text: 'Professor COUNT(*), in the poll_taps table, with the changed votes. It counted every tap, and a changed mind is two taps.' },
+        {
+          t: 'picture', caption: 'Three guests changed their minds. The TV kept both.', focus: 0, to: 62,
+          alt: "In a candlelit manor, a smug old television in a detective's hat points a gloved hand at the butler. Three small guests have walked across the room to vote again, but their glowing ghosts are still voting where they stood before. Hunter, in a straw hat, begins to understand.",
+        },
         { t: 'say', who: 'percival', pose: 'happy', text: 'Bravo! In nine years of murders, nobody has ever accused a function. Usually they say the butler.' },
         { t: 'say', who: 'imogen', pose: 'happy', text: 'I will fix it tonight. For votes, each guest’s last tap. For dishes, every tap. Two definitions. Both written down.' },
         { t: 'react', emoji: ['🎉', '🃏', '🧾', '🦆'] },

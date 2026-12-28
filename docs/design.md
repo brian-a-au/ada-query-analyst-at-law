@@ -389,13 +389,14 @@ Fixed in the continuity pass: Case 1 was dated November, after Case 2's October;
 - **Objection cut-ins.** Each shout gets a slanted strip with the shouter's face, so it lands like a punch. Press is left plain.
 - **Lighting.** Late cases in the Data Room are at dusk, Finance is always at night, the 2013 office flickers orange, the lodge is cold, the dock has snow and the manor is lit by candles.
 - **Season cards.** A title card opens each season with its name and a one-line premise, over key art with no people and no text.
-- **The Gallery.** After the story, everything you met: people, rooms, evidence and season cards.
+- **The Gallery.** After the story, everything you met: people, rooms, evidence, what really happened and season cards.
 - **The breakdown face.** Seventeen witnesses get a pose of their own for the moment the lie breaks. Topher's mallet snaps.
 - **Deciding evidence has pictures.** Each case's key document gets a picture, and the picture never shows a word or number the evidence does not.
 - **Hunch's evidence.** In Series AI Case IV Hunch helpfully hands over a Customer 360 Profile that proves the whole case. Its only source is itself. Presenting it costs a bar, Elliot calls it a rumour with a citation, and from then on the drive labels it. A right answer with no source is still a rumour.
 
 ## The depth and drama round
 
+- **What really happened.** When a case is broken, one painted picture shows the cause as a joke, e.g., a dashboard that counts people at the old door while the crowd comes in through the new one. The player has already explained the answer by then, so the picture never replaces the explanation. Every case has one.
 - **Season scenes.** Each season opens with three painted shots and closes with two, with one caption each and one piece of music. The opening music lands on the season's title card. A scene plays once, can be skipped, and can be watched again in the Gallery.
 - **The music follows the testimony.** It starts quiet and dull. As the player hears and presses more statements, it gets brighter and the drums come in. It rises with what the player has done and never with where the lie is, so nobody can listen for the answer.
 - **Puzzles in more seasons.** The puzzles that were used only once are now in nine more cases. The accusation is in Series B Case 5, Series C Case 5 and Series D Case I. The goal with gaps is in Series A Case 7, Series AI Case II and Pre-Seed Case −2. The player takes the stand in Series A Case 8 and Pre-Seed Case −1. The join is in Series B Case 6.

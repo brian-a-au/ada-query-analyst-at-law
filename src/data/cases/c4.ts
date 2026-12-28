@@ -376,6 +376,10 @@ export const c4: Case = {
       onCorrect: [
         { t: 'say', who: 'ada', pose: 'point', text: '09:00:04. Four seconds after delivery, all nine links in six seconds. That is LinkGuard, not a person.' },
         { t: 'say', who: 'ada', text: "Brightwell's champion read the newsletter after lunch. By then the deal was already moving." },
+        {
+          t: 'picture', caption: 'Our most loyal reader. It has never read a word.', focus: 8, to: 70,
+          alt: "A big steel robot in a guard's cap works through a mountain of mail with six arms and presses a finger on every letter. It reads none of them. The customer eats a sandwich in the corner. Mika has brought it a cake. Sade points a thumb at the robot.",
+        },
         
         { t: 'say', who: 'elliot', pose: 'smug', text: 'Three honest models, three answers. None of them could have fixed a click that no person made.' },
       ],

@@ -4,7 +4,7 @@ import { Game } from './engine/game';
 import { definitionsOf, extrasOf, MAX_CREDIBILITY, peopleIn, walkSteps } from './engine/walk';
 import { partCheckpoint, partsOf, type Part } from './engine/parts';
 import { backToTitle, caseListed, caseOpen, expansionsShown, orgShown, recaps, seasonPlates, storyState, studyOpen, titleSigns, titleStage } from './engine/progress';
-import { artIn, backgroundArt, exactPose, propArt, spriteArt } from './ui/art';
+import { artIn, backgroundArt, exactPose, propArt, revealArt, spriteArt } from './ui/art';
 import type { Case } from './engine/types';
 import type { Store } from './engine/save';
 import { Quit, type CaseCard, type View } from './ui/view';
@@ -173,6 +173,7 @@ function gallery() {
     { title: 'People', items: people, locked: peopleLocked },
     { title: 'Rooms', items: rooms, locked: roomKeys.length - rooms.length },
     { title: 'Evidence', items: [...pics.values()], locked: artIn('prop').length - pics.size },
+    { title: 'What really happened', items: closed.filter((c) => !c.plusOf && revealArt(c.id)).map((c) => ({ src: revealArt(c.id)!, caption: c.title })), locked: artIn('reveal').filter((id) => !closed.some((c) => c.id === id)).length },
     { title: 'Season cards', items: cards.filter((k) => seasons.includes(k.slice(5) as Case['season'])).map((k) => ({ src: backgroundArt(k)!, caption: SEASONS[k.slice(5) as Case['season']] ?? k })), locked: cards.filter((k) => !seasons.includes(k.slice(5) as Case['season'])).length },
   ].filter((s) => s.items.length || s.locked);
 }

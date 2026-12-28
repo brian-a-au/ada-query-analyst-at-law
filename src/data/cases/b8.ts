@@ -389,6 +389,10 @@ export const b8: Case = {
         { t: 'say', who: 'ada', pose: 'point', text: 'Lindenhof GmbH. Signed for €100,000. Exported as $108,000. That is the number. Not $116,640.' },
         { t: 'say', who: 'ada', text: 'Across every euro contract: $3.0 million, not $3.24. Total ARR is $11.5 million.' },
         { t: 'say', who: 'ada', pose: 'think', text: 'The deck is wrong by $240,000. The true number is lower. I am not going to argue for the higher one.' },
+        {
+          t: 'picture', caption: 'The sugar was already in. The workbook added it again.', focus: 40, to: 90,
+          alt: 'In the office kitchen, a small robot and a smiling spreadsheet each hold up an empty sugar spoon, very pleased with themselves. Elliot has just tasted the coffee and clutches his throat. Odalys holds up two fingers.',
+        },
         { t: 'say', who: 'odalys', pose: 'happy', text: 'Eleven point five. To the dollar. *prints the tape, hands it to Bea*' },
         { t: 'say', who: 'bea', pose: 'happy', text: 'Request 99: closed. Eight days, eight corrections. Almost all of them went against you, and you volunteered every one.' },
         { t: 'say', who: 'bea', text: 'I audit forty companies a year. The numbers are always wrong. What I am really checking is what happens when someone finds out.' },

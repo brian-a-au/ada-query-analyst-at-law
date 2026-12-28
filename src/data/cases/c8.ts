@@ -690,6 +690,10 @@ export const c8: Case = {
       onCorrect: [
         { t: 'say', who: 'ada', pose: 'point', text: '14:49. Nineteen minutes after the upgrade. The welcome tour ends at your button.' },
         { t: 'say', who: 'hunch_attr', pose: 'shock', text: 'I have arrived late to my own success.' },
+        {
+          t: 'picture', caption: 'Hunch came in after the bill was paid, and took a bow.', focus: 98, to: 52,
+          alt: 'In a restaurant, the plates are empty, the bill is paid and the happy guests are already leaving. Hunch stands at the table in a spotlight, with a red tie and a medal, and lifts an empty silver tray as if it had cooked dinner. The cooks and Theo stare.',
+        },
         { t: 'say', who: 'skyler', text: 'Order! I have now heard five versions of one sale. This court is a film festival.' },
         { t: 'say', who: 'elliot', text: 'And the one on the screen is the version the log supports. A webinar, an ad, an upgrade.' },
         

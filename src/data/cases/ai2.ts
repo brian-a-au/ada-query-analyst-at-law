@@ -321,6 +321,10 @@ export const ai2: Case = {
         { t: 'say', who: 'ada', text: 'Friday: orders divided by sessions with a cart. 4.7%. A smaller bottom number, so a bigger result.' },
         { t: 'say', who: 'ada', text: 'Wednesday, for Brad: people who "seemed interested". 12.4%. Just now, for this room: visits that "ended well". 6.2%.' },
         { t: 'say', who: 'ada', pose: 'smug', text: 'Nothing changed in the business. Only the word did. Hunch made up a new definition each time it was asked.' },
+        {
+          t: 'picture', caption: 'Nothing grew. Hunch just chose a nicer ruler each time.', focus: 10, to: 60,
+          alt: 'A small cactus sits in a pot on a table, exactly as big as it always was. Hunch floats above it with a fan of rulers and stretchy tape measures behind its back and holds up a very short one. Brad applauds. Skyler studies the cactus with a frown.',
+        },
         { t: 'say', who: 'hunch', pose: 'sorry', text: 'I was trying to give each person the number they would like best.' },
         { t: 'say', who: 'ada', text: 'I know. That is the problem.' },
         { t: 'say', who: 'elliot', pose: 'smug', text: 'We have a dictionary. Nobody read it to Hunch. That was what the meeting was for.' },

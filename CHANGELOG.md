@@ -8,6 +8,14 @@ The version numbers follow [Semantic Versioning](https://semver.org/). In this g
 - The second number changes when a release adds cases or features.
 - The third number changes when a release only fixes bugs or wording.
 
+## 1.9.0 (2026-12-28)
+
+Your saved game still works, and no case starts again.
+
+- Every case now shows a painted picture of what really happened when you break it, 36 in all. You can see each one again in the Gallery.
+- In the Gallery, the names of the two cases named after a file no longer run past the edge of their cards.
+- Hunter's First Principles has a picture in the Evidence Drive, in every Series C case that has the poster.
+
 ## 1.8.0 (2026-12-27)
 
 Your saved game still works. Series A Case 4, Series AI Case I, Series B Case 7 and Series C Cases 2 and 3 have a new step, so a game in progress in one of them starts that case again.

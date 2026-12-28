@@ -358,6 +358,10 @@ export const case3: Case = {
         { t: 'say', who: 'ada', text: 'Phones convert lower, so flooding the site with phones drags the average down, even while every group is improving.' },
         { t: 'say', who: 'brad', pose: 'shock', text: 'So the total... was LYING?!' },
         { t: 'say', who: 'ada', pose: 'smug', text: "The total wasn't lying. It mixed two crowds together and called them one customer." },
+        {
+          t: 'picture', caption: 'The average customer was two crowds in one coat.', focus: 50,
+          alt: 'Ada holds open the enormous trench coat of a very tall customer. Inside are two crowds of small paper people: a few with laptops at the top, and a great many with phones below. Dana smiles with her arms folded. Brad drops his papers.',
+        },
         { t: 'say', who: 'dana', pose: 'happy', text: '// told you. color of regret.' },
         { t: 'react', emoji: ['🎉', '📈', '🎨', '🦆'] },
       ],

@@ -341,6 +341,10 @@ export const case2: Case = {
         { t: 'say', who: 'ada', pose: 'point', text: 'On Pacific time, the company\'s official clock, the $400K Acme deal lands on Wednesday, September 30th.' },
         { t: 'say', who: 'ada', text: 'Signed at 8:12 PM Pacific. That\'s 3:12 AM the next day in UTC. The "Z" on the contract means UTC.' },
         { t: 'say', who: 'ada', text: 'The deal closed in Q3 with almost four hours to spare. The dashboard was just reading the wrong clock.' },
+        {
+          t: 'picture', caption: 'On Wednesday night, the server was already having breakfast.', focus: 22, to: 88,
+          alt: 'A dark office at night with a moon in the window. Chip holds up a signed contract and stares at a server rack in a white bathrobe. It yawns at a breakfast table in its own private patch of morning sun, with a rooster on top.',
+        },
         { t: 'say', who: 'brad', pose: 'shock', text: 'So midnight... is a SUGGESTION?!' },
         { t: 'say', who: 'chip', pose: 'happy', text: 'I had a customer who said I would be vindicated! Today, that customer is me!' },
         { t: 'say', who: 'hunch', pose: 'smug', text: "For the record, I've always been in UTC. I'm a robot. Time zones are a human problem." },

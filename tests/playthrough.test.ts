@@ -95,6 +95,7 @@ function player(c: Case, mode: Mode, opts: { quitAt?: number; fix?: number; wron
     async seasonCard() { tick('seasonCard'); },
     async verdict() { tick('verdict'); },
     async film() { tick('film'); return true; }, endFilm: quiet,
+    async picture() { tick('picture'); log.push('[picture]'); },
     async shout() { tick('shout'); },
     async react() { tick('react'); },
     async tension() { tick('tension'); },
@@ -277,6 +278,8 @@ describe.each([...CASES, ...PLUS_CASES, ...FIXTURES].map((c) => [c.id, c] as con
     const { store, log } = await play(c, 'clean');
     expect(store.isCompleted(c.id)).toBe(true);
     expect(log).not.toContain('[lose]');
+    // What really happened is shown once, whichever way the case was broken, and in New Game+ too.
+    if (!FIXTURES.includes(c)) expect(log.filter((x) => x === '[picture]').length).toBe(1);
   });
 
   it('survives hints, wrong answers and game overs', async () => {

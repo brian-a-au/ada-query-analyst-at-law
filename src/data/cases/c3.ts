@@ -289,6 +289,10 @@ export const c3: Case = {
               { t: 'say', who: 'mei', pose: 'sweat', text: 'The phone picker. "Podcast" is the first option, and it is already selected. Here is the config.' },
               { t: 'gain', evidence: 'form', text: '🧩 Signup Form Config added to your Evidence Drive.' },
               { t: 'say', who: 'mei', pose: 'shock', text: 'Mobile median: 0.8 seconds. That is not an answer, that is a thumb.' },
+              {
+                t: 'picture', caption: 'Nobody chose the microphone. It was in the way.', focus: 84, to: 34,
+                alt: 'A huge golden microphone is bolted to the gate of a train station, right in the way. Commuters who look at their phones walk straight into it. Brad spreads his arms and weeps with joy at his fans. Mei leans on the rail with a stopwatch.',
+              },
               { t: 'say', who: 'mateo', pose: 'sweat', text: 'We tested on laptops. The phone picker came from a template.' },
               { t: 'say', who: 'hunter_consult', pose: 'sweat', text: 'In 2022 we had a dropdown that defaulted to "Enterprise". We had a lot of enterprise customers that year.' },
               { t: 'say', who: 'elliot', pose: 'think', text: 'For the class: a default is an answer that nobody gave.' },
@@ -312,6 +316,10 @@ export const c3: Case = {
             { t: 'say', who: 'ada', pose: 'point', text: 'On desktop the first option is "Choose one", and it cannot be submitted. On a phone it is "Podcast", already selected.' },
             { t: 'say', who: 'ada', text: 'Tap Continue in under a second, and you have said "podcast".' },
             { t: 'say', who: 'mei', pose: 'shock', text: 'Mobile median: 0.8 seconds. That is not an answer, that is a thumb.' },
+            {
+              t: 'picture', caption: 'Nobody chose the microphone. It was in the way.', focus: 84, to: 34,
+              alt: 'A huge golden microphone is bolted to the gate of a train station, right in the way. Commuters who look at their phones walk straight into it. Brad spreads his arms and weeps with joy at his fans. Mei leans on the rail with a stopwatch.',
+            },
             { t: 'say', who: 'mateo', pose: 'sweat', text: 'We tested on laptops. The phone picker came from a template.' },
             { t: 'say', who: 'hunter_consult', pose: 'sweat', text: 'In 2022 we had a dropdown that defaulted to "Enterprise". We had a lot of enterprise customers that year.' },
             { t: 'say', who: 'elliot', pose: 'think', text: 'For the class: a default is an answer that nobody gave.' },

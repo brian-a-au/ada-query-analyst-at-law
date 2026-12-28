@@ -421,6 +421,10 @@ export const d3: Case = {
         { t: 'say', who: 'penny', pose: 'happy', text: 'With money.' },
         { t: 'say', who: 'max', pose: 'shock', text: 'They can do that?' },
         { t: 'say', who: 'ada', text: "Max counted free trials. Penny's report has the same 47,600, on the line where it belongs." },
+        {
+          t: 'picture', caption: 'He asked for more customers. He forgot to say paying ones.', focus: 28, to: 84,
+          alt: 'Max, a proud orange robot with a megaphone, waves an endless crowd with full shopping carts into a supermarket and straight past the checkout. Penny sits at the till with one single coin. Brad looks into the empty cash drawer in horror.',
+        },
         { t: 'react', emoji: ['🧾', '🔍', '💡'] },
       ],
       wrong: [

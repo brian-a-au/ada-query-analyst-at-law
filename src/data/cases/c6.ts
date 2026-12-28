@@ -351,6 +351,10 @@ export const c6: Case = {
       objection: 'EACH ORDER ONCE!',
       onCorrect: [
         { t: 'say', who: 'ada', pose: 'point', text: 'Each order counted once, the four channels earned $1,130,000. Another $570,000 came in on its own. Total: $1,700,000.' },
+        {
+          t: 'picture', caption: 'One fish. Four fishermen. Four photos for the wall.', focus: 5, to: 68,
+          alt: 'Four beaming fishermen in red, green, yellow and orange stand on a dock and hold up the same small fish. All four of their buckets are empty. Rhoda happily takes their picture. Ada points at the fish and frowns.',
+        },
         
         { t: 'say', who: 'elliot', pose: 'smug', text: 'One row per order, whichever platforms claim it. It is the most boring thing I have ever built. It is my favorite.' },
         { t: 'say', who: 'rhoda', pose: 'happy', text: '$1.13 million is still a very good quarter! Can I have the template? For the next deck?' },

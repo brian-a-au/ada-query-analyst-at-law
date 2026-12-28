@@ -22,7 +22,7 @@
 import { chromium, firefox, webkit } from 'playwright';
 import AxeBuilder from '@axe-core/playwright';
 import { createServer } from 'vite';
-import { writeFileSync, mkdirSync, rmSync, readdirSync } from 'node:fs';
+import { existsSync, writeFileSync, mkdirSync, rmSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 
@@ -211,6 +211,9 @@ async function hook(page) {
 }
 
 // ---------------------------------------------------------------- the player
+/** How many pictures of what really happened a case shows: one, when it has a packed one. */
+const PICTURES = (id) => (existsSync(new URL(`../../src/assets/art/reveal/${id.replace('+', '')}.webp`, import.meta.url)) ? 1 : 0);
+
 async function playCase(id) {
   const plus = id.endsWith('+');
   const file = id.replace('+', 'plus');
@@ -353,6 +356,7 @@ async function playCase(id) {
   let result = 'timeout';
   let lastLines = -1, lastMove = Date.now(), lastBlind = 0, journeyNo = 0;
   const stalls = [];
+  let pictures = 0;
   while (Date.now() - t0 < MAX_MINUTES * 60_000) {
     const st = await page.evaluate(() => ({
       ask: window.__ask ? { m: window.__ask.m, id: window.__ask.id } : null,
@@ -362,6 +366,7 @@ async function playCase(id) {
       drive: !document.querySelector('#modal').hidden,
       card: !!document.querySelector('#app > .season-card'),
       film: !!document.querySelector('#app > .film:not(.out)'),
+      picture: !!document.querySelector('#app > .film.picture:not(.out)'),
       cred: window.__game?.credibility,
     }));
     if (st.title && st.done.includes(id)) { result = 'closed'; break; }
@@ -541,6 +546,20 @@ async function playCase(id) {
       await page.waitForTimeout(50);
       continue;
     }
+    // What really happened: the picture is there, it waits for the player, and its button is on screen.
+    if (st.picture) {
+      await page.waitForTimeout(1400); // the picture and its caption fade in
+      await snap('picture');
+      const seen = await page.evaluate(() => {
+        const box = document.querySelector('#app > .film.picture:not(.out)'), img = box?.querySelector('img'), words = box?.querySelector('.caption').getBoundingClientRect();
+        return { there: !!box, drawn: !!img?.naturalWidth, alt: !!img?.alt, words: !!words && words.left >= 0 && words.right <= innerWidth && words.bottom <= innerHeight };
+      });
+      if (!seen.there || !seen.drawn || !seen.alt || !seen.words) errors.push(`picture: ${JSON.stringify(seen)}`);
+      if (seen.there) await click('#app > .film.picture .skip', 'picture');
+      await page.waitForSelector('#app > .film.picture:not(.out)', { state: 'detached', timeout: 3000 }).catch(() => errors.push('picture: Continue did not close it'));
+      pictures++;
+      continue;
+    }
     // A season's scene: on to its next shot (`scenes` below looks at one properly).
     if (st.film) { await page.locator('#app > .film').click({ force: true, position: { x: 30, y: 200 } }).catch(() => {}); await page.waitForTimeout(120); continue; }
     if (st.card) { await page.locator('#app > .season-card').click({ force: true }).catch(() => {}); await page.waitForTimeout(100); continue; }
@@ -564,6 +583,7 @@ async function playCase(id) {
       await page.locator('#box').click({ force: true, timeout: 2000 }).catch(() => {});
     } else await page.waitForTimeout(40);
   }
+  if (result === 'closed' && pictures !== PICTURES(id)) errors.push(`picture: shown ${pictures} times, not ${PICTURES(id)}`);
   if (result === 'closed') await snap('after-verdict');
   const log = await page.evaluate(() => window.__log);
   await page.screenshot({ path: `${out}/${file}-end.png` });
@@ -887,6 +907,42 @@ async function slideReview() {
   return bad;
 }
 
+// ---------------------------------------------------------------- the Gallery
+// With every case closed: what really happened in each case is there, no caption runs out of its card (two cases are named
+// after a file, one long word), and a picture opens large and closes again.
+async function gallery() {
+  const bad = [];
+  const ctx = await browser.newContext({ viewport: phone ? { width: 360, height: 640 } : DESK, ...(phone ? PHONE : {}) });
+  const page = await ctx.newPage();
+  page.on('console', (m) => m.type() === 'error' && bad.push(m.text().slice(0, 300)));
+  page.on('pageerror', (e) => bad.push(e.message));
+  await page.goto(url);
+  await page.waitForSelector('#screen [data-go=select]');
+  await page.evaluate((ids) => localStorage.setItem('objection-handling.save.v1', JSON.stringify({ version: 1, completed: ids, best: {}, checkpoint: null, settings: { textSpeed: 'instant', shake: true } })), MAIN);
+  await page.reload();
+  await page.waitForSelector('#screen [data-go=gallery]');
+  await page.waitForTimeout(700); // a screen takes no tap in its first moments
+  await page.click('#screen [data-go=gallery]');
+  await page.waitForSelector('.gallery-screen .thumb');
+  const over = await page.locator('.gallery-screen .thumb').evaluateAll((list) => list.filter((t) => t.scrollWidth > t.clientWidth + 1).map((t) => t.textContent.trim()));
+  if (over.length) bad.push(`a caption runs out of its card: ${over.join(', ')}`);
+  const head = page.locator('.gallery-screen h3', { hasText: 'What really happened' });
+  const count = await head.locator('small').textContent();
+  if (count !== `${MAIN.length} of ${MAIN.length}`) bad.push(`what really happened: ${count}, not all ${MAIN.length}`);
+  const long = page.locator('.gallery-screen .thumb', { hasText: 'FINAL_v7' }).last();
+  await long.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(700);
+  await page.screenshot({ path: `${out}/gallery.png` });
+  const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  for (const v of r.violations) bad.push(`axe ${v.id}: ${v.help}`);
+  await long.click();
+  await page.waitForFunction(() => { const i = document.querySelector('.gallery-screen .viewer:not([hidden]) img'); return i?.complete && i.naturalWidth > 0; });
+  await page.click('.gallery-screen .viewer .close');
+  if (await page.locator('.gallery-screen .viewer').isVisible()) bad.push('the large picture does not close');
+  await ctx.close();
+  return bad;
+}
+
 // ---------------------------------------------------------------- music stopped as it starts
 // A track stopped in the instant it starts has to play the next time. It once kept a place before its own beginning,
 // which every browser refuses, and stayed silent until the page was loaded again.
@@ -957,6 +1013,13 @@ if (phone && engine !== firefox) {
   report.slideReview = { result: bad.length ? 'failed' : 'ok', layout: bad };
   if (bad.length) failed++;
   console.log(`${bad.length ? 'FAIL' : 'ok  '} the Monday Slide Review, one deck`);
+  for (const x of bad) console.log(`       ${x}`);
+}
+{
+  const bad = await gallery().catch((e) => [`crash: ${String(e).split('\n')[0].slice(0, 200)}`]);
+  report.gallery = { result: bad.length ? 'failed' : 'ok', layout: bad };
+  if (bad.length) failed++;
+  console.log(`${bad.length ? 'FAIL' : 'ok  '} the Gallery, with every case closed`);
   for (const x of bad) console.log(`       ${x}`);
 }
 {

@@ -50,5 +50,7 @@ export const deskArt = (spot: Spot | string) => urls.get(`desk/${spot}`) ?? null
 export const coverArt = (id: string) => urls.get(`cover/${id.replace(/\+$/, '')}`) ?? null;
 /** One shot of a season's opening or closing scene: `src/assets/art/film/<season>_<open|close><n>.webp`. */
 export const filmArt = (shot: string) => urls.get(`film/${shot}`) ?? null;
+/** What really happened in a case, shown once it is broken: `src/assets/art/reveal/<case id>.webp`. */
+export const revealArt = (id: string) => urls.get(`reveal/${id.replace(/\+$/, '')}`) ?? null;
 /** A picture of one piece of evidence, shown in the Evidence Drive: `src/assets/art/prop/<pic>.webp` (see `Evidence.pic`). */
 export const propArt = (pic: string) => urls.get(`prop/${pic}`) ?? null;

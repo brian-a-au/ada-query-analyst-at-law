@@ -32,6 +32,8 @@ const art = (await import('../tools/art/config.mjs' as string)) as ArtConfig;
 
 const { FILM } = (await import('../tools/art/films.mjs' as string)) as { FILM: Record<string, { who: string[]; prompt: string }> };
 
+const { REVEALS } = (await import('../tools/art/reveals.mjs' as string)) as { REVEALS: Record<string, { who: string[]; prompt: string }> };
+
 const ART = joinPath(__dirname, '..', 'src/assets/art');
 const packed = (...parts: string[]) => existsSync(joinPath(ART, ...parts));
 const hasPrompt = (id: string) => id in art.CHARACTERS || id in art.PERSONAS;
@@ -183,6 +185,30 @@ describe('sight gags in a background', () => {
         });
       }
     for (const id of Object.keys(FILM)) if (!shots.has(id)) bad.push(`${id}: a shot in no scene`);
+    expect(bad, bad.join('\n')).toEqual([]);
+  });
+
+  it('has a picture of what really happened in every case, shown only after a right answer', () => {
+    const bad: string[] = [];
+    const shown = new Map<string, string>();
+    for (const c of CASES) {
+      walkSteps(c.steps, (s) => {
+        if (s.t !== 'picture') return;
+        // A case that can be broken in two ways has it on both, the same (`tests/playthrough.test.ts` checks that only one plays).
+        if (shown.has(c.id) && shown.get(c.id) !== JSON.stringify(s)) bad.push(`${c.id}: two different pictures`);
+        shown.set(c.id, JSON.stringify(s));
+        if (!packed('reveal', `${c.id}.webp`)) bad.push(`${c.id}: no picture`);
+        if (!REVEALS[c.id]) bad.push(`${c.id}: no prompt`);
+        for (const who of REVEALS[c.id]?.who ?? []) if (!packed(`${who}.webp`)) bad.push(`${c.id}: asks for ${who}, which is not a picture`);
+        if (s.caption.length > 70) bad.push(`${c.id}: the caption is too long`);
+        if (s.alt.length < 60) bad.push(`${c.id}: the description does not say what is in the picture`);
+        for (const at of [s.focus, s.to ?? s.focus]) if (at < 0 || at > 100) bad.push(`${c.id}: the focus is outside the picture`);
+      });
+      // It gives the answer away, so it never stands on its own in the script.
+      if (c.steps.some((s) => s.t === 'picture')) bad.push(`${c.id}: the picture belongs in the onCorrect that breaks the case`);
+      if (!shown.has(c.id)) bad.push(`${c.id}: shows no picture of what really happened`);
+    }
+    for (const id of Object.keys(REVEALS)) if (!shown.has(id)) bad.push(`${id}: a reveal no case shows`);
     expect(bad, bad.join('\n')).toEqual([]);
   });
 

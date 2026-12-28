@@ -344,6 +344,10 @@ export const c2: Case = {
         { t: 'say', who: 'ada', pose: 'point', text: "Wednesday's refresh: Sunday, 531. A normal day is about 540, so Sunday was down 2%, not 61%." },
         { t: 'say', who: 'brad', pose: 'shock', text: 'Sunday was... fine?' },
         { t: 'say', who: 'ada', pose: 'happy', text: 'Sunday was fine. It was just late.' },
+        {
+          t: 'picture', caption: 'Sunday was not gone. Sunday was on the bus.', focus: 26, to: 84,
+          alt: 'Brad kneels in a black veil and weeps at an empty office chair with a wreath and candles, among small mourners. Outside the window, a yellow bus has just pulled up, full of sunburned people with beach balls and ice cream. Wren points a thumb at it.',
+        },
         { t: 'say', who: 'brad', pose: 'sweat', text: 'I have been mourning Sunday every Monday for two years.' },
         { t: 'say', who: 'elliot', pose: 'think', text: 'For the class: never read the last day of a chart as final. Check where it says "complete through".' },
         { t: 'say', who: 'hunter_consult', pose: 'happy', text: 'So the sign can go back to 29?' },

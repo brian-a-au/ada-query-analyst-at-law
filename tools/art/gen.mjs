@@ -10,6 +10,7 @@
  *   node tools/art/gen.mjs talk [ids…]          optional mouth-open frames for talking
  *   node tools/art/gen.mjs scenes [spots…]      backgrounds and desks
  *   node tools/art/gen.mjs props [ids…]         pictures of evidence (the Shame Mug)
+ *   node tools/art/gen.mjs reveals [case ids…]  the picture of what really happened, one per case
  *   node tools/art/gen.mjs fix <spot> "…"       correct one background, keeping the old one in art-src/bg-before
  *   node tools/art/gen.mjs pack [names…]        key out + resize into src/assets/art
  *   node tools/art/gen.mjs review               build art-src/review.html to look at everything
@@ -23,6 +24,7 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { FILM } from './films.mjs';
+import { REVEALS } from './reveals.mjs';
 import { COVERS, STYLE, CHARACTERS, POSES, ROBOT_POSES, SCENES, DESKS, POSE_NOTES, PERSONAS, CALLER_POSES, DUCK_POSES, POSE_SETS, EXTRA_POSES, PROPS, AGENTS, AGENT_POSES } from './config.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -329,15 +331,32 @@ async function cmdCovers() {
   }
 }
 
-/** Corrects one background, case cover or shot of a season scene: `fix witness "what to change"`. The picture it was made from is kept beside it, numbered. */
+/** What really happened, by case id: the picture shown once a case is broken. */
+async function cmdReveals() {
+  for (const id of rest.length ? rest : Object.keys(REVEALS)) {
+    const c = REVEALS[id];
+    if (!c) throw new Error(`No reveal is written for "${id}" in reveals.mjs.`);
+    const f = path.join(RAW, 'reveal', `${id}.png`);
+    if (!flags.force && (await exists(f))) continue;
+    console.log(`Reveal: ${id}`);
+    const refs = await Promise.all(c.who.map((w) => readFile(path.join(RAW, 'poses', `${w}.png`))));
+    const prompt = `One full-screen comic illustration from a comedy courtroom visual novel game, shown at the moment the mystery is solved. Wide cinematic frame, in the exact drawing style of the reference pictures: the same clean ink outlines, cel shading and colours. The references show who is in the picture${refs.length > 1 ? ', in this order' : ''}. Keep each face, hair, skin tone, body shape and outfit exactly as in its reference, but draw them in a new pose inside the scene. Leave out the flat magenta background. ${c.prompt} The joke reads at a glance. Dramatic light, depth from front to back. The main action is in the middle half of the width, so that it survives being cropped to a phone, and the bottom fifth of the picture is plain floor, dark enough for a caption. Full scene to every edge, no border. No words, letters, numbers, logos or signatures anywhere.`;
+    await save(f, await generate(prompt, { refs, aspect: '16:9' }));
+  }
+}
+
+/** Corrects one background, case cover, shot of a season scene or reveal (`reveal/<case id>`): `fix witness "what to change"`. The picture it was made from is kept beside it, numbered. */
 async function cmdFix() {
-  const [spot, what] = rest;
-  const f = path.join(RAW, COVERS[spot] ? 'cover' : FILM[spot] ? 'film' : 'bg', `${spot}.png`);
+  const [name, what] = rest;
+  const reveal = !!name?.startsWith('reveal/');
+  const spot = name?.replace('reveal/', '');
+  const f = path.join(RAW, reveal ? 'reveal' : COVERS[spot] ? 'cover' : FILM[spot] ? 'film' : 'bg', `${spot}.png`);
   if (!spot || !what || !(await exists(f))) throw new Error('Usage: fix <background or case id> "what to change", e.g. fix witness "Remove the shadow across the floor."');
   let n = 1;
-  while (await exists(path.join(RAW, 'bg-before', `${spot}-${n}.png`))) n++;
+  const kept = reveal ? `reveal-${spot}` : spot;
+  while (await exists(path.join(RAW, 'bg-before', `${kept}-${n}.png`))) n++;
   await mkdir(path.join(RAW, 'bg-before'), { recursive: true });
-  await copyFile(f, path.join(RAW, 'bg-before', `${spot}-${n}.png`));
+  await copyFile(f, path.join(RAW, 'bg-before', `${kept}-${n}.png`));
   const prompt = `Edit this ${COVERS[spot] || FILM[spot] ? 'illustration' : 'background painting'}. ${what} Everything else must stay exactly the same: every person, every object, every word and its spelling, the camera angle, the light, the colors, the line work and the framing.`;
   await save(f, await generate(prompt, { refs: [await readFile(f)], aspect: '16:9' }));
 }
@@ -560,13 +579,15 @@ async function cmdPack() {
       console.log(`  ✓ ${path.relative(ROOT, dest)}`);
     }
   }
-  const filmDir = path.join(RAW, 'film');
-  if (existsSync(filmDir)) {
-    for (const f of await readdir(filmDir)) {
+  // Full-screen pictures: the shots of the season scenes, and the reveals.
+  for (const kind of ['film', 'reveal']) {
+    const dir = path.join(RAW, kind);
+    if (!existsSync(dir)) continue;
+    for (const f of await readdir(dir)) {
       if (!f.endsWith('.png') || !wanted(f)) continue;
-      const dest = path.join(OUT, 'film', f.replace('.png', '.webp'));
+      const dest = path.join(OUT, kind, f.replace('.png', '.webp'));
       await mkdir(path.dirname(dest), { recursive: true });
-      await sharp(path.join(filmDir, f)).resize(1600, 900, { fit: 'cover' }).webp({ quality: 78, effort: 6 }).toFile(dest);
+      await sharp(path.join(dir, f)).resize(1600, 900, { fit: 'cover' }).webp({ quality: 78, effort: 6 }).toFile(dest);
       console.log(`  ✓ ${path.relative(ROOT, dest)}`);
     }
   }
@@ -583,7 +604,7 @@ async function cmdPack() {
     }
   }
   const unknown = rest.filter((n) => !found.has(n));
-  if (unknown.length) throw new Error(`Nothing is called ${unknown.join(', ')}. Name a person (every pose is packed), a case (its cover), a background, a desk or a piece of evidence.`);
+  if (unknown.length) throw new Error(`Nothing is called ${unknown.join(', ')}. Name a person (every pose is packed), a case (its cover and its reveal), a background, a desk or a piece of evidence.`);
   console.log('\nPacked. Run npm run dev to see the art in the game.');
 }
 
@@ -619,13 +640,13 @@ async function cmdReview() {
 
 // ------------------------------------------------------------------ main
 
-const COMMANDS = { test: cmdTest, refs: cmdRefs, pick: cmdPick, personas: cmdPersonas, poses: cmdPoses, talk: cmdTalk, scenes: cmdScenes, covers: cmdCovers, films: cmdFilms, props: cmdProps, fix: cmdFix, pack: cmdPack, review: cmdReview };
+const COMMANDS = { test: cmdTest, refs: cmdRefs, pick: cmdPick, personas: cmdPersonas, poses: cmdPoses, talk: cmdTalk, scenes: cmdScenes, covers: cmdCovers, films: cmdFilms, reveals: cmdReveals, props: cmdProps, fix: cmdFix, pack: cmdPack, review: cmdReview };
 
 async function main() {
   await loadEnv();
   const run = COMMANDS[cmd];
   if (!run) {
-    console.log('Commands: test, refs, pick, personas, poses, talk, scenes, covers, films, props, fix, pack, review. See tools/art/README.md.');
+    console.log('Commands: test, refs, pick, personas, poses, talk, scenes, covers, films, reveals, props, fix, pack, review. See tools/art/README.md.');
     process.exit(cmd ? 1 : 0);
   }
   const needsKey = ['test', 'refs', 'personas', 'poses', 'talk', 'scenes', 'covers', 'films', 'props', 'fix'].includes(cmd);

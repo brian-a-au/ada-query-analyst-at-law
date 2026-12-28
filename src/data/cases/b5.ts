@@ -375,6 +375,10 @@ export const b5: Case = {
       objection: 'FIX THE DENOMINATOR!',
       onCorrect: [
         { t: 'say', who: 'ada', pose: 'point', text: 'Divided by paying customers: $3,000 each. At $200 a month of margin, that pays back in 15 months.' },
+        {
+          t: 'picture', caption: 'The bill was split with everyone, pigeons included.', focus: 26, to: 70,
+          alt: 'At a café table, three paper customers hold their wallets. Brad has cheerfully split the bill with every pigeon in the square as well. Dozens of them wear napkins, and he hands each one a receipt. Priya holds her head in both hands.',
+        },
         { t: 'say', who: 'elliot', pose: 'happy', text: 'A ratio is two decisions: what goes on top, and what goes underneath. This one had only ever been introduced by its top half.' },
         { t: 'say', who: 'bea', pose: 'happy', text: 'Request 40a: closed. Fifteen months is ordinary. I can underwrite ordinary. I cannot underwrite the moon.' },
         { t: 'say', who: 'priya_pod', pose: 'happy', text: 'Result: 15 months, correctly divided. THAT is going in the promo packet.' },
