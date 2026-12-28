@@ -109,6 +109,8 @@ export const TAKES = {
     'This time stretching the word syllable by syllable.',
     'This time the loudest and sharpest of all, the last word on the matter.',
   ],
+  'brad/contradiction': [AGAIN, 'This time delighted, almost singing it.'],
+  'skyler14/contradiction': [AGAIN, 'This time surprised that he was right.'],
   'ada/meeting-declined': DECLINED,
   'hunter14/meeting-declined': DECLINED,
   'ada/objection': [AGAIN, 'This time stretching the middle syllable, grand and theatrical.', 'This time low, controlled and dangerous, then a hard stop.'],

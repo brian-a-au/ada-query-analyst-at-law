@@ -8,6 +8,10 @@ The version numbers follow [Semantic Versioning](https://semver.org/). In this g
 - The second number changes when a release adds cases or features.
 - The third number changes when a release only fixes bugs or wording.
 
+## Unreleased
+
+- Brad and young Skyler now shout "CONTRADICTION!" out loud when you give a wrong answer on the stand, in Series A Case 8 and Pre-Seed Case −1. Before, there was only a sound effect.
+
 ## 1.7.0 (2026-12-27)
 
 This release adds a short game to come back to, and it changes how lines and verdicts are shown. Your saved game still works, and no case starts again.
