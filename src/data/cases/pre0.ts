@@ -355,6 +355,15 @@ export const pre0: Case = {
         },
         {
           text: 'And the screen agrees with me. Fourteen votes. That is more votes than people. That is engagement.',
+          replies: [
+            {
+              to: 'kit', fair: true,
+              steps: [
+                { t: 'say', who: 'topher_mm', pose: 'smug', text: '"Only your last vote counts." That is what the box wants you to think.' },
+                { t: 'say', who: 'marge_mm', pose: 'think', text: 'Eleven guests, dear, and fourteen votes. We have been through that already. It does not tell us where the Butler was.' },
+              ],
+            },
+          ],
           press: [
             { t: 'say', who: 'topher_mm', pose: 'happy', text: 'I voted for the Butler myself. Twice, I think. Once with feeling.' },
           ],
@@ -374,6 +383,35 @@ export const pre0: Case = {
       wrong: [
         { t: 'say', who: 'topher_mm', pose: 'smug', text: 'Interesting. Irrelevant. I am writing it down anyway. I have a notebook. It is a prop.' },
         { t: 'say', who: 'marge_mm', pose: 'think', text: 'That one is going on your tab, Hunter.' },
+      ],
+      replies: [
+        {
+          to: 'kit',
+          steps: [
+            { t: 'say', who: 'topher_mm', pose: 'smug', text: 'The kit! I skimmed it. It has a very good box.' },
+            { t: 'say', who: 'marge_mm', pose: 'think', text: 'Those are the rules of the party, dear. He is telling you what he thinks happened at it.' },
+          ],
+        },
+        {
+          to: 'pollcode',
+          steps: [
+            { t: 'say', who: 'imogen', pose: 'happy', text: 'My query! It knows how to draw the bars. It does not know who did the murder. I did ask.' },
+          ],
+        },
+        {
+          to: 'card_inspector',
+          steps: [
+            { t: 'say', who: 'marge_mm', pose: 'smug', text: 'It says he is the only one with a hat, dear. We had noticed.' },
+            { t: 'say', who: 'topher_mm', pose: 'happy', text: 'It is in WRITING?' },
+          ],
+        },
+        {
+          to: 'card_gardener',
+          steps: [
+            { t: 'say', who: 'marge_mm', pose: 'think', text: 'That is your own card, dear. Nobody has accused the roses.' },
+            { t: 'say', who: 'hunter_mm', pose: 'think', text: '(Fair. I saw nothing. I smelled everything.)' },
+          ],
+        },
       ],
     },
 

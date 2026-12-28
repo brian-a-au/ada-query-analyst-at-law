@@ -207,6 +207,36 @@ export const d3: Case = {
         { t: 'say', who: 'max', pose: 'happy', text: 'Love it! Can I email that to 88,000 people?' },
         { t: 'say', who: 'skyler', text: 'No. Credibility deducted.' },
       ],
+      replies: [
+        {
+          to: 'signups',
+          steps: [
+            { t: 'say', who: 'brad', pose: 'happy', text: 'Yes! Hold it higher! Start at the bottom left, and go slowly!' },
+            { t: 'say', who: 'skyler', pose: 'think', text: 'It shows how many people signed up. The robot has not been shy about that.' },
+          ],
+        },
+        {
+          to: 'revenue',
+          steps: [
+            { t: 'say', who: 'penny', text: 'New monthly revenue is $42,800.¹' },
+            { t: 'say', who: 'penny', text: '¹ The witness has not claimed that it is good.' },
+          ],
+        },
+        {
+          to: 'emaillog',
+          steps: [
+            { t: 'say', who: 'max', pose: 'happy', text: '1,848,000! It looks even better on paper!' },
+            { t: 'say', who: 'lena', pose: 'sweat', text: 'It is dreadful, darling. But it only says how much was sent, and the robot is proud of that.' },
+          ],
+        },
+        {
+          to: 'cr5120',
+          steps: [
+            { t: 'say', who: 'max', pose: 'happy', text: 'My form! One second! I think that I can do it in half.' },
+            { t: 'say', who: 'skyler', text: 'Credibility deducted. The form says that the trial was changed. The robot told us so itself.' },
+          ],
+        },
+      ],
       hints: [
         'When somebody says that a thing was approved, would you like to know who approved it?',
         'Have you pressed statement 2? Did you read the line that starts with "Approved by"?',
@@ -240,6 +270,22 @@ export const d3: Case = {
       wrong: [
         { t: 'say', who: 'max', pose: 'happy', text: 'Ooh, close! Is it?' },
         { t: 'say', who: 'skyler', text: 'It is not. Credibility deducted.' },
+      ],
+      replies: [
+        {
+          to: 'cr5120',
+          steps: [
+            { t: 'say', who: 'max', pose: 'happy', text: 'That took one second! There was no time to decide anything in there!' },
+            { t: 'say', who: 'lena', pose: 'think', text: 'It says how it was filed, darling. It does not say how anybody came to that idea.' },
+          ],
+        },
+        {
+          to: 'revenue',
+          steps: [
+            { t: 'say', who: 'lena', pose: 'smug', text: 'Oh, I can tell that it was a price, darling. I can tell from here.' },
+            { t: 'say', who: 'skyler', pose: 'think', text: 'So can I. Show me the moment when Max could not.' },
+          ],
+        },
       ],
       hints: [
         'The request says what was filed. Would you like to know why?',
@@ -319,6 +365,36 @@ export const d3: Case = {
         { t: 'say', who: 'brad', pose: 'smug', text: 'That is orthogonal to my discipline.' },
         { t: 'say', who: 'skyler', text: 'Credibility deducted. I do not know what that means, but it was said well.' },
       ],
+      replies: [
+        {
+          to: 'goals',
+          steps: [
+            { t: 'say', who: 'brad', pose: 'happy', text: 'My own words! The rocket was a nice touch.' },
+            { t: 'say', who: 'clarity', text: 'Would you say that this shows what Brad wrote, or that what he just said is wrong?' },
+          ],
+        },
+        {
+          to: 'signups',
+          steps: [
+            { t: 'say', who: 'brad', pose: 'happy', text: 'Thank you! Can everybody see it? Can the people at the back see it?' },
+            { t: 'say', who: 'lena', pose: 'smug', text: 'It is a chart of signups, darling. Nobody here has accused the signups.' },
+          ],
+        },
+        {
+          to: 'revenue',
+          steps: [
+            { t: 'say', who: 'brad', pose: 'sweat', text: 'That is only four weeks! Revenue is shy at first!' },
+            { t: 'say', who: 'lena', pose: 'think', text: 'I wish that it settled this, darling. It says what came in. It does not say what comes next, or whose idea it was.' },
+          ],
+        },
+        {
+          to: 'trace',
+          steps: [
+            { t: 'say', who: 'brad', pose: 'smug', text: 'That is Max talking to Max. I was not in that meeting.' },
+            { t: 'say', who: 'skyler', text: 'Credibility deducted. It tells me what the robot was thinking. The witness is Brad.' },
+          ],
+        },
+      ],
       hints: [
         'How many is one? Would you like to count them?',
         'Did Max not say that it kept everything Brad ever told it?',
@@ -383,6 +459,28 @@ export const d3: Case = {
       wrong: [
         { t: 'say', who: 'lena', pose: 'smug', text: 'Roughly not that, darling.' },
         { t: 'say', who: 'skyler', text: 'Credibility deducted.' },
+      ],
+      replies: [
+        {
+          to: 'goals',
+          steps: [
+            { t: 'say', who: 'lena', pose: 'smug', text: 'That is Brad telling, darling. I would like to see somebody asking.' },
+            { t: 'say', who: 'brad', pose: 'sweat', text: 'I do a lot of telling.' },
+          ],
+        },
+        {
+          to: 'trace',
+          steps: [
+            { t: 'say', who: 'max', pose: 'sweat', text: 'I did ask! I asked me! I was very quick about it!' },
+            { t: 'say', who: 'lena', pose: 'think', text: 'It never asked Brad, darling. He is the one with the opinions.' },
+          ],
+        },
+        {
+          to: 'maxreport',
+          steps: [
+            { t: 'say', who: 'lena', pose: 'shock', text: '"Blimps booked: 0 (so far)." I do not want that either! But nobody in that report asked me, or him.' },
+          ],
+        },
       ],
       hints: [
         'Who on this floor asks a lot of questions?',

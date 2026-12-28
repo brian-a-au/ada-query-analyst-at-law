@@ -343,6 +343,36 @@ export const b8: Case = {
         { t: 'say', who: 'hunch', pose: 'sorry', text: '#REF! That evidence does not refer to this cell. I am only the messenger.' },
         { t: 'say', who: 'observer', text: 'Credibility deducted. Today of all days.' },
       ],
+      replies: [
+        {
+          to: 'workbook',
+          steps: [
+            { t: 'say', who: 'hunch', pose: 'think', text: 'That is what I am reading from. It says what I said. I did not improve it.' },
+            { t: 'say', who: 'odalys', text: 'I followed along, Ms. Query. Word for word. It was unsettling.' },
+          ],
+        },
+        {
+          to: 'contract',
+          steps: [
+            { t: 'say', who: 'hunch', pose: 'think', text: 'Currency: EUR. That is on the paper. I have only been asked about the cells. Source: the cells.' },
+            { t: 'say', who: 'elliot', pose: 'think', text: 'It tells us what the customer signed, Ada. It does not tell us what the workbook was given.' },
+          ],
+        },
+        {
+          to: ['trace', 'export'],
+          steps: [
+            { t: 'say', who: 'hunch', text: 'A good document. I respect it. It does not change what is typed in this cell.' },
+            { t: 'say', who: 'odalys', pose: 'think', text: 'The cell says exactly that. I read it over its shoulder.' },
+          ],
+        },
+        {
+          to: 'preread',
+          steps: [
+            { t: 'say', who: 'hunch', pose: 'sorry', text: '"Is the number in the deck true?" I tried that one earlier. It did not go well.' },
+            { t: 'say', who: 'observer', text: 'It is the right question, Ms. Query. It is not an answer to it.' },
+          ],
+        },
+      ],
     },
 
     { t: 'say', who: 'bea', pose: 'think', text: 'Then I need it shown, not said. One contract. From the signature to the slide.' },
@@ -372,6 +402,27 @@ export const b8: Case = {
         'Present the Invoice Trace with "Already dollars" selected.',
       ],
       wrong: [{ t: 'say', who: 'bea', text: 'That is not a trace. I need source to slide.' }],
+      replies: [
+        {
+          to: 'contract',
+          steps: [
+            { t: 'say', who: 'bea', pose: 'think', text: 'That is the signature. It is a lovely place to start. I need to see where it goes next.' },
+          ],
+        },
+        {
+          to: 'export',
+          steps: [
+            { t: 'say', who: 'odalys', text: 'That is one step, Ms. Query. A sound one. She asked for every step, in order.' },
+            { t: 'say', who: 'observer', text: 'Credibility deducted. Twice, as agreed.' },
+          ],
+        },
+        {
+          to: 'workbook',
+          steps: [
+            { t: 'say', who: 'skyler', pose: 'sweat', text: 'That is the end of the story. I have made decisions from the end of the story. I do not recommend it.' },
+          ],
+        },
+      ],
     },
 
     { t: 'say', who: 'elliot', pose: 'think', text: "Before Sterling decides. Five whys, Ada. For the class, and for the record." },
@@ -389,6 +440,14 @@ export const b8: Case = {
             { t: 'say', who: 'ada', pose: 'point', text: "Because step three multiplies by 1.08 a second time." },
           ],
           hints: ["One piece of evidence follows a contract step by step. Present the Invoice Trace."],
+          replies: [
+            {
+              to: 'workbook',
+              steps: [
+                { t: 'say', who: 'elliot', pose: 'smug', text: 'That gives me a total. The question says "step". For the class: read the question twice.' },
+              ],
+            },
+          ],
         },
         {
           label: "already dollars",
@@ -407,6 +466,14 @@ export const b8: Case = {
             { t: 'say', who: 'ada', pose: 'point', text: "Because the customer signed in euros. Whoever built column D made a sensible assumption." },
           ],
           hints: ["Where does it say what currency the customer signed in? Present the Lindenhof contract."],
+          replies: [
+            {
+              to: 'export',
+              steps: [
+                { t: 'say', who: 'elliot', pose: 'think', text: 'That says not to convert it. Anyone who had read that would not have guessed euros. Why did somebody guess euros?' },
+              ],
+            },
+          ],
         },
         {
           label: "no unit",
@@ -427,6 +494,15 @@ export const b8: Case = {
             { t: 'say', who: 'elliot', pose: 'happy', text: "Root cause. Full marks. I am retiring the red pen." },
           ],
           hints: ["Not a number this time. Present the Shame Mug."],
+          replies: [
+            {
+              to: 'preread',
+              steps: [
+                { t: 'say', who: 'elliot', pose: 'think', text: 'I wish we reached for that first. Bea, has anybody ever?' },
+                { t: 'say', who: 'bea', text: 'It has happened. Once. I wrote down the date.' },
+              ],
+            },
+          ],
         },
       ],
       wrong: [{ t: 'say', who: 'elliot', text: "Not that one. Each why leads to the next. Take your time." }],

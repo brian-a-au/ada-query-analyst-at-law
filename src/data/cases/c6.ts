@@ -246,6 +246,36 @@ export const c6: Case = {
         { t: 'say', who: 'rhoda', pose: 'happy', text: 'Ooh, interesting. Croissant?' },
         { t: 'say', who: 'skyler', text: 'Credibility deducted.' },
       ],
+      replies: [
+        {
+          to: 'mediaplan',
+          steps: [
+            { t: 'say', who: 'rhoda', pose: 'happy', text: 'The media plan! What we ran, and when. The lunches are not on it either.' },
+            { t: 'say', who: 'elliot', pose: 'think', text: 'Channels and dates, Ada. There is not one sale on that page.' },
+          ],
+        },
+        {
+          to: 'deck',
+          steps: [
+            { t: 'say', who: 'rhoda', pose: 'smug', text: 'Slide 7! Handsome, is it not? It looks even better on a bigger screen.' },
+            { t: 'say', who: 'skyler', pose: 'think', text: 'That is her own slide, Ms. Query. I am not surprised to find it on her side.' },
+          ],
+        },
+        {
+          to: 'viewthrough',
+          steps: [
+            { t: 'say', who: 'rhoda', pose: 'happy', text: 'My definition! I stand by it. From up to seven days away.' },
+            { t: 'say', who: 'skyler', pose: 'think', text: 'It tells me what a word means. It does not tell me what happened to a single sale.' },
+          ],
+        },
+        {
+          to: 'finance',
+          steps: [
+            { t: 'say', who: 'rhoda', pose: 'happy', text: 'Signed by a Controller! Nobody ever signs ours. We get a thumbs-up.' },
+            { t: 'say', who: 'skyler', text: '$1,700,000 is a very good number. It does not argue with what she just said.' },
+          ],
+        },
+      ],
     },
 
     { t: 'say', who: 'skyler', text: 'Ms. Ross. The exports from all four platforms, please. On the table.' },
@@ -333,6 +363,28 @@ export const c6: Case = {
       wrong: [
         { t: 'say', who: 'skyler', text: 'That is not what four channels earned.' },
         { t: 'say', who: 'skyler', text: 'Credibility deducted.' },
+      ],
+      replies: [
+        {
+          to: 'deck',
+          steps: [
+            { t: 'say', who: 'rhoda', pose: 'happy', text: '$3,060,000! I have a laminated copy, if that helps.' },
+            { t: 'say', who: 'skyler', pose: 'think', text: 'That is what they claimed. We have just read the footnote together.' },
+          ],
+        },
+        {
+          to: 'finance',
+          steps: [
+            { t: 'say', who: 'skyler', pose: 'think', text: 'That is everything we sold, to everybody. Some of those people have never met Ms. Ross.' },
+            { t: 'say', who: 'skyler', text: 'Credibility deducted.' },
+          ],
+        },
+        {
+          to: 'order',
+          steps: [
+            { t: 'say', who: 'elliot', pose: 'think', text: 'That is one order, Ada, and it is a lovely one. He asked for three months of them.' },
+          ],
+        },
       ],
     },
 

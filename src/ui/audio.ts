@@ -60,6 +60,15 @@ let master: GainNode;
 let sfx: GainNode;
 let ui: GainNode;
 let voice: GainNode;
+/** What people say out loud: callouts, cries and reactions. As loud as an effect, with the same echo. */
+let speech: GainNode;
+/** The heartbeat, which stands in for the music. */
+let pulse: GainNode;
+/** The player's own levels (Settings), each after everything that belongs to it and before the master volume. */
+export type Level = 'music' | 'voices' | 'effects';
+const levels: Record<Level, number> = { music: 1, voices: 1, effects: 1 };
+let faders: Record<Level, GainNode>;
+const sends: Partial<Record<Level, GainNode>> = {};
 /** The season's loop during cross-examinations, and the room's tone. Both under the master volume. */
 let music: GainNode;
 let amb: GainNode;
@@ -118,14 +127,30 @@ function ensure(): AudioContext | null {
   amb = ctx.createGain();
   amb.gain.value = 0;
   musicDip = ctx.createGain();
-  music.connect(musicDip).connect(master);
-  for (const b of [sfx, ui, voice, amb]) b.connect(master);
+  speech = ctx.createGain();
+  speech.gain.value = 0.9;
+  pulse = ctx.createGain();
+  pulse.gain.value = 0.9;
+  faders = { music: ctx.createGain(), voices: ctx.createGain(), effects: ctx.createGain() };
+  for (const k of ['music', 'voices', 'effects'] as const) {
+    faders[k].gain.value = sliderGain(levels[k]);
+    faders[k].connect(master);
+  }
+  music.connect(musicDip).connect(faders.music);
+  for (const b of [amb, pulse]) b.connect(faders.music);
+  for (const b of [speech, voice]) b.connect(faders.voices);
+  for (const b of [sfx, ui]) b.connect(faders.effects);
   // The room: a little of every effect and voice comes back off its walls. Buttons and text stay dry, being on the glass.
   const room = ctx.createConvolver();
   room.buffer = walls(ctx);
-  const send = ctx.createGain();
-  send.gain.value = 0.2;
-  sfx.connect(send).connect(room).connect(master);
+  room.connect(master);
+  // One way in for each, after the player's level, so an echo is never louder than the sound it belongs to.
+  for (const [bus, level] of [[sfx, 'effects'], [speech, 'voices']] as const) {
+    const send = ctx.createGain();
+    send.gain.value = 0.2 * sliderGain(levels[level]);
+    bus.connect(send).connect(room);
+    sends[level] = send;
+  }
   noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
   const d = noiseBuf.getChannelData(0);
   for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -164,10 +189,10 @@ export function setHeartbeat(on: boolean) {
   }
   if (heart || !ensure()) return;
   const beat = () => {
-    // It stands in for the music, so the "Music & room tone" switch silences it too.
+    // It stands in for the music, so the "Music & room tone" level silences it too.
     if (!ctx || ctx.state !== 'running' || document.hidden || !musicOn) return;
-    tone(62, { type: 'sine', dur: 0.18, gain: 0.55, to: 44, attack: 0.01 });
-    tone(55, { type: 'sine', at: 0.26, dur: 0.22, gain: 0.38, to: 40, attack: 0.01 });
+    tone(62, { type: 'sine', dur: 0.18, gain: 0.55, to: 44, attack: 0.01, bus: pulse });
+    tone(55, { type: 'sine', at: 0.26, dur: 0.22, gain: 0.38, to: 40, attack: 0.01, bus: pulse });
   };
   beat();
   heart = window.setInterval(beat, 1100);
@@ -177,6 +202,22 @@ export function setHeartbeat(on: boolean) {
 export function setVolume(v: number) {
   volume = Math.min(Math.max(v, 0), 1);
   if (ctx) master.gain.setTargetAtTime(sliderGain(volume) * 0.8, ctx.currentTime, 0.02);
+  resumeTrack();
+}
+
+/** The player's level for one kind of sound, 0 to 1, under the master volume. Music at 0 is off: nothing is fetched. */
+export function setLevel(kind: Level, v: number) {
+  levels[kind] = Math.min(Math.max(v, 0), 1);
+  if (ctx) {
+    faders[kind].gain.setTargetAtTime(sliderGain(levels[kind]), ctx.currentTime, 0.02);
+    sends[kind]?.gain.setTargetAtTime(0.2 * sliderGain(levels[kind]), ctx.currentTime, 0.02);
+  }
+  if (kind !== 'music') return;
+  const on = levels.music > 0;
+  if (on === musicOn) return;
+  musicOn = on;
+  musicLevel();
+  ambLevel();
   resumeTrack();
 }
 
@@ -579,7 +620,8 @@ export function preloadVoices(keys: string[]) {
  */
 export function playVoice(line: string, level = 1, dip = 0.65 * level, pan = 0): number | false {
   const takes = takesOf.get(line);
-  if (volume <= 0 || !takes) return false;
+  // With the voices turned down to nothing, the caller plays the sting instead, which is an effect.
+  if (volume <= 0 || levels.voices <= 0 || !takes) return false;
   const c = ensure();
   if (!c || c.state !== 'running') return false;
   const start = (buf: AudioBuffer) => {
@@ -587,7 +629,7 @@ export function playVoice(line: string, level = 1, dip = 0.65 * level, pan = 0):
     src.buffer = buf;
     const g = c.createGain();
     g.gain.value = level;
-    src.connect(g).connect(side(pan, sfx));
+    src.connect(g).connect(side(pan, speech));
     src.start();
     // A shout has the floor: the music steps back for it. A quiet reaction only nudges it.
     musicDip.gain.setTargetAtTime(1 - dip, c.currentTime, 0.04);
@@ -617,7 +659,7 @@ function side(pan: number, bus: GainNode): AudioNode {
 
 /** One letter of dialogue. Rate-limited, so fast text does not buzz. */
 export function blip(v: Voice, loud = false) {
-  if (volume <= 0) return;
+  if (volume <= 0 || levels.voices <= 0) return;
   const c = ensure();
   if (!c || c.state !== 'running') return;
   const now = c.currentTime;
@@ -966,7 +1008,7 @@ export async function filmCue(name: string): Promise<() => void> {
       const gain = ctx!.createGain();
       gain.gain.value = MUSIC_LEVEL * 1.15;
       src.buffer = buf;
-      src.connect(gain).connect(master);
+      src.connect(gain).connect(faders.music);
       src.start();
       cuePlaying = { src, gain };
     };
@@ -1042,14 +1084,6 @@ function setLoop(season: string | null) {
       pos++;
     }
   }, 50);
-}
-
-/** The Settings switch for music and room tone. */
-export function setMusicEnabled(on: boolean) {
-  musicOn = on;
-  musicLevel();
-  ambLevel();
-  resumeTrack();
 }
 
 // ---- room tone

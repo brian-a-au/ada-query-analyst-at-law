@@ -8,8 +8,16 @@ The version numbers follow [Semantic Versioning](https://semver.org/). In this g
 - The second number changes when a release adds cases or features.
 - The third number changes when a release only fixes bugs or wording.
 
-## Unreleased
+## 1.8.0 (2026-12-27)
 
+Your saved game still works. Series A Case 4, Series AI Case I, Series B Case 7 and Series C Cases 2 and 3 have a new step, so a game in progress in one of them starts that case again.
+
+- Wrong evidence now gets its own answer. In every case, the items you are most likely to try have their own lines, which say why that item does not answer the statement. Before, every wrong item in a testimony got the same two lines.
+- Evidence that does argue against a statement, but is not the main point, no longer costs Credibility in 23 places. The court says what is still missing.
+- Five cases have a new puzzle. They are the five cases that had only testimonies and one last question.
+- Each case now keeps its own saved game. You can leave a case halfway, play another one and come back to both. Before, starting a second case erased the first saved game.
+- Settings has a volume slider for everything, for music and room tone, for voices, and for effects. Before, there was one sound level and a switch for the music.
+- Two documents no longer disagree with what people say about them, in Series A Case 8 and Series B Case 4. In Series C Case 5, Skyler now calls Hunter by the right last name.
 - Brad and young Skyler now shout "CONTRADICTION!" out loud when you give a wrong answer on the stand, in Series A Case 8 and Pre-Seed Case −1. Before, there was only a sound effect.
 
 ## 1.7.0 (2026-12-27)

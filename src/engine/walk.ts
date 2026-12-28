@@ -1,4 +1,4 @@
-import type { Case, Character, Insight, Intent, Investigate, Journey, JourneyModel, Pose, Recap, RecapCard, RecapModel, Statement, Step, Touch, Triage } from './types';
+import type { Answer, Case, Character, Insight, Intent, Investigate, Journey, JourneyModel, Pose, Presented, Recap, RecapCard, RecapModel, Reply, Statement, Step, Touch, Triage } from './types';
 
 /** The callout used when a script does not name its own. */
 export const SHOUTS = {
@@ -233,6 +233,19 @@ export const trialTrack = (c: Case): `trial_${Case['season']}` | 'finale' => {
   return last ? 'finale' : `trial_${c.season}`;
 };
 
+/** True when the presented evidence (and chart cut, if any) matches the answer. */
+export function matches(p: Presented, a: Answer | undefined): boolean {
+  if (!a || p.evidence !== a.evidence) return false;
+  return Object.entries(a.view ?? {}).every(([k, v]) => p.view?.[k] === v);
+}
+
+/** The reply to one wrong item, from the first list that has one, or null: the question's own `wrong` lines play. */
+export function replyTo(p: Presented, ...lists: (Reply[] | undefined)[]): Reply | null {
+  for (const list of lists) for (const r of list ?? []) if ([r.to].flat().some((evidence) => matches(p, { evidence, view: r.view }))) return r;
+  return null;
+}
+const repliesIn = (list?: Reply[]): Step[] => (list ?? []).flatMap((r) => r.steps);
+
 /** The file name a callout's voice clip goes by: "WHERE'S THE DENOMINATOR?!" is "where-s-the-denominator". */
 export const shoutSlug = (text: string): string =>
   text
@@ -259,7 +272,7 @@ export function scriptKey(c: Case): string {
 export function walkSteps(steps: Step[], onStep: (s: Step) => void, onStatement?: (st: Statement) => void) {
   const statement = (st: Statement) => {
     onStatement?.(st);
-    walkSteps([...(st.press ?? []), ...(st.onCorrect ?? []), ...(st.notYet ?? []), ...(st.wrongCut ?? []), ...(st.tell?.steps ?? []), ...(st.bonus?.steps ?? []), ...(st.define?.steps ?? []), ...(st.define?.onCorrect ?? [])], onStep, onStatement);
+    walkSteps([...(st.press ?? []), ...(st.onCorrect ?? []), ...(st.notYet ?? []), ...(st.wrongCut ?? []), ...(st.tell?.steps ?? []), ...(st.bonus?.steps ?? []), ...(st.define?.steps ?? []), ...(st.define?.onCorrect ?? []), ...repliesIn(st.replies)], onStep, onStatement);
     if (st.adds) statement(st.adds);
   };
   for (const s of steps) {
@@ -267,10 +280,10 @@ export function walkSteps(steps: Step[], onStep: (s: Step) => void, onStatement?
     switch (s.t) {
       case 'cross':
         s.statements.forEach(statement);
-        walkSteps(s.wrong, onStep, onStatement);
+        walkSteps([...s.wrong, ...repliesIn(s.replies)], onStep, onStatement);
         break;
       case 'present':
-        walkSteps([...s.onCorrect, ...s.wrong, ...(s.wrongCut ?? [])], onStep, onStatement);
+        walkSteps([...s.onCorrect, ...s.wrong, ...(s.wrongCut ?? []), ...repliesIn(s.replies)], onStep, onStatement);
         break;
       case 'reconcile':
       case 'chartcrime':
@@ -290,7 +303,7 @@ export function walkSteps(steps: Step[], onStep: (s: Step) => void, onStatement?
         walkSteps([...s.questions.flatMap((q) => q.answers.flatMap((a) => a.steps)), ...s.wrong], onStep, onStatement);
         break;
       case 'locks':
-        walkSteps([...s.blocks.flatMap((b) => b.onCorrect), ...s.wrong], onStep, onStatement);
+        walkSteps([...s.blocks.flatMap((b) => [...b.onCorrect, ...repliesIn(b.replies)]), ...s.wrong], onStep, onStatement);
         break;
       case 'investigate':
         walkSteps([...s.places.flatMap((p) => [...p.hotspots, ...(p.talks ?? [])].flatMap((a) => a.steps)), ...(s.thorough ?? [])], onStep, onStatement);

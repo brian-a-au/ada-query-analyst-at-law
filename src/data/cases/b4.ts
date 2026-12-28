@@ -170,6 +170,15 @@ export const b4: Case = {
         },
         {
           text: 'Field: contract type. Value: new business. Field: replaces. Value: empty. This deal replaces nothing.',
+          replies: [
+            {
+              to: 'press', fair: true,
+              steps: [
+                { t: 'say', who: 'omar', pose: 'think', text: 'Object: Press release. Import status: never imported. There is no button for newspapers.' },
+                { t: 'say', who: 'observer', pose: 'think', text: 'One company where there were three. That is suggestive. What does the deal itself say that it replaces?' },
+              ],
+            },
+          ],
           contradiction: { evidence: 'order' },
           also: [{ evidence: 'accounts', view: { group: 'parent' } }],
           objection: 'READ THE ORDER FORM!',
@@ -195,6 +204,36 @@ export const b4: Case = {
         { t: 'say', who: 'omar', text: 'Validation error. That evidence is not a valid value for this field.' },
         { t: 'say', who: 'observer', text: 'Credibility: reduced.' },
       ],
+      replies: [
+        {
+          to: 'press',
+          steps: [
+            { t: 'say', who: 'omar', text: 'Object: Press release. Import status: never imported. There is no button for newspapers.' },
+            { t: 'say', who: 'bea', pose: 'think', text: 'It is about a company. Mr. Haddad is testifying about a record. I can see that he feels those are the same.' },
+          ],
+        },
+        {
+          to: 'crmlog',
+          steps: [
+            { t: 'say', who: 'omar', pose: 'sweat', text: 'Field: my morning. Start: 09:02. End: 09:04. I would prefer not to reopen it.' },
+            { t: 'say', who: 'observer', text: 'It lists the buttons he pressed. He has not denied a single button.' },
+          ],
+        },
+        {
+          to: 'newcust',
+          steps: [
+            { t: 'say', who: 'omar', pose: 'happy', text: 'Report says: 14. Witness says: fourteen. Duplicate detected.' },
+            { t: 'say', who: 'ada', pose: 'sweat', text: '(It agrees with him completely. I should have expected that.)' },
+          ],
+        },
+        {
+          to: 'newdef',
+          steps: [
+            { t: 'say', who: 'omar', pose: 'happy', text: 'Object: my own words. Status: still true.' },
+            { t: 'say', who: 'elliot', pose: 'think', text: 'He told us what he means by "new", Ada, and he is using it the same way. That is not a contradiction. That is a vocabulary.' },
+          ],
+        },
+      ],
     },
 
     { t: 'say', who: 'bea', pose: 'think', text: 'Accepted. Thirteen new customers, then. But that makes it worse. I will testify to why.' },
@@ -212,7 +251,16 @@ export const b4: Case = {
           text: 'If Halden Holdings is not new, three accounts still closed in Q3. East, West and Labs.',
           press: [{ t: 'say', who: 'bea', text: 'Status: Closed. Reason: "other". "Other" is my least favorite reason.' }],
           adds: {
-            text: 'Three separate customers chose to leave in a single quarter. That is a retention problem, and it is not in the deck.',
+            text: 'Three separate customers chose to leave in a single quarter. That is a retention problem, and the deck mentions it in small print.',
+            replies: [
+              {
+                to: 'crmlog', fair: true,
+                steps: [
+                  { t: 'say', who: 'omar', pose: 'sweat', text: 'Field: Reason. Value: other. The remaining options were worse.' },
+                  { t: 'say', who: 'bea', pose: 'think', text: 'A merge that was blocked, and three accounts closed two minutes later. I am listening. But that is your system talking. What does the customer say?' },
+                ],
+              },
+            ],
             contradiction: { evidence: 'press' },
             also: [{ evidence: 'order' }, { evidence: 'accounts', view: { group: 'parent' } }],
             objection: 'THEY NEVER LEFT!',
@@ -240,6 +288,27 @@ export const b4: Case = {
         { t: 'say', who: 'bea', text: 'Irrelevant to Request 31b. Filed under tab "no".' },
         { t: 'say', who: 'observer', text: 'Credibility deducted.' },
       ],
+      replies: [
+        {
+          to: 'crmlog',
+          steps: [
+            { t: 'say', who: 'bea', text: 'Closed, all three. Reason: "other". That is my evidence, Ms. Query. You have saved me a trip.' },
+            { t: 'say', who: 'omar', pose: 'sweat', text: 'Field: Reason. The remaining options were worse.' },
+          ],
+        },
+        {
+          to: 'deck',
+          steps: [
+            { t: 'say', who: 'bea', pose: 'think', text: '"Customers lost in Q3: 3." In smaller print. It does not say that three is a problem. I am saying it.' },
+          ],
+        },
+        {
+          to: 'newcust',
+          steps: [
+            { t: 'say', who: 'bea', text: 'That report counts account IDs, because IDs are all it is given. So do I. We have that in common.' },
+          ],
+        },
+      ],
     },
 
     {
@@ -263,6 +332,26 @@ export const b4: Case = {
         'Present Q3 Account Changes with "Parent company" selected.',
       ],
       wrong: [{ t: 'say', who: 'observer', text: 'That does not tell me who the customer is.' }],
+      replies: [
+        {
+          to: 'deck',
+          steps: [
+            { t: 'say', who: 'observer', pose: 'think', text: 'Fourteen in, three out. I have just spent an hour learning not to believe that slide.' },
+          ],
+        },
+        {
+          to: ['press', 'order'],
+          steps: [
+            { t: 'say', who: 'sade', pose: 'happy', text: 'That is Halden, and they are doing very well. But he asked about everybody.' },
+          ],
+        },
+        {
+          to: 'newcust',
+          steps: [
+            { t: 'say', who: 'bea', text: 'That is one number. The question had three parts. I counted them as he said it.' },
+          ],
+        },
+      ],
     },
 
     { t: 'say', who: 'bea', pose: 'think', text: 'One question left for my file. "Fourteen" did not come from the CRM. A report counted it. Which one?' },
@@ -287,6 +376,26 @@ export const b4: Case = {
         'Present the New Customers Report.',
       ],
       wrong: [{ t: 'say', who: 'bea', text: 'That is a symptom. I asked for the report.' }],
+      replies: [
+        {
+          to: 'deck',
+          steps: [
+            { t: 'say', who: 'bea', pose: 'think', text: 'That is where the fourteen ended up. I asked what sent it there.' },
+          ],
+        },
+        {
+          to: 'accounts',
+          steps: [
+            { t: 'say', who: 'omar', text: 'Object: table. Source: the CRM. She said it did not come from the CRM. I would like that on my record.' },
+          ],
+        },
+        {
+          to: 'newdef',
+          steps: [
+            { t: 'say', who: 'bea', text: 'That is Mr. Haddad telling me what a word means. He was reading it from somewhere. I want what he was reading.' },
+          ],
+        },
+      ],
     },
 
     { t: 'say', who: 'bea', pose: 'think', text: 'Then one more thing for my file. Ms. Query, would you take the stand? Five questions. I have a tab ready.' },

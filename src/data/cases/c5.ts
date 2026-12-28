@@ -199,6 +199,36 @@ export const c5: Case = {
         { t: 'say', who: 'brad', pose: 'happy', text: 'I do not see a magnifying glass on that.' },
         { t: 'say', who: 'skyler', text: 'Credibility deducted.' },
       ],
+      replies: [
+        {
+          to: 'attrq2',
+          steps: [
+            { t: 'say', who: 'brad', pose: 'happy', text: 'That is where I got it! Now we have both read it.' },
+            { t: 'say', who: 'hunter_consult', pose: 'think', text: 'You are checking my model against my model. It passed. It always does.' },
+          ],
+        },
+        {
+          to: 'touches',
+          steps: [
+            { t: 'say', who: 'brad', pose: 'smug', text: "Rows are Elliot's department. Mine is columns. Tall ones." },
+            { t: 'say', who: 'elliot', pose: 'think', text: 'That counts rows, Ada. He did not say anything about rows.' },
+          ],
+        },
+        {
+          to: 'adplat',
+          steps: [
+            { t: 'say', who: 'brad', pose: 'happy', text: '$96,000, both quarters. I stayed inside a budget! Somebody should frame that.' },
+            { t: 'say', who: 'skyler', pose: 'think', text: 'That is what the ads cost, Ms. Query. It does not say what they earned.' },
+          ],
+        },
+        {
+          to: 'finance',
+          steps: [
+            { t: 'say', who: 'brad', pose: 'sweat', text: 'That has a signature on it. I do not open things with a signature on them.' },
+            { t: 'say', who: 'elliot', pose: 'think', text: 'It is one total, Ada. It does not mention search, or budgets, or the model.' },
+          ],
+        },
+      ],
     },
 
     { t: 'say', who: 'skyler', text: 'Four hundred and ten thousand dollars does not appear by itself. Ms. Query, where did it come from?' },
@@ -322,6 +352,28 @@ export const c5: Case = {
                     'Present backfill_touches.py.',
                   ],
                   wrong: [{ t: 'say', who: 'hunter_consult', pose: 'sweat', text: 'That is not my code. I would recognize my code. It has comments like "probably".' }],
+                  replies: [
+                    {
+                      to: 'diagram',
+                      steps: [
+                        { t: 'say', who: 'wren_night', pose: 'think', text: 'That says the table would let a copy in. It does not say his job would send one.' },
+                        { t: 'say', who: 'hunter_consult', pose: 'happy', text: 'Thank you. I think.' },
+                      ],
+                    },
+                    {
+                      to: 'runlog',
+                      steps: [
+                        { t: 'say', who: 'hunter_consult', pose: 'sweat', text: 'It says it ran twice. It does not say what is wrong with twice. I like most things twice.' },
+                      ],
+                    },
+                    {
+                      to: 'sticky',
+                      steps: [
+                        { t: 'say', who: 'hunter_consult', pose: 'sweat', text: 'Two question marks. That is a man having a thought. It is not proof of what he did about it.' },
+                        { t: 'say', who: 'wren_night', pose: 'happy', text: 'He put a plant on it.' },
+                      ],
+                    },
+                  ],
                 },
               ],
             },
@@ -418,7 +470,7 @@ export const c5: Case = {
 
     { t: 'scene', spot: 'judge' },
     { t: 'narrate', text: 'Friday, 9:00. The War Room. Wren has not slept. Hunter does not consult on Fridays, so he is here as the guardian of a fern.' },
-    { t: 'say', who: 'skyler', text: 'Ms. Backfill. Mr. Hunter. The court would like to hear how once became twice.' },
+    { t: 'say', who: 'skyler', text: 'Ms. Backfill. Mr. Legacy. The court would like to hear how once became twice.' },
 
     {
       t: 'cross',
@@ -507,6 +559,35 @@ export const c5: Case = {
       wrong: [
         { t: 'say', who: 'hunter_consult', pose: 'sweat', text: 'I am not worried. That job has my initial on it, and I stand by my initial.' },
         { t: 'say', who: 'skyler', text: 'Credibility deducted.' },
+      ],
+      replies: [
+        {
+          to: 'alert',
+          steps: [
+            { t: 'say', who: 'elliot', pose: 'sweat', text: 'That is my warning. It counts the duplicates. It cannot tell you where they came from, and I did ask it.' },
+          ],
+        },
+        {
+          to: 'code',
+          steps: [
+            { t: 'say', who: 'hunter_consult', pose: 'happy', text: 'My code! It inserts. It does not start itself, and it does not page anybody.' },
+            { t: 'say', who: 'wren', pose: 'think', text: 'Some mornings it barely starts when I ask.' },
+          ],
+        },
+        {
+          to: 'sticky',
+          steps: [
+            { t: 'say', who: 'hunter_consult', pose: 'sweat', text: 'I wrote that to myself, and I never wrote back.' },
+            { t: 'say', who: 'skyler', pose: 'think', text: 'Mr. Legacy asked himself a question in 2022. I cannot rule on a question.' },
+          ],
+        },
+        {
+          to: 'touches',
+          steps: [
+            { t: 'say', who: 'wren', pose: 'sweat', text: '364,000. I know. I have been looking at it all night. It does not say how it got that way.' },
+            { t: 'say', who: 'skyler', text: 'Credibility deducted.' },
+          ],
+        },
       ],
     },
 

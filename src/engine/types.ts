@@ -223,6 +223,8 @@ export interface Statement {
   objection?: string;
   /** Played (free, and never marked as tried) when the right chart is presented here with the wrong cut. */
   wrongCut?: Step[];
+  /** Lines for particular wrong items presented here, before the testimony's own `replies` and `wrong`. */
+  replies?: Reply[];
   /** Lines played after a correct contradiction. The cross-examination ends after them. */
   onCorrect?: Step[];
   /**
@@ -232,6 +234,20 @@ export interface Statement {
   bonus?: { answer: Answer; /** Other evidence that makes the same point. */ also?: Answer[]; steps: Step[]; /** A point the player already made in the main game (New Game+): still free, but not counted as an extra. */ known?: boolean };
 }
 
+/**
+ * What is said when one particular wrong item is presented: why it does not prove what the player says it does.
+ * It plays in place of the question's own `wrong` lines, and costs the same, unless it is `fair`. It never says where the item would be right.
+ */
+export interface Reply {
+  /** The evidence it answers. Several, when the same words fit each. */
+  to: string | string[];
+  /** For a chart: only when it is cut this way. Put it before a reply to the same chart in any cut. */
+  view?: ChartView;
+  /** The item does argue against what was said, and only the main point is elsewhere: it costs nothing and is not marked as tried. */
+  fair?: boolean;
+  steps: Extract<Step, { t: 'say' }>[];
+}
+
 export interface CrossExam {
   t: 'cross';
   title: string;
@@ -239,6 +255,8 @@ export interface CrossExam {
   statements: Statement[];
   /** Lines played when the wrong evidence is presented. Costs credibility. */
   wrong: Step[];
+  /** Lines for particular wrong items, whichever statement they are presented against. A statement's own `replies` come first. */
+  replies?: Reply[];
   /** Hunch's hints, from silly to obvious. Each "Ask Hunch" gives the next one. */
   hints?: string[];
   /** A practice round: wrong evidence plays its lines but costs no Credibility. */
@@ -255,7 +273,7 @@ export interface CrossExam {
 export interface Locks {
   t: 'locks';
   who: string;
-  blocks: { label: string; prompt: string; answer: Answer; onCorrect: Step[]; hints?: string[] }[];
+  blocks: { label: string; prompt: string; answer: Answer; onCorrect: Step[]; hints?: string[]; replies?: Reply[] }[];
   /** 'whys' draws the blocks as a Five Whys ladder instead of a calendar. */
   style?: 'calendar' | 'whys';
   /** Callout when a block is declined. Defaults to "MEETING DECLINED!". */
@@ -301,6 +319,8 @@ export interface Present {
   objection?: string;
   onCorrect: Step[];
   wrong: Step[];
+  /** Lines for particular wrong items, in place of `wrong`. */
+  replies?: Reply[];
   /** Played (free) when the right chart is presented with the wrong cut. */
   wrongCut?: Step[];
   /** Hunch's hints, from silly to obvious. */

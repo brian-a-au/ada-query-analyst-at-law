@@ -46,7 +46,7 @@ async function loadFixture() {
 async function playCase(id: string, resume: boolean, part?: Part): Promise<boolean> {
   const c = ALL_CASES.find((x) => x.id === id);
   if (!c) return false;
-  const cp = part ? partCheckpoint(c, part, store) : resume && store.checkpoint?.caseId === id ? store.checkpoint : undefined;
+  const cp = part ? partCheckpoint(c, part, store) : resume ? store.gameOf(id) : undefined;
   try {
     await new Game(view, c, store).play(cp ?? undefined, part && `(${c.title}. ${part.kind}: ${part.text})`);
     return true;
@@ -61,7 +61,6 @@ async function playCase(id: string, resume: boolean, part?: Part): Promise<boole
 async function openFile(c: Case): Promise<boolean | null> {
   const parts = partsOf(c);
   const found = store.foundOf(c.plusOf ?? c.id);
-  const saved = store.checkpoint && ALL_CASES.find((x) => x.id === store.checkpoint!.caseId)?.title;
   const go = await view.caseFile({
     id: c.id,
     label: c.label ?? String(c.number),
@@ -73,22 +72,23 @@ async function openFile(c: Case): Promise<boolean | null> {
     fix: fixLabel(c),
     extras: c.plusOf ? undefined : extrasCount(c),
     parts: parts.map((p) => ({ kind: p.kind, text: p.text, missing: c.plusOf ? 0 : p.extras.filter((id) => !found.includes(id)).length })),
-    saved: saved || undefined,
+    saved: !!store.gameOf(c.id),
   });
   if (go === 'back') return null;
   return playCase(c.id, false, go.startsWith('part:') ? parts[Number(go.slice(5))] : undefined);
 }
 
-/** Opens a case from a case list. One with a saved game asks first: carry on, or start it again. Null: back to the list. */
+/** Opens a case from a case list. One with a saved game asks first: carry on, or start it again (a closed case: its file). Null: back to the list. */
 async function openCase(id: string): Promise<boolean | null> {
-  if (store.checkpoint?.caseId !== id) {
-    const closed = store.isCompleted(id) && ALL_CASES.find((x) => x.id === id);
+  const closed = store.isCompleted(id) && ALL_CASES.find((x) => x.id === id);
+  if (!store.gameOf(id)) {
     if (closed) return openFile(closed);
     await seasonGag(id);
     return playCase(id, false);
   }
   const c = ALL_CASES.find((x) => x.id === id);
-  const choice = await view.message('In progress', 'Saved game', `${c?.title ?? 'This case'} is in progress.\n\nContinue where you left off, or start it again. Starting again keeps your verdicts and extras, and replaces the saved game.`, 'Continue', 'win', 'Start over');
+  const choice = await view.message('In progress', 'Saved game', `${c?.title ?? 'This case'} is in progress.\n\nContinue where you left off, or ${closed ? 'open the case file to start it again or go to one part' : 'start it again'}. ${closed ? 'That' : 'Starting again'} keeps your verdicts and extras, and replaces the saved game in this case only.`, 'Continue', 'win', closed ? 'Case file' : 'Start over');
+  if (choice === 'alt' && closed) return openFile(closed);
   return playCase(id, choice !== 'alt');
 }
 
@@ -306,10 +306,11 @@ function caseCards(): CaseCard[] {
       extras: extrasCount(c),
       fix: fixLabel(c),
       culprit: CULPRITS[c.id],
-      progress: store.checkpoint?.caseId === c.id,
+      progress: !!store.gameOf(c.id),
+      latest: store.checkpoint?.caseId === c.id,
       status: store.isCompleted(c.id) ? ('done' as const) : store.settings.unlockAll || caseOpen(store, c.id) ? ('new' as const) : ('locked' as const),
     })),
-    ...FIXTURES.map((c) => ({ id: c.id, number: c.number, label: c.label ?? String(c.number), season: 'Test fixtures', title: c.title, tagline: c.tagline, status: 'new' as const, best: store.bestOf(c.id), progress: store.checkpoint?.caseId === c.id })),
+    ...FIXTURES.map((c) => ({ id: c.id, number: c.number, label: c.label ?? String(c.number), season: 'Test fixtures', title: c.title, tagline: c.tagline, status: 'new' as const, best: store.bestOf(c.id), progress: !!store.gameOf(c.id), latest: store.checkpoint?.caseId === c.id })),
     // A teaser sits with its season, after the cases that are out. An expansion's teasers are listed when its cases are.
     ...UPCOMING.filter((u) => !u.season || MAIN_CASES.some((c) => c.season === u.season) || listed(null)).map((u) => ({ id: `upcoming-${u.season ?? ''}${u.number}`, number: u.number, label: String(u.number), season: u.season ? SEASONS[u.season] : 'Coming soon', title: u.title, tagline: u.tagline, status: 'locked' as const, best: 0 })),
   ];
@@ -356,7 +357,8 @@ async function plusSelect() {
     // Grades are named on a five-bar scale; New Game+ has three bars.
     best: Math.round((store.bestOf(c.id) / (c.maxCredibility ?? 5)) * 5),
     culprit: CULPRITS[c.plusOf ?? c.id],
-    progress: store.checkpoint?.caseId === c.id,
+    progress: !!store.gameOf(c.id),
+    latest: store.checkpoint?.caseId === c.id,
     status: store.isCompleted(c.id) ? ('done' as const) : studyOpen(store, c) ? ('new' as const) : ('locked' as const),
   }));
   const pick = await view.caseSelect(cards, {
@@ -460,9 +462,9 @@ async function titleLoop(opening: Promise<string> | null) {
       store.markGag('allhands');
       await allHands();
     }
-    const cp = store.checkpoint;
-    // The New Game+ opening scene is never continued: left halfway, it plays again from New Game+.
-    const canContinue = !!cp && [...CASES, ...PLUS_CASES, ...FIXTURES].some((c) => c.id === cp.caseId);
+    // Continue opens the case played last. The New Game+ opening scene is never continued: left halfway, it plays again from New Game+.
+    const cp = store.games.find((g) => [...CASES, ...PLUS_CASES, ...FIXTURES].some((c) => c.id === g.caseId));
+    const canContinue = !!cp;
     // The title screen follows the player: the season of the first case that isn't closed yet has its own
     // line-up, and so does New Game+. Pre-Seed is listed from the start, and locked until the Series B finale is closed.
     const at = titleStage(store, plusOpen());

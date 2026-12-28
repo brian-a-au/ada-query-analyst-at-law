@@ -210,6 +210,16 @@ export const pre1: Case = {
         },
         {
           text: 'Then Skyler shipped his "fix" on November 1st, and it all fell down. Dishes to Skyler.',
+          replies: [
+            {
+              to: 'potlucks', view: { show: 'yoy' }, fair: true,
+              steps: [
+                { t: 'say', who: 'topher13', pose: 'sweat', text: 'It fell last year too? Then he must have broken it last year.' },
+                { t: 'say', who: 'skyler13', pose: 'sweat', text: 'I was not here last year.' },
+                { t: 'say', who: 'marge13', pose: 'think', text: 'Hold on to that, dear. He says something earlier that it troubles even more.' },
+              ],
+            },
+          ],
           press: [
             { t: 'say', who: 'skyler13', pose: 'sweat', text: 'I could change the letters back?' },
             { t: 'say', who: 'marge13', text: 'Nobody is changing any letters, dear.' },
@@ -224,6 +234,36 @@ export const pre1: Case = {
       wrong: [
         { t: 'say', who: 'topher13', pose: 'smug', text: 'That proves nothing! Next you will tell me October happens every year.' },
         { t: 'say', who: 'marge13', text: 'That one costs you, dear.' },
+      ],
+      replies: [
+        {
+          to: 'potlucks',
+          steps: [
+            { t: 'say', who: 'topher13', pose: 'happy', text: 'Look at that hill! I would like it framed. I would like it on a cushion.' },
+            { t: 'say', who: 'marge13', pose: 'think', text: 'It shows how many, dear, and when. It does not show why.' },
+          ],
+        },
+        {
+          to: 'release',
+          steps: [
+            { t: 'say', who: 'skyler13', pose: 'sweat', text: '5:40 PM. Two letters. It is all in there. I was hoping nobody would read it aloud.' },
+            { t: 'say', who: 'marge13', text: 'It says what he changed, dear. It does not say what came of it.' },
+          ],
+        },
+        {
+          to: 'button',
+          steps: [
+            { t: 'say', who: 'topher13', pose: 'happy', text: '"Color chosen by: T. Blaze." Read that part again. Slowly.' },
+            { t: 'say', who: 'hunter13', pose: 'think', text: '(It tells me how the button did. It does not trip him up on what he just said.)' },
+          ],
+        },
+        {
+          to: 'ledger',
+          steps: [
+            { t: 'say', who: 'marge13', pose: 'smug', text: 'You may borrow my ledger any time, dear. But it counts candy, not potlucks.' },
+            { t: 'say', who: 'topher13', pose: 'smug', text: 'Three bags is not a trend.' },
+          ],
+        },
       ],
     },
 
@@ -278,6 +318,29 @@ export const pre1: Case = {
         { t: 'say', who: 'skyler13', pose: 'sweat', text: 'No, I am fairly sure I am guilty.' },
         { t: 'say', who: 'marge13', text: 'That one costs you, dear.' },
       ],
+      replies: [
+        {
+          to: 'release',
+          steps: [
+            { t: 'say', who: 'skyler13', pose: 'sweat', text: 'Yes. That is my name, next to the letters.' },
+            { t: 'say', who: 'marge13', pose: 'think', text: 'He has told you the same thing himself, dear. It only proves that he is honest.' },
+          ],
+        },
+        {
+          to: 'potlucks',
+          steps: [
+            { t: 'say', who: 'skyler13', pose: 'sweat', text: 'I have been looking at that all morning. It has not cheered up.' },
+            { t: 'say', who: 'marge13', text: 'That one goes week by week, dear. He has only got as far as Friday.' },
+          ],
+        },
+        {
+          to: 'update12',
+          steps: [
+            { t: 'say', who: 'skyler13', pose: 'sweat', text: 'I started in July. I would like to be blamed only for things since July.' },
+            { t: 'say', who: 'topher13', pose: 'smug', text: 'And that leaves November wide open!' },
+          ],
+        },
+      ],
     },
 
     {
@@ -300,6 +363,27 @@ export const pre1: Case = {
         'Open Potlucks Hosted, set "Show" to "2013 and 2012", then present.',
       ],
       wrong: [{ t: 'say', who: 'marge13', text: 'That is not a comparison, dear.' }],
+      replies: [
+        {
+          to: 'update12',
+          steps: [
+            { t: 'say', who: 'marge13', pose: 'think', text: 'That is last year, in his words. I have filed a great many of his words, dear. I want to see the two years together.' },
+          ],
+        },
+        {
+          to: 'daily',
+          steps: [
+            { t: 'say', who: 'marge13', pose: 'happy', text: 'My own handwriting! But it covers five days, dear. A miracle needs a longer run-up.' },
+          ],
+        },
+        {
+          to: 'button',
+          steps: [
+            { t: 'say', who: 'topher13', pose: 'sweat', text: 'We do not need to get that one out again. Everybody has seen it. It is orange.' },
+            { t: 'say', who: 'marge13', text: 'A button cannot tell you what is normal for October, dear.' },
+          ],
+        },
+      ],
     },
 
     { t: 'say', who: 'marge13', pose: 'think', text: 'One more, and then I have a ledger to close. Topher has promised the investors a hockey stick all the way to Christmas.' },

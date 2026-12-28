@@ -95,6 +95,44 @@ describe('a wrong answer', () => {
   });
 });
 
+describe('a wrong item with a reply of its own', () => {
+  const says = (text: string) => [{ t: 'say' as const, who: 'bea', text }];
+
+  it('gets that reply in place of the usual lines, at the same cost', async () => {
+    const c = story([{ ...ask, replies: [{ to: 'note', steps: says('That is a note.') }] } as Step]);
+    const note = await play(c, [{ kind: 'present', evidence: 'note' }, { kind: 'present', evidence: 'card' }], 'Wrong one.');
+    expect(note.lines).toContain('That is a note.');
+    expect(note.lines.indexOf('That is a note.')).toBeLessThan(note.lines.indexOf('Wrong one.'));
+    expect(note.lines.filter((l) => l === 'Wrong one.')).toHaveLength(1);
+    expect(note.store.checkpoint?.credibility).toBe(3);
+  });
+
+  it('is answered by the statement first, then by the testimony, then by the usual lines', async () => {
+    const cross: Step = {
+      t: 'cross', title: 'Testimony', witness: 'bea', wrong: says('Wrong one.'),
+      replies: [{ to: ['note', 'card'], steps: says('Not in this testimony.') }],
+      statements: [
+        { text: 'One.', press: [], replies: [{ to: 'note', steps: says('Not on this statement.') }] },
+        { text: 'Two.', press: [], contradiction: { evidence: 'memo' }, onCorrect: [] },
+      ],
+    };
+    const { lines, store } = await play(story([cross]), [
+      { kind: 'present', evidence: 'note' }, { kind: 'present', evidence: 'card' }, { kind: 'present', evidence: 'memo' }, { kind: 'next' }, { kind: 'present', evidence: 'note' },
+    ]);
+    expect(lines.filter((l) => /^(Not|Wrong)/.test(l))).toEqual(['Not on this statement.', 'Not in this testimony.', 'Wrong one.', 'Not in this testimony.']);
+    expect(store.checkpoint?.credibility).toBe(1);
+  });
+
+  it('is free, however often, when it is a fair point', async () => {
+    const c = story([{ ...ask, replies: [{ to: 'note', fair: true, steps: says('True, as far as it goes.') }] } as Step]);
+    const { lines, store } = await play(c, [{ kind: 'present', evidence: 'note' }, { kind: 'present', evidence: 'note' }, { kind: 'present', evidence: 'card' }], 'Wrong one.');
+    expect(lines.filter((l) => l === 'True, as far as it goes.')).toHaveLength(2);
+    expect(lines.filter((l) => l.includes('No Credibility lost'))).toHaveLength(2);
+    expect(store.checkpoint?.credibility).toBe(4);
+    expect(Object.values(store.checkpoint?.tried ?? {}).flat()).toHaveLength(1);
+  });
+});
+
 describe('a metered hint', () => {
   it('is paid for before it is read', async () => {
     const { store } = await play(story([ask], { hintCost: 1 } as Partial<Case>), [{ kind: 'hint' }], 'Try the memo.');

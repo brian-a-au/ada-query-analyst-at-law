@@ -205,6 +205,15 @@ export const c7: Case = {
         },
         {
           text: 'So ads triple sales, and the model undervalues them three times over.',
+          replies: [
+            {
+              to: 'lift', view: { days: 'all' }, fair: true,
+              steps: [
+                { t: 'say', who: 'ingrid', pose: 'happy', text: 'It goes up, and then it goes down. I stopped at up. In my field we call that editing.' },
+                { t: 'say', who: 'skyler', text: 'So one test gave 212%, and later 14%. Nobody has shown me yet which day was meant to count.' },
+              ],
+            },
+          ],
           define: {
             word: 'undervalues',
             steps: [{ t: 'say', who: 'ingrid', text: 'Undervalues: values less than I would. I value things very highly. It is a gift.' }],
@@ -220,6 +229,36 @@ export const c7: Case = {
       wrong: [
         { t: 'say', who: 'ingrid', pose: 'sweat', text: 'That is not science. I would know. I am wearing the coat.' },
         { t: 'say', who: 'skyler', text: 'Credibility deducted.' },
+      ],
+      replies: [
+        {
+          to: 'lift',
+          steps: [
+            { t: 'say', who: 'ingrid', pose: 'happy', text: 'My chart! Look at day 9. I have day 9 on a pillow.' },
+            { t: 'say', who: 'skyler', text: 'It has a day 9, and day 9 says 212%. So far the scientist can read a chart.' },
+          ],
+        },
+        {
+          to: 'budget',
+          steps: [
+            { t: 'say', who: 'ingrid', pose: 'happy', text: 'Read the reason out loud! "The holdout proved it." It is in writing, because I wrote it.' },
+            { t: 'say', who: 'skyler', text: 'That is what she wants, Ms. Query. It is not what the test said.' },
+          ],
+        },
+        {
+          to: 'viewlog',
+          steps: [
+            { t: 'say', who: 'ingrid', pose: 'happy', text: '31 views in nine days. That is what devotion looks like in a log.' },
+            { t: 'say', who: 'skyler', text: 'I can see when Marketing drinks its coffee. I cannot see what that disproves.' },
+          ],
+        },
+        {
+          to: 'prereg',
+          steps: [
+            { t: 'say', who: 'remi', text: 'That is only the plan. It has regions in it, and no results. I did that on purpose.' },
+            { t: 'say', who: 'skyler', text: 'Credibility deducted.' },
+          ],
+        },
       ],
     },
 
@@ -300,6 +339,34 @@ export const c7: Case = {
         { t: 'say', who: 'remi', pose: 'sweat', text: 'The probability that helps is about 2%.' },
         { t: 'say', who: 'skyler', text: 'Credibility deducted.' },
       ],
+      replies: [
+        {
+          to: 'prereg',
+          steps: [
+            { t: 'say', who: 'remi', pose: 'happy', text: 'Written three days before launch. Every time you read it out, I get slightly more innocent.' },
+          ],
+        },
+        {
+          to: 'lift',
+          steps: [
+            { t: 'say', who: 'brad', pose: 'happy', text: '212! It is right there! It is my left shoulder!' },
+            { t: 'say', who: 'remi', text: 'Day 42 is on there too. It says 14%, and so do I.' },
+          ],
+        },
+        {
+          to: 'holdcfg',
+          steps: [
+            { t: 'say', who: 'remi', pose: 'happy', text: '"Stopped early: no." That file is more certain than I have ever been.' },
+            { t: 'say', who: 'skyler', text: 'Credibility deducted.' },
+          ],
+        },
+        {
+          to: 'budget',
+          steps: [
+            { t: 'say', who: 'ingrid', pose: 'sweat', text: 'That is my request. He did not ask for any money at all. I found that suspicious too.' },
+          ],
+        },
+      ],
     },
 
     {
@@ -324,6 +391,27 @@ export const c7: Case = {
         { t: 'say', who: 'skyler', text: 'That is not the test.' },
         { t: 'say', who: 'skyler', text: 'Credibility deducted.' },
       ],
+      replies: [
+        {
+          to: 'prereg',
+          steps: [
+            { t: 'say', who: 'remi', pose: 'sweat', text: 'That is what I expected to do. It was written before anything happened. That is the best thing about it.' },
+          ],
+        },
+        {
+          to: 'holdcfg',
+          steps: [
+            { t: 'say', who: 'elliot', text: 'That proves there were 42 days, Ada. It does not show how a single one of them went.' },
+            { t: 'say', who: 'skyler', text: 'Credibility deducted.' },
+          ],
+        },
+        {
+          to: 'viewlog',
+          steps: [
+            { t: 'say', who: 'skyler', pose: 'happy', text: 'That is a list of people who looked at the test. I would like to join them.' },
+          ],
+        },
+      ],
     },
 
     { t: 'say', who: 'hunter_consult', pose: 'happy', text: 'Principle 4: prove it with a holdout. Ingrid ran one! She only had to read the end.' },
@@ -347,6 +435,14 @@ export const c7: Case = {
             { t: 'say', who: 'ingrid', pose: 'sweat', text: '...Declined. It was a beautiful three.' },
           ],
           hints: ['She wants to triple the budget because of the test. What did the whole test say?', 'Present the Holdout Lift by Day.'],
+          replies: [
+            {
+              to: 'budget',
+              steps: [
+                { t: 'say', who: 'ingrid', pose: 'happy', text: 'That is the request itself! You have just asked me for more money, for me. I accept.' },
+              ],
+            },
+          ],
         },
         {
           label: 'Mon · Board slide: ads 3×',
@@ -357,6 +453,14 @@ export const c7: Case = {
             { t: 'say', who: 'ingrid', pose: 'sweat', text: 'Declined. I had put bats on that slide.' },
           ],
           hints: ['She says the result was already decided. When was it meant to be decided?', "Present Remi's Pre-registration."],
+          replies: [
+            {
+              to: 'lift',
+              steps: [
+                { t: 'say', who: 'ingrid', pose: 'happy', text: 'There is a 212 on that, and the slide is about the 212. They are a matching set.' },
+              ],
+            },
+          ],
         },
         {
           label: "Tue · Archive Remi's readout",
@@ -367,6 +471,20 @@ export const c7: Case = {
             { t: 'say', who: 'ingrid', pose: 'sweat', text: '...Declined. I will read it. In bold.' },
           ],
           hints: ['She says the test ended in September. One document says how long it really ran.', 'Present the Holdout Config.'],
+          replies: [
+            {
+              to: 'lift', view: { days: 'all' }, fair: true,
+              steps: [
+                { t: 'say', who: 'ingrid', pose: 'sweat', text: 'So it kept drawing dots after I stopped looking. A chart will do that. Was the test itself still running?' },
+              ],
+            },
+            {
+              to: 'prereg',
+              steps: [
+                { t: 'say', who: 'ingrid', text: 'That says how long he wanted it to run. I have wanted many things.' },
+              ],
+            },
+          ],
         },
       ],
       wrong: [

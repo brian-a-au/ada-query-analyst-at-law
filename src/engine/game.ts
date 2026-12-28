@@ -1,8 +1,8 @@
 import { FILMS } from '../data/films';
-import type { Accuse, Answer, Case, Character, ChartCrime, CrossExam, Investigate, Intent, Join, Journey, Locks, Present, Presented, Reconcile, Spot, Statement, Step, Testify, Triage, Vote } from './types';
+import type { Accuse, Case, Character, ChartCrime, CrossExam, Investigate, Intent, Join, Journey, Locks, Present, Presented, Reconcile, Reply, Spot, Statement, Step, Testify, Triage, Vote } from './types';
 import { DICTIONARY } from '../data/dictionary';
 import type { Checkpoint, Store } from './save';
-import { answerKey, extrasOf, joinRows, journeyTabs, MAX_CREDIBILITY, pileKey, pollCounts, scriptKey, SHOUTS, trialTrack } from './walk';
+import { answerKey, extrasOf, joinRows, journeyTabs, matches, MAX_CREDIBILITY, pileKey, pollCounts, replyTo, scriptKey, SHOUTS, trialTrack } from './walk';
 import { asks } from './parts';
 import { seasonRecap } from './progress';
 import { idleLine } from '../data/idle';
@@ -25,12 +25,6 @@ const SEASON_LINES: Record<Case['season'], string> = {
   C: 'Everyone blames attribution. The model is innocent.',
   D: 'The agents know everything. Nobody told them.',
 };
-
-/** True when the presented evidence (and chart cut, if any) matches the answer. */
-function matches(p: Presented, a: Answer | undefined): boolean {
-  if (!a || p.evidence !== a.evidence) return false;
-  return Object.entries(a.view ?? {}).every(([k, v]) => p.view?.[k] === v);
-}
 
 /** Runs a case script step by step. All pacing comes from awaiting the view. */
 export class Game {
@@ -590,8 +584,7 @@ export class Game {
               await this.run(st.wrongCut);
               break;
             }
-            await this.slam(a.evidence, false);
-            await this.wrongAnswer(point, answerKey(a), x.wrong, 1, x.practice);
+            await this.notThat(point, a, replyTo(a, st.replies, x.replies), x.wrong, 1, x.practice);
             break;
         }
       }
@@ -629,8 +622,7 @@ export class Game {
         await this.run(p.wrongCut);
         continue;
       }
-      await this.slam(a.evidence, false);
-      await this.wrongAnswer(point, answerKey(a), p.wrong, p.stakes ?? 1);
+      await this.notThat(point, a, replyTo(a, p.replies), p.wrong, p.stakes ?? 1);
     }
   }
 
@@ -989,7 +981,7 @@ export class Game {
         const b = l.blocks[i]!;
         this.view.setHeat((i + 1) / l.blocks.length);
         this.view.setLocks(labels, i, l.style);
-        await this.present({ t: 'present', who: l.who, prompt: b.prompt, answer: b.answer, objection: l.objection ?? (whys ? SHOUTS.whys : SHOUTS.locks), onCorrect: b.onCorrect, wrong: l.wrong, hints: b.hints });
+        await this.present({ t: 'present', who: l.who, prompt: b.prompt, answer: b.answer, objection: l.objection ?? (whys ? SHOUTS.whys : SHOUTS.locks), onCorrect: b.onCorrect, wrong: l.wrong, replies: b.replies, hints: b.hints });
         this.view.setLocks(labels, i + 1, l.style);
       }
       await this.view.say(null, whys ? '(Five whys. One root cause.)' : `(${this.who(l.who).name}'s calendar is suddenly wide open.)`);
@@ -1004,6 +996,14 @@ export class Game {
 
   private triedAt(point: string): string[] {
     return [...(this.tried.get(point) ?? [])];
+  }
+
+  /** An item that does not settle the question. A fair point is free and never marked as tried; anything else is a wrong answer. */
+  private async notThat(point: string, a: Presented, reply: Reply | null, wrong: Step[], amount: number, practice = false) {
+    await this.slam(a.evidence, !!reply?.fair);
+    if (!reply?.fair) return this.wrongAnswer(point, answerKey(a), reply?.steps ?? wrong, amount, practice);
+    await this.run(reply.steps);
+    await this.view.say(null, '(A fair point, but it does not settle this one. No Credibility lost.)');
   }
 
   /**

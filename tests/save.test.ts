@@ -127,6 +127,54 @@ describe('Store', () => {
     expect(again.fresh).toBe(false);
   });
 
+  const game = (caseId: string, step = 1) => ({ caseId, step, credibility: 4, owned: ['deck'], seen: [], spot: 'judge' as const, retry: { step, owned: ['deck'], spot: 'judge' as const } });
+
+  it('keeps one saved game for each case, and Continue is the one played last', async () => {
+    browser();
+    const s = await freshStore();
+    s.setCheckpoint(game('one'));
+    s.setCheckpoint(game('two'));
+    s.setCheckpoint(game('two', 2));
+    s.setCheckpoint(game('three'));
+    expect(s.games.map((g) => `${g.caseId}/${g.step}`)).toEqual(['three/1', 'two/2', 'one/1']);
+    s.setCheckpoint(game('one', 5));
+    const again = await freshStore();
+    expect(again.games.map((g) => `${g.caseId}/${g.step}`)).toEqual(['one/5', 'three/1', 'two/2']);
+    expect(again.gameOf('two')?.step).toBe(2);
+    // Closing a case drops its own saved game and nobody else's, whether or not it was the last one played.
+    again.complete('three');
+    expect(again.games.map((g) => g.caseId)).toEqual(['one', 'two']);
+    again.complete('one');
+    expect(again.checkpoint?.caseId).toBe('two');
+    again.complete('two');
+    expect(again.checkpoint).toBeNull();
+    expect(again.games).toEqual([]);
+  });
+
+  it('copies every saved game, and drops a broken or doubled one', async () => {
+    browser();
+    const s = await freshStore();
+    for (const id of ['one', 'two', 'three']) s.setCheckpoint(game(id));
+    const { readCopy } = await import('../src/engine/save');
+    const file = JSON.parse(s.copy());
+    expect(readCopy(JSON.stringify(file))!.data.games?.map((g) => g.caseId)).toEqual(['two', 'one']);
+    file.save.games.push(game('three'), game('two', 9), { caseId: 'four', step: -1 }, 'five', null);
+    expect(readCopy(JSON.stringify(file))!.data.games?.map((g) => `${g.caseId}/${g.step}`)).toEqual(['two/1', 'one/1']);
+    s.reset();
+    expect(s.games).toEqual([]);
+  });
+
+  it('reads a save from before there were several, and the volumes from before there were levels', async () => {
+    browser({ [SAVE]: JSON.stringify({ version: 1, completed: [], checkpoint: game('one'), settings: { textSpeed: 'normal', shake: true, music: false, sound: 0.5 } }) });
+    const s = await freshStore();
+    const { levelsOf } = await import('../src/engine/save');
+    expect(s.games.map((g) => g.caseId)).toEqual(['one']);
+    expect(levelsOf(s.settings)).toEqual({ all: 0.5, music: 0, voices: 1, effects: 1 });
+    s.setSettings({ musicLevel: 0.3, music: true });
+    expect(levelsOf(s.settings).music).toBe(0.3);
+    expect(levelsOf({ textSpeed: 'normal', shake: true })).toEqual({ all: 1, music: 1, voices: 1, effects: 1 });
+  });
+
   it('refuses a file that is not a copy, and drops anything in one that is not a plain name', async () => {
     browser();
     const { readCopy } = await import('../src/engine/save');

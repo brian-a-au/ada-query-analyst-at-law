@@ -441,6 +441,36 @@ export const case0: Case = {
         { t: 'say', who: 'topher', pose: 'smug', text: 'That is going down too, Hunter. I do not look at things that go down.' },
         { t: 'say', who: 'marge', text: 'That costs you, dear.' },
       ],
+      replies: [
+        {
+          to: 'counter',
+          steps: [
+            { t: 'say', who: 'topher', pose: 'happy', text: '1,204,881, with a little arrow! Everybody look at the arrow!' },
+            { t: 'say', who: 'marge', text: 'We have all seen the wall, dear. You will need something that disagrees with him.' },
+          ],
+        },
+        {
+          to: 'query',
+          steps: [
+            { t: 'say', who: 'topher', pose: 'smug', text: 'I do not read code, Hunter. I read rooms.' },
+            { t: 'say', who: 'marge', pose: 'think', text: 'That is how the wall does its sums. He has not said a word about sums, dear.' },
+          ],
+        },
+        {
+          to: 'accounts',
+          steps: [
+            { t: 'say', who: 'topher', pose: 'smug', text: 'Alumni, Hunter! We settled this in my office!' },
+            { t: 'say', who: 'marge', text: 'It says who is in the table, dear. It does not say when any of them last opened the thing.' },
+          ],
+        },
+        {
+          to: 'email',
+          steps: [
+            { t: 'say', who: 'topher', pose: 'sweat', text: 'I was GOING to answer that. I had chosen a font.' },
+            { t: 'say', who: 'marge', pose: 'think', text: 'It is a good question, dear. But it is only a question. It does not prove him wrong.' },
+          ],
+        },
+      ],
     },
 
     // ---- Twist one: the founder's own slide.
@@ -570,6 +600,28 @@ export const case0: Case = {
         { t: 'say', who: 'marge', text: 'The duck is unmoved, dear. So am I.' },
         { t: 'say', who: 'topher', pose: 'smug', text: 'The witness has nothing to add. I like this witness.' },
       ],
+      replies: [
+        {
+          to: 'chart',
+          steps: [
+            { t: 'say', who: 'hunter14', pose: 'think', text: '(That is what the people did. I am trying to work out what my wall did.)' },
+            { t: 'say', who: 'topher', pose: 'sweat', text: 'Could we stop showing that one to the witness? It has been through enough.' },
+          ],
+        },
+        {
+          to: 'counter',
+          steps: [
+            { t: 'say', who: 'marge', pose: 'smug', text: 'The wall cannot vouch for the wall, dear. That is why we sent for a duck.' },
+          ],
+        },
+        {
+          to: 'accounts',
+          steps: [
+            { t: 'say', who: 'hunter14', pose: 'think', text: '(1,110,400 rows that night. So I know what the wall landed on. I do not know what pushed it.)' },
+            { t: 'say', who: 'marge', text: 'Speak up, dear. The duck and I would both like to hear it.' },
+          ],
+        },
+      ],
     },
 
     // ---- The turnabout: the defense wrote the bug, and the accused rebuilt the truth.
@@ -600,6 +652,26 @@ export const case0: Case = {
         "(Present Skyler's Users Chart with \"Used it that month\" selected.)",
       ],
       wrong: [{ t: 'say', who: 'marge', text: 'That is not a count of anyone.' }],
+      replies: [
+        {
+          to: 'job',
+          steps: [
+            { t: 'say', who: 'marge', pose: 'think', text: '131,204, on March 13. And there it stops, dear. You are six months short.' },
+          ],
+        },
+        {
+          to: 'counter',
+          steps: [
+            { t: 'say', who: 'marge', pose: 'smug', text: 'That is what it does show, dear. We have just spent an hour on the difference.' },
+          ],
+        },
+        {
+          to: 'accounts',
+          steps: [
+            { t: 'say', who: 'skyler14', pose: 'think', text: 'That is everyone who ever signed up, and what became of them. It does not say who came back to post a dish.' },
+          ],
+        },
+      ],
     },
 
     { t: 'say', who: 'marge', text: 'Not so fast. I have balanced this office for three years. I want to know why this took six months. Five times, Hunter.' },
@@ -622,6 +694,14 @@ export const case0: Case = {
           answer: { evidence: 'job' },
           onCorrect: [{ t: 'say', who: 'hunter14', pose: 'sweat', text: 'Because since March it shows the fallback: every row in the table. And we never delete a row.' }],
           hints: ['You have the whole file now. Present wall_counter.sql.'],
+          replies: [
+            {
+              to: 'accounts',
+              steps: [
+                { t: 'say', who: 'marge', pose: 'think', text: 'That is where the rows live, dear. They did not climb onto the wall by themselves.' },
+              ],
+            },
+          ],
         },
         {
           label: 'we threw a party',
@@ -629,6 +709,14 @@ export const case0: Case = {
           answer: { evidence: 'receipts' },
           onCorrect: [{ t: 'say', who: 'hunter14', pose: 'think', text: 'Because the next morning the number was eight times bigger, and we bought nine pizzas and a gong. Nobody debugs a number that just made everyone happy.' }],
           hints: ['What did the company do on March 14? Present the Receipt Binder.'],
+          replies: [
+            {
+              to: 'job',
+              steps: [
+                { t: 'say', who: 'marge', pose: 'think', text: '3:12 in the morning. Nobody was up but you, dear. What did the rest of them do when they woke?' },
+              ],
+            },
+          ],
         },
         {
           label: 'starred, not answered',
@@ -636,6 +724,14 @@ export const case0: Case = {
           answer: { evidence: 'email' },
           onCorrect: [{ t: 'say', who: 'hunter14', pose: 'point', text: 'Somebody did. On Monday. "How many people used it last month?" It was read, starred and not answered.' }],
           hints: ["Someone outside the company asked. Present the Investor's Email."],
+          replies: [
+            {
+              to: 'chart',
+              steps: [
+                { t: 'say', who: 'marge', text: "That was Skyler's answer, dear. A very good one. It must have had a question." },
+              ],
+            },
+          ],
         },
         {
           label: 'nothing for bad news',
@@ -646,6 +742,14 @@ export const case0: Case = {
             { t: 'say', who: 'marge', pose: 'happy', text: 'I filed that receipt myself. Root cause accepted, dear.' },
           ],
           hints: ['Not a number this time. Think of the kitchen. Present the Swag Order Form.'],
+          replies: [
+            {
+              to: 'receipts',
+              steps: [
+                { t: 'say', who: 'marge', pose: 'smug', text: 'A gong and nine pizzas. That was for a number going up, dear. We were very well supplied.' },
+              ],
+            },
+          ],
         },
       ],
       wrong: [{ t: 'say', who: 'marge', text: 'Not that one, dear. Each why leads to the next.' }],

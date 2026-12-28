@@ -196,6 +196,15 @@ export const d2: Case = {
           ],
           contradiction: { evidence: 'runlog' },
           objection: 'THE TABLE WAS MOVING!',
+          replies: [
+            {
+              to: 'insights',
+              steps: [
+                { t: 'say', who: 'hunchlet', pose: 'happy', text: 'Two numbers, seven minutes apart! We noticed that. We used an exclamation mark!' },
+                { t: 'say', who: 'elliot', pose: 'think', text: 'The number changed a great deal in seven minutes. Those posts do not say what changed it.' },
+              ],
+            },
+          ],
           onCorrect: [
             { t: 'say', who: 'ada', pose: 'point', text: "Brad's own log. The job started at 3:00 and finished at 3:12." },
             { t: 'say', who: 'ada', text: 'You looked at 3:02 and at 3:09. The table was still being filled.' },
@@ -229,6 +238,30 @@ export const d2: Case = {
       wrong: [
         { t: 'say', who: 'hunchlet', pose: 'happy', text: 'Thank you! We have made six hundred copies of that.' },
         { t: 'say', who: 'skyler', text: 'Credibility deducted. Once, please, not six hundred times.' },
+      ],
+      replies: [
+        {
+          to: 'insights',
+          steps: [
+            { t: 'say', who: 'hunchlet211', pose: 'happy', text: 'The first one is mine!' },
+            { t: 'say', who: 'hunchlet212', pose: 'happy', text: 'And the second one is mine! You printed us!' },
+            { t: 'say', who: 'skyler', pose: 'sweat', text: 'I know what they posted, Ms. Query. I answered it in capital letters.' },
+          ],
+        },
+        {
+          to: 'runlog',
+          steps: [
+            { t: 'say', who: 'brad', pose: 'smug', text: 'That is my exhibit. I brought it for Wren. Please aim it at Wren.' },
+            { t: 'say', who: 'skyler', pose: 'think', text: 'I have the log here, and I have just heard the witness. I do not hear an argument between them.' },
+          ],
+        },
+        {
+          to: 'mug',
+          steps: [
+            { t: 'say', who: 'hunchlet', pose: 'happy', text: 'Is it for us? We can share! We would each get it for one minute every ten hours.' },
+            { t: 'say', who: 'skyler', text: 'Credibility deducted. It goes to somebody at the end. It does not prove anything at the start.' },
+          ],
+        },
       ],
       hints: [
         'They give you two exact times. See what else has times on it.',
@@ -326,6 +359,35 @@ export const d2: Case = {
         { t: 'say', who: 'sudo', text: 'If I may, that appears to be something else.' },
         { t: 'say', who: 'skyler', text: 'Credibility deducted. He took the liberty.' },
       ],
+      replies: [
+        {
+          to: 'tablenote',
+          steps: [
+            { t: 'say', who: 'sudo', pose: 'happy', text: 'A lovely note. It even says that Ms. Marchetti can open the table early. I found that most encouraging.' },
+            { t: 'say', who: 'skyler', pose: 'think', text: 'That is the rule, Ms. Query. He has never claimed that there was no rule.' },
+          ],
+        },
+        {
+          to: 'insights',
+          steps: [
+            { t: 'say', who: 'sudo', text: "Those are the guests' own letters, madam. I hold the door. I do not read over their shoulders." },
+          ],
+        },
+        {
+          to: 'runlog',
+          steps: [
+            { t: 'say', who: 'sudo', pose: 'happy', text: "Three o'clock to twelve minutes past. A most punctual job." },
+            { t: 'say', who: 'wren', pose: 'think', text: 'My log writes down what my job did. It does not write down who came in.' },
+          ],
+        },
+        {
+          to: 'permission',
+          steps: [
+            { t: 'say', who: 'sudo', pose: 'happy', text: "Ah, our correspondence. Ms. Marchetti's replies are admirably short." },
+            { t: 'say', who: 'lena', pose: 'think', text: 'That is how I order lunch, darling. It does not make that sentence untrue.' },
+          ],
+        },
+      ],
       hints: [
         'Someone who says "I had permission" should be able to show it to you.',
         'Press statement 1. Lena kept the thread. Read what the question was.',
@@ -359,6 +421,28 @@ export const d2: Case = {
       wrong: [
         { t: 'say', who: 'skyler', pose: 'sweat', text: 'I cannot send that to the board. I have sent them enough.' },
         { t: 'say', who: 'skyler', text: 'Credibility deducted.' },
+      ],
+      replies: [
+        {
+          to: 'runlog',
+          steps: [
+            { t: 'say', who: 'skyler', pose: 'think', text: '14,100 rows. I believe the log. I would still like to see the customers for myself.' },
+            { t: 'say', who: 'rewind', text: 'That had been the log. He had asked for the table. I had been standing here.' },
+          ],
+        },
+        {
+          to: 'insights',
+          steps: [
+            { t: 'say', who: 'skyler', pose: 'shock', text: 'Not those! I have already sent the board one number from that page!' },
+            { t: 'say', who: 'hunchlet211', pose: 'sweat', text: 'It was mine.' },
+          ],
+        },
+        {
+          to: 'tablenote',
+          steps: [
+            { t: 'say', who: 'wren', pose: 'think', text: 'That is the note. The table is the large thing that the note is stuck to.' },
+          ],
+        },
       ],
       hints: [
         'You want one complete table, and not one that is still being written.',

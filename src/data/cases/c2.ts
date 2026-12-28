@@ -183,6 +183,27 @@ export const c2: Case = {
         { t: 'say', who: 'brad', pose: 'smug', text: 'And yet Sunday is still gone.' },
         { t: 'say', who: 'skyler', text: 'Credibility deducted.' },
       ],
+      replies: [
+        {
+          to: 'dashboard',
+          steps: [
+            { t: 'say', who: 'brad', pose: 'smug', text: 'That is my chart. It says 212. I said 212. We are in agreement, and it feels great.' },
+          ],
+        },
+        {
+          to: 'changelog',
+          steps: [
+            { t: 'say', who: 'hunter_consult', pose: 'happy', text: 'Nothing has changed since 2022! I say that with pride, and also some fear.' },
+            { t: 'say', who: 'skyler', pose: 'think', text: 'That tells me about the rules, Ms. Query. He was not talking about the rules.' },
+          ],
+        },
+        {
+          to: 'poster',
+          steps: [
+            { t: 'say', who: 'brad', pose: 'happy', text: 'I like the poster. I like the star on it. It does not mention Sundays.' },
+          ],
+        },
+      ],
     },
 
     { t: 'say', who: 'skyler', text: 'Ms. Backfill. Mr. Upward says your pipeline drops Sundays.' },
@@ -279,6 +300,34 @@ export const c2: Case = {
         { t: 'say', who: 'wren', pose: 'think', text: 'Line 1: that is not evidence. Line 2: it still is not.' },
         { t: 'say', who: 'skyler', text: 'Credibility deducted.' },
       ],
+      replies: [
+        {
+          to: 'loadlog',
+          steps: [
+            { t: 'say', who: 'wren', pose: 'smug', text: '168 runs, 0 failed, 0 rejected. Thank you for reading my log into the record. It agrees with me.' },
+          ],
+        },
+        {
+          to: 'pipeline',
+          steps: [
+            { t: 'say', who: 'wren', pose: 'think', text: 'Line 213: "late or not, in it goes". That is what I said. I could say it again from memory.' },
+            { t: 'say', who: 'hunter_consult', pose: 'sweat', text: 'Please do not.' },
+          ],
+        },
+        {
+          to: 'dashboard',
+          steps: [
+            { t: 'say', who: 'wren', text: 'That is what the chart shows. I do not make the chart. I fill it.' },
+            { t: 'say', who: 'skyler', text: 'Credibility deducted.' },
+          ],
+        },
+        {
+          to: 'changelog',
+          steps: [
+            { t: 'say', who: 'wren', pose: 'think', text: 'Those are attribution rules. They decide who gets the credit, after I have loaded it.' },
+          ],
+        },
+      ],
     },
 
     { t: 'say', who: 'skyler', text: 'Then we wait for Sunday to finish arriving. Court resumes Wednesday at nine.' },
@@ -309,10 +358,140 @@ export const c2: Case = {
         { t: 'say', who: 'skyler', pose: 'think', text: 'That is not Sunday.' },
         { t: 'say', who: 'skyler', text: 'Credibility deducted.' },
       ],
+      replies: [
+        {
+          to: 'arrival',
+          steps: [
+            { t: 'say', who: 'wren', pose: 'happy', text: '99.6% within 48 hours. It says Sunday would come. It does not say how big it was.' },
+            { t: 'say', who: 'skyler', pose: 'think', text: 'A number, Ms. Query. For that Sunday.' },
+          ],
+        },
+        {
+          to: 'loadlog',
+          steps: [
+            { t: 'say', who: 'wren', pose: 'think', text: 'That proves I did not drop it. He asked how much of it there was.' },
+          ],
+        },
+        {
+          to: 'pipeline',
+          steps: [
+            { t: 'say', who: 'hunter_consult', pose: 'sweat', text: 'That is my TODO. My TODO has never counted a Sunday in its life.' },
+          ],
+        },
+      ],
     },
 
     { t: 'say', who: 'skyler', pose: 'happy', text: "Ms. Backfill's pipeline is NOT GUILTY, and so is the model. It counted every event it was given. Eventually." },
-    { t: 'say', who: 'elliot', pose: 'sweat', text: 'I will grey out any day that is not complete yet. In 14-point type.' },
+    { t: 'say', who: 'elliot', pose: 'think', text: 'Then let us give the dashboard a rule, so nobody buries a Sunday again. It will do exactly what we write.' },
+    {
+      t: 'intent',
+      who: 'elliot',
+      prompt: 'Write the rule for a day that is still arriving. Wren has to build it, and Brad has to live with it.',
+      goal: 'A day is finished when ___. Until then, the chart ___. Page Wren when ___.',
+      reader: 'wren',
+      sides: ['brad', 'hunter_consult'],
+      give: 'Give it to Wren',
+      objection: 'LET IT FINISH!',
+      gaps: [
+        {
+          label: 'When a day is finished',
+          evidence: 'arrival',
+          options: [
+            {
+              text: 'the day is over',
+              says: [
+                { t: 'say', who: 'wren', pose: 'think', text: 'Midnight. That is the rule we have. On Monday at nine it had 40% of Sunday.' },
+                { t: 'say', who: 'brad', pose: 'happy', text: 'I like it. It is quick.' },
+              ],
+            },
+            {
+              text: '48 hours have passed',
+              ok: true,
+              says: [
+                { t: 'say', who: 'wren', text: 'By then 99.6% of events are loaded. I can test for 48 hours. I own a clock.' },
+                { t: 'say', who: 'brad', pose: 'sweat', text: 'So on Monday I review... Friday?' },
+              ],
+            },
+            {
+              text: 'the number looks right',
+              says: [
+                { t: 'say', who: 'wren', pose: 'sweat', text: 'Looks right to whom? I would need to install Brad in the pipeline.' },
+                { t: 'say', who: 'hunter_consult', pose: 'think', text: 'We tried that in 2022. It was only called something else.' },
+              ],
+            },
+          ],
+        },
+        {
+          label: 'What the chart does until then',
+          evidence: 'dashboard_wed',
+          options: [
+            {
+              text: 'draws it in grey, marked "still arriving"',
+              ok: true,
+              says: [
+                { t: 'say', who: 'wren', pose: 'happy', text: 'Grey, with a label. Everyone can see it, and nobody can compare it.' },
+                { t: 'say', who: 'brad', pose: 'sweat', text: 'Grey is not a growth color.' },
+              ],
+            },
+            {
+              text: 'draws it like any other day',
+              says: [
+                { t: 'say', who: 'wren', pose: 'think', text: 'Then on Monday it says 212 again, and on Wednesday it says 531 again.' },
+                { t: 'say', who: 'brad', pose: 'smug', text: 'And I get to keep the cliff slide.' },
+              ],
+            },
+            {
+              text: 'fills in a guess',
+              says: [
+                { t: 'say', who: 'wren', pose: 'shock', text: 'Line 1: I do not guess. There is no line 2.' },
+                { t: 'say', who: 'hunter_consult', pose: 'sweat', text: 'Please do not make her guess.' },
+              ],
+            },
+          ],
+        },
+        {
+          label: 'When to wake Wren up',
+          evidence: 'arrival',
+          options: [
+            {
+              text: 'Brad is worried',
+              says: [
+                { t: 'say', who: 'wren', pose: 'sweat', text: 'That is every Monday. I would have been paged 88 times.' },
+                { t: 'say', who: 'brad', pose: 'happy', text: 'I would feel very supported.' },
+              ],
+            },
+            {
+              text: 'any event is late',
+              says: [
+                { t: 'say', who: 'wren', pose: 'shock', text: 'Every phone on every bus is late. That is a page per pocket.' },
+                { t: 'say', who: 'hunter_consult', pose: 'sweat', text: 'I would like to apologize to line 212.' },
+              ],
+            },
+            {
+              text: 'a finished day is still missing events',
+              ok: true,
+              says: [
+                { t: 'say', who: 'wren', pose: 'happy', text: '48 hours are up and it is still short. That is a page I would get out of bed for.' },
+                { t: 'say', who: 'brad', pose: 'smug', text: 'And I can still worry in between? Fine.' },
+              ],
+            },
+          ],
+        },
+      ],
+      onCorrect: [
+        { t: 'say', who: 'wren', pose: 'smug', text: 'Three phrases, and I can test all of them. It ships tonight.' },
+        { t: 'say', who: 'ada', pose: 'think', text: '(Sunday gets two days to come home, and nobody is allowed to mourn it until then.)' },
+      ],
+      hints: [
+        'Wren will build exactly what it says. Which phrases could she check without asking anybody?',
+        'Her arrival report says how long it takes until nearly everything is loaded. Start there.',
+        'Pick "48 hours have passed", then the grey one marked "still arriving", then "a finished day is still missing events".',
+      ],
+      wrong: [
+        { t: 'say', who: 'elliot', pose: 'think', text: 'One of those cannot be tested. For the class: if two people can read it two ways, it is not a rule yet.' },
+      ],
+    },
+    { t: 'say', who: 'elliot', pose: 'sweat', text: 'And I will set the label in 14-point type.' },
     { t: 'say', who: 'hunter_consult', pose: 'happy', text: 'And I will resolve the TODO on line 212. This quarter.' },
     { t: 'say', who: 'wren', pose: 'smug', text: 'Line 212 has heard "this quarter" since 2022.' },
     { t: 'say', who: 'hunter_consult', pose: 'sweat', text: '...Which quarter was not specified.' },

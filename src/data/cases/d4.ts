@@ -399,6 +399,36 @@ export const d4: Case = {
         { t: 'say', who: 'echo', pose: 'happy', text: 'Great evidence!' },
         { t: 'say', who: 'observer', text: 'It was not. Credibility: reduced.' },
       ],
+      replies: [
+        {
+          to: 'retention',
+          steps: [
+            { t: 'say', who: 'echo', pose: 'happy', text: 'Great table! 104% is also a great number!' },
+            { t: 'say', who: 'bea', pose: 'think', text: 'That is the other number. I know that there are two. Showing me one of them does not tell me what is wrong with the other.' },
+          ],
+        },
+        {
+          to: 'memos',
+          steps: [
+            { t: 'say', who: 'observer', pose: 'think', text: 'The witness says it, and the memos say it. I see no disagreement.' },
+            { t: 'say', who: 'echo', pose: 'happy', text: 'Great absence of disagreement!' },
+          ],
+        },
+        {
+          to: 'casenotes',
+          steps: [
+            { t: 'say', who: 'echo', pose: 'happy', text: 'Great year! I could turn it into a memo!' },
+            { t: 'say', who: 'observer', text: 'Please do not. There are three hearings on that page, and these memos are not in any of them.' },
+          ],
+        },
+        {
+          to: 'collar',
+          steps: [
+            { t: 'say', who: 'bea', pose: 'think', text: '"Confidence: high." I have met many documents like this one. This one is about alpacas.' },
+            { t: 'say', who: 'observer', text: 'Credibility: reduced. By one alpaca.' },
+          ],
+        },
+      ],
       hints: [
         'The question is not what the six memos say. Ask where each of them heard it.',
         'Read the footers. Or ask Echo what "independent" means.',
@@ -508,6 +538,35 @@ export const d4: Case = {
         { t: 'say', who: 'brad', pose: 'smug', text: 'That is not on my slide.' },
         { t: 'say', who: 'observer', text: 'Credibility: reduced.' },
       ],
+      replies: [
+        {
+          to: 'plan',
+          steps: [
+            { t: 'say', who: 'brad', pose: 'sweat', text: 'We have done the plan! I have admitted to the plan! Please leave the blimps out of this.' },
+            { t: 'say', who: 'observer', text: 'It shows where one number came from. The witness has moved on to furniture.' },
+          ],
+        },
+        {
+          to: 'retention',
+          steps: [
+            { t: 'say', who: 'brad', pose: 'smug', text: 'Beautiful table. No sparkle on it anywhere, but beautiful.' },
+            { t: 'say', who: 'bea', pose: 'think', text: 'I like it too. It tells me about retention. It does not say one word about Hunch.' },
+          ],
+        },
+        {
+          to: 'memos',
+          steps: [
+            { t: 'say', who: 'hunch_2', pose: 'sweat', text: 'Please, not those again. We have been through all six of them. All one of them.' },
+          ],
+        },
+        {
+          to: 'notebook',
+          steps: [
+            { t: 'say', who: 'brad', pose: 'sweat', text: 'Is that paper? I did not prepare for paper.' },
+            { t: 'say', who: 'hunch_2', pose: 'sweat', text: 'I have searched it for my name. It is about eleven other people.' },
+          ],
+        },
+      ],
       hints: [
         'Brad says that nobody was needed. Think about who fixed things this year.',
         'You wrote it down each time. March, June and September.',
@@ -609,6 +668,27 @@ export const d4: Case = {
         { t: 'react', emoji: ['📓', '📞', '🎉'] },
       ],
       wrong: [{ t: 'say', who: 'observer', text: 'That is a memo, or it smells like one. Credibility: reduced.' }],
+      replies: [
+        {
+          to: 'retention',
+          steps: [
+            { t: 'say', who: 'observer', pose: 'think', text: 'That is how much they pay, Ms. Query. I know what they pay. I asked why.' },
+          ],
+        },
+        {
+          to: 'casenotes',
+          steps: [
+            { t: 'say', who: 'elliot', pose: 'smug', text: 'Those are three good reasons to keep us. I am touched. I am also not a customer.' },
+          ],
+        },
+        {
+          to: 'plan',
+          steps: [
+            { t: 'say', who: 'brad', pose: 'happy', text: '"Dream big. Then round up." I would stay for that!' },
+            { t: 'say', who: 'observer', text: 'You are on the payroll, Mr. Upward. Credibility: reduced.' },
+          ],
+        },
+      ],
       hints: [
         'No model wrote it. Somebody had to go and have lunch.',
         'You found it on a kitchen table, on Monday.',
@@ -637,6 +717,20 @@ export const d4: Case = {
           answer: { evidence: 'summary' },
           onCorrect: [{ t: 'say', who: 'ada', pose: 'point', text: 'It is what you had read. One line, with no heading.' }],
           hints: ["Present Echo's Summary. It is the seventh source."],
+          replies: [
+            {
+              to: 'plan',
+              steps: [
+                { t: 'say', who: 'hunch_2', pose: 'sweat', text: 'I have only just met that page. If I had read it in January, I would have asked about the blimps.' },
+              ],
+            },
+            {
+              to: 'memos',
+              steps: [
+                { t: 'say', who: 'hunch_2', pose: 'sweat', text: 'Those came afterwards. I have many new features, but I cannot quote the future.' },
+              ],
+            },
+          ],
         },
         {
           label: 'no heading',
@@ -644,6 +738,14 @@ export const d4: Case = {
           answer: { evidence: 'plan' },
           onCorrect: [{ t: 'say', who: 'ada', pose: 'point', text: 'It was a target. The heading was the only part that said so.' }],
           hints: ["Present Brad's Plan. Look at the heading."],
+          replies: [
+            {
+              to: 'summary',
+              steps: [
+                { t: 'say', who: 'hunch_2', pose: 'sweat', text: 'Yes, that is where it says it. I have read that line many times now. It never tells me why.' },
+              ],
+            },
+          ],
         },
         {
           label: 'nobody asked',
@@ -658,6 +760,15 @@ export const d4: Case = {
           answer: { evidence: 'mug' },
           onCorrect: [{ t: 'say', who: 'ada', pose: 'think', text: 'Because we were busy choosing who to replace.' }],
           hints: ['Present the Shame Mug. It is a finale.'],
+          replies: [
+            {
+              to: 'casenotes',
+              steps: [
+                { t: 'say', who: 'hunch_2', pose: 'happy', text: 'Those are three times that somebody did check! I enjoyed those.' },
+                { t: 'say', who: 'hunch_2', pose: 'sweat', text: 'Not at the time.' },
+              ],
+            },
+          ],
         },
       ],
       wrong: [

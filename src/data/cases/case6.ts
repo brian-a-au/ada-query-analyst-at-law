@@ -182,6 +182,29 @@ export const case6: Case = {
         { t: 'say', who: 'skyler', pose: 'think', text: "That doesn't contradict him, Ada. And the blimp is making it hard to concentrate." },
         { t: 'say', who: 'brad', pose: 'smug', text: 'Swing and a miss. Like a blimp.' },
       ],
+      replies: [
+        {
+          to: 'trials',
+          steps: [
+            { t: 'say', who: 'brad', pose: 'happy', text: 'There is my cliff! 20% to 6%! I have it as my phone background!' },
+            { t: 'say', who: 'elliot', pose: 'think', text: 'He copied those two numbers from that chart, Ada, and he copied them correctly. I am as surprised as you are.' },
+          ],
+        },
+        {
+          to: 'brief',
+          steps: [
+            { t: 'say', who: 'ingrid', pose: 'happy', text: 'Billboards. Bus shelters. One blimp. Read it again, slowly, with feeling.' },
+            { t: 'say', who: 'skyler', pose: 'think', text: 'That says what she launched, Ada. It does not say how it went.' },
+          ],
+        },
+        {
+          to: 'forum',
+          steps: [
+            { t: 'say', who: 'brad', pose: 'shock', text: '"my whole dorm is on it." I did not write that! I have never owned a dorm!' },
+            { t: 'say', who: 'elliot', pose: 'think', text: 'Nobody signed that paper, Ada. I cannot mark a paper with no name on it.' },
+          ],
+        },
+      ],
     },
 
     { t: 'say', who: 'brad', pose: 'point', text: 'Up?! No. I have a slide for the ledger too. Paid subscriptions. FLAT.' },
@@ -265,6 +288,35 @@ export const case6: Case = {
         { t: 'say', who: 'odalys', pose: 'smug', text: 'Incorrect. I will be noting that. In an email.' },
         { t: 'say', who: 'skyler', text: "No. And Odalys is already typing. I'm docking your credibility." },
       ],
+      replies: [
+        {
+          to: 'ledger',
+          steps: [
+            { t: 'say', who: 'odalys', pose: 'happy', text: 'My own tape. Your taste is excellent. Your point is missing.' },
+          ],
+        },
+        {
+          to: 'brief',
+          steps: [
+            { t: 'say', who: 'odalys', pose: 'smug', text: '"14-day free trial, then standard pricing." Correct. Even the comma is correct.' },
+            { t: 'say', who: 'skyler', pose: 'think', text: 'She is nodding, Ada. I have learned that nodding is bad for you.' },
+          ],
+        },
+        {
+          to: 'forum',
+          steps: [
+            { t: 'say', who: 'odalys', pose: 'think', text: '"its a coupon, not a crime." There is an apostrophe missing. I do not accept this document.' },
+            { t: 'say', who: 'elliot', pose: 'smug', text: 'I would have circled that too. And upvotes are not a source.' },
+          ],
+        },
+        {
+          to: 'trials',
+          steps: [
+            { t: 'say', who: 'odalys', pose: 'smug', text: 'A chart is a picture of a number. I prefer to visit the number in person.' },
+            { t: 'say', who: 'skyler', text: 'I like the picture. I do not see an objection in it.' },
+          ],
+        },
+      ],
     },
 
     { t: 'say', who: 'brad', pose: 'point', text: "One old coupon! That doesn't prove Ingrid's blimp people are paying!" },
@@ -295,6 +347,28 @@ export const case6: Case = {
         'Open the Trials Dashboard, set "Split by" to "Coupon code", then present.',
       ],
       wrong: [{ t: 'say', who: 'skyler', text: "That doesn't show me the trials, Ada. Show me the trials." }],
+      replies: [
+        {
+          to: 'ledger',
+          steps: [
+            { t: 'say', who: 'skyler', pose: 'think', text: 'That is how many paid, Ada. I asked who. The tape does not do names.' },
+            { t: 'say', who: 'odalys', pose: 'smug', text: 'The tape does totals. The tape is very good at totals.' },
+          ],
+        },
+        {
+          to: 'forum',
+          steps: [
+            { t: 'say', who: 'skyler', pose: 'think', text: 'So one dorm is involved. I need the rest of the country as well, please.' },
+          ],
+        },
+        {
+          to: 'coupon',
+          steps: [
+            { t: 'say', who: 'skyler', text: 'It says free, forever, for anyone. It does not say how many people took us up on it.' },
+            { t: 'say', who: 'odalys', pose: 'sweat', text: 'I would also like to know that. Sitting down.' },
+          ],
+        },
+      ],
     },
 
     { t: 'say', who: 'skyler', pose: 'happy', text: 'This tribunal finds Ingrid Halvorsen... NOT GUILTY! The blimp stays!' },

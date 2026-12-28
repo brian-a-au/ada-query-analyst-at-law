@@ -192,6 +192,28 @@ export const c3: Case = {
         { t: 'say', who: 'brad', pose: 'sweat', text: 'That is not a podcast.' },
         { t: 'say', who: 'skyler', text: 'Credibility deducted.' },
       ],
+      replies: [
+        {
+          to: 'attr',
+          steps: [
+            { t: 'say', who: 'brad', pose: 'smug', text: '3%! That is the broken one! You are reading the broken one back to me.' },
+            { t: 'say', who: 'hunter_consult', pose: 'sweat', text: 'It is not broken. But it does not say anything about who he asked.' },
+          ],
+        },
+        {
+          to: 'survey',
+          steps: [
+            { t: 'say', who: 'brad', pose: 'happy', text: 'My survey! Turn it up. Is that a listener I hear?' },
+            { t: 'say', who: 'skyler', pose: 'think', text: 'I do not see how that argues with what he just said, Ms. Query.' },
+          ],
+        },
+        {
+          to: 'poster',
+          steps: [
+            { t: 'say', who: 'hunter_consult', pose: 'happy', text: 'I am always glad to see the poster. It has no opinion about podcasts.' },
+          ],
+        },
+      ],
     },
 
     { t: 'say', who: 'skyler', text: 'Mr. Quispe. You stand accused of a rigged survey.' },
@@ -313,9 +335,79 @@ export const c3: Case = {
         { t: 'say', who: 'mei', pose: 'think', text: 'I would rate that a 1.' },
         { t: 'say', who: 'skyler', text: 'Credibility deducted.' },
       ],
+      replies: [
+        {
+          to: 'survey',
+          steps: [
+            { t: 'say', who: 'mei', text: 'Those are the results. The witness is describing the question. I would rate that a 2.' },
+            { t: 'say', who: 'skyler', text: 'Credibility deducted.' },
+          ],
+        },
+        {
+          to: 'promo',
+          steps: [
+            { t: 'say', who: 'mateo', pose: 'shock', text: 'You OPENED it? How might we close it again?' },
+            { t: 'say', who: 'mei', pose: 'think', text: 'It says who used a code. It does not say anything about our form.' },
+          ],
+        },
+        {
+          to: 'usability',
+          steps: [
+            { t: 'say', who: 'mateo', pose: 'happy', text: 'Eight out of eight! That is what the notes say, and that is what I said.' },
+          ],
+        },
+        {
+          to: 'timing',
+          steps: [
+            { t: 'say', who: 'mei', pose: 'think', text: 'I like that you brought a stopwatch. It does not contradict that sentence. A 3.' },
+          ],
+        },
+      ],
     },
 
     { t: 'say', who: 'brad', pose: 'sweat', text: 'Fine, the phone answers are wonky. But people still love podcasts: they told us!' },
+    { t: 'say', who: 'brad', pose: 'happy', text: 'Actually, let us do this properly. Ada, you are my first guest. Say it into the microphone.' },
+    { t: 'say', who: 'skyler', pose: 'think', text: 'Then it is testimony. Ms. Query, you are on the stand. And, apparently, on a podcast.' },
+    {
+      t: 'testify',
+      who: 'brad',
+      title: 'Episode One',
+      record: [
+        'On desktop, 9% said podcast. On mobile, 61%.',
+        'On a phone, "Podcast" was already selected.',
+        'The model counts promo codes and tagged links.',
+      ],
+      questions: [
+        {
+          ask: 'Welcome to the show! So, Ada. You are saying nobody listens to podcasts. Correct?',
+          answers: [
+            { text: 'Correct. The real number is zero.', steps: [{ t: 'say', who: 'brad', pose: 'smug', text: 'On desktop 9% PICKED it! From a list! You said so yourself, and I have it on tape!' }] },
+            { text: 'Some people do. The phone answers just cannot tell us how many.', ok: true, steps: [{ t: 'say', who: 'brad', pose: 'sweat', text: 'That is balanced and fair. That is terrible audio.' }] },
+            { text: 'No. 61% of phone users do.', steps: [{ t: 'say', who: 'brad', pose: 'happy', text: 'YES! Wait. "Podcast" was already selected. That was your whole point. Why are you helping me?' }] },
+          ],
+          hints: ['Brad is asking for a zero. Did every kind of screen say zero?', 'On desktop, people had to pick an answer. 9% of them picked podcast.', 'Answer "Some people do. The phone answers just cannot tell us how many."'],
+        },
+        {
+          ask: 'Then the model is right! 3%, final answer, and we all go home?',
+          answers: [
+            { text: 'No. 3% is only the listeners who left a link or used a code.', ok: true, steps: [{ t: 'say', who: 'hunter_consult', pose: 'happy', text: 'She read the small print! That is my favorite thing anyone has said on a podcast.' }] },
+            { text: 'Yes. The model sees everything.', steps: [{ t: 'say', who: 'brad', pose: 'smug', text: 'It counts codes and links, Ada! It has never heard a single episode! It has no EARS!' }] },
+            { text: 'No. The model is broken.', steps: [{ t: 'say', who: 'brad', pose: 'sweat', text: 'That is my line. And it has not changed since 2022, so it would have to be broken on purpose.' }] },
+          ],
+          hints: ['The model is honest about what it counts. The report says what that is.', 'Read the Attribution Report: "counted from promo codes and tagged links".', 'Answer "No. 3% is only the listeners who left a link or used a code."'],
+        },
+        {
+          ask: 'So nobody knows! Great episode. What would you even do, ask everybody AGAIN?',
+          answers: [
+            { text: 'Yes. The same form, and more people.', steps: [{ t: 'say', who: 'mei', pose: 'shock', text: 'The same form gives the same thumb! Five thousand more of them! I would rate that a 1!' }] },
+            { text: 'Trust the biggest number.', steps: [{ t: 'say', who: 'brad', pose: 'happy', text: 'That is what I do! ...Hang on. If you agree with me, one of us is wrong.' }] },
+            { text: 'No. I would look at what the listeners did.', ok: true, steps: [{ t: 'say', who: 'brad', pose: 'sweat', text: 'What they DID? Nobody told me they would do things.' }] },
+          ],
+          hints: ['More answers to the same question would have the same problem.', 'Elliot said it at the start: a survey tells you what people say. What is the other kind of evidence?', 'Answer "No. I would look at what the listeners did."'],
+        },
+      ],
+      wrong: [{ t: 'say', who: 'skyler', text: 'Credibility deducted. On air.' }],
+    },
     { t: 'say', who: 'mateo', pose: 'sweat', text: 'There is one way to check. The promo code report. I still have not opened it.' },
     { t: 'say', who: 'mei', pose: 'happy', text: 'I will open it. Opening things is a 5.' },
     { t: 'gain', evidence: 'promo', text: '🎙️ Podcast Promo Code Report added to your Evidence Drive.' },
@@ -341,6 +433,32 @@ export const c3: Case = {
       wrong: [
         { t: 'say', who: 'brad', pose: 'sweat', text: 'That is not podcast-shaped.' },
         { t: 'say', who: 'skyler', text: 'Credibility deducted.' },
+      ],
+      replies: [
+        {
+          to: 'survey',
+          steps: [
+            { t: 'say', who: 'mei', pose: 'think', text: 'That is what they said. He asked what they did. Those are different files.' },
+          ],
+        },
+        {
+          to: 'attr',
+          steps: [
+            { t: 'say', who: 'hunter_consult', pose: 'think', text: 'That is my summary of it, for a whole month and every channel. He wants to see the listeners themselves.' },
+          ],
+        },
+        {
+          to: 'timing',
+          steps: [
+            { t: 'say', who: 'mei', pose: 'smug', text: 'That is what their thumbs did. It is close. It is not a podcast.' },
+          ],
+        },
+        {
+          to: 'form',
+          steps: [
+            { t: 'say', who: 'skyler', pose: 'think', text: 'That is the question, Ms. Query. I would like something that happened after the podcast ended.' },
+          ],
+        },
       ],
     },
 

@@ -272,10 +272,86 @@ export const ai1: Case = {
         { t: 'say', who: 'hunch', pose: 'smug', text: "Hint: the answer is definitely not me. I'm 99.7% sure." },
         { t: 'say', who: 'skyler', text: "Noted, and docked. Let's stay on the agenda, Ada." },
       ],
+      replies: [
+        {
+          to: 'answer',
+          steps: [
+            { t: 'say', who: 'hunch', pose: 'happy', text: 'That is me! I said that! I agree with every word of it.' },
+            { t: 'say', who: 'skyler', pose: 'think', text: 'You cannot object to Hunch with Hunch, Ada.' },
+          ],
+        },
+        {
+          to: 'ledger',
+          steps: [
+            { t: 'say', who: 'odalys', pose: 'smug', text: 'My tape says $2,090. It does not say what the machine did to get anything else.' },
+            { t: 'say', who: 'hunch', pose: 'happy', text: 'See? A mystery! I love those.' },
+          ],
+        },
+        {
+          to: 'model',
+          steps: [
+            { t: 'say', who: 'elliot', pose: 'think', text: 'That is how it should be done. It is not proof of what Hunch did. I would mark that "show your work".' },
+          ],
+        },
+        {
+          to: 'query',
+          steps: [
+            { t: 'say', who: 'hunch', pose: 'smug', text: 'My results! Re-cut them all you like. They contain multitudes.' },
+            { t: 'say', who: 'skyler', pose: 'think', text: 'I see a table, Ada. I do not see what it has to do with that sentence.' },
+          ],
+        },
+      ],
     },
 
     { t: 'say', who: 'brad', pose: 'point', text: 'So what! Similar names ARE the same company! Acme Corp, Acme Corporation, who cares! Prove the vibes are wrong!' },
-    { t: 'say', who: 'elliot', pose: 'think', text: 'The query result is in your drive, Ada. Re-run the join on something you would stake your grade on.' },
+    { t: 'say', who: 'elliot', pose: 'think', text: 'Then we do it by hand. Four customers, four invoices. Tap one column in each table, and the rows that match are joined.' },
+    { t: 'say', who: 'hunch', pose: 'smug', text: 'By hand? In front of people? How brave.' },
+    {
+      t: 'join',
+      who: 'elliot',
+      prompt: 'Join these customers to their invoices, so each customer gets its own invoice and nobody else\'s.',
+      expect: 'one row per customer',
+      tables: [
+        {
+          title: 'CRM customers',
+          icon: '👥',
+          head: ['account_id', 'name', 'billing email'],
+          rows: [
+            ['A-101', 'Acme Corp', 'ap@acme.example'],
+            ['A-102', 'Acme Corporation', 'bills@acme-hq.example'],
+            ['A-207', 'Lumen', 'billing@agency.co'],
+            ['A-208', 'Lumina', 'billing@agency.co'],
+          ],
+        },
+        {
+          title: 'Invoices',
+          icon: '🧾',
+          head: ['invoice', 'account', 'sent to', 'amount'],
+          rows: [
+            ['INV-31', 'A-101', 'ap@acme.example', '$2,400'],
+            ['INV-32', 'A-102', 'bills@acme-hq.example', '$2,400'],
+            ['INV-33', 'A-207', 'billing@agency.co', '$1,800'],
+            ['INV-34', 'A-208', 'billing@agency.co', '$1,750'],
+          ],
+        },
+      ],
+      answer: ['account_id', 'account'],
+      onCorrect: [
+        { t: 'say', who: 'ada', pose: 'point', text: 'On the account: four customers, four invoices. Acme Corp pays its own bill, and so does Acme Corporation.' },
+        { t: 'say', who: 'ada', text: 'On email, Lumen and Lumina share an agency, so each one also gets the other\'s invoice.' },
+        { t: 'say', who: 'hunch', pose: 'think', text: 'So the boring column was right. Nobody warned me about boring columns.' },
+        { t: 'say', who: 'elliot', pose: 'smug', text: 'Full marks. Now do the other nine hundred and ninety-six.' },
+      ],
+      hints: [
+        'Hunter here! You want a column where no two rows are the— (an alpaca leans on the mute button.)',
+        'Back! Two of those customers share a billing email. So if you join on that, both of them get— (frozen.)',
+        'Tap "account_id" in CRM customers and "account" in Invoices, then present the join.',
+      ],
+      wrong: [
+        { t: 'say', who: 'elliot', pose: 'think', text: 'Count the rows. One per customer is what you were asked for. I would hand that back.' },
+      ],
+    },
+    { t: 'say', who: 'elliot', pose: 'think', text: 'The full query result is in your drive, Ada. Re-run it the way you just did.' },
 
     {
       t: 'present',
@@ -302,6 +378,27 @@ export const ai1: Case = {
         'Open Hunch\'s Query Result, set "Join ON" to "account_id", then present.',
       ],
       wrong: [{ t: 'say', who: 'skyler', text: "That's not a join, Ada. Show me the joined numbers." }],
+      replies: [
+        {
+          to: 'ledger',
+          steps: [
+            { t: 'say', who: 'odalys', pose: 'happy', text: 'I appreciate it. But he asked for a join, and I have never joined anything.' },
+            { t: 'say', who: 'skyler', pose: 'think', text: 'I believe the tape. I want to see the two tables agree with it.' },
+          ],
+        },
+        {
+          to: 'model',
+          steps: [
+            { t: 'say', who: 'skyler', pose: 'think', text: 'Those are instructions. I would like to see somebody follow them.' },
+          ],
+        },
+        {
+          to: 'sql',
+          steps: [
+            { t: 'say', who: 'skyler', pose: 'shock', text: 'That is the join I do NOT trust. I can read the word "vibes" from here.' },
+          ],
+        },
+      ],
     },
 
     { t: 'say', who: 'skyler', pose: 'happy', text: 'This tribunal finds Odalys Reyes... NOT GUILTY! The revenue is exactly where she left it.' },
