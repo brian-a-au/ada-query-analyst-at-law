@@ -207,7 +207,6 @@ export const case8: Case = {
     {
       t: 'testify',
       who: 'brad',
-      objection: '?!?!',
       title: 'The Accused',
       record: [
         'The slide says $12.0M. Billing says $10.23M. It is one company. It should be one number.',

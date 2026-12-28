@@ -374,7 +374,6 @@ export const pre2: Case = {
     {
       t: 'testify',
       who: 'skyler_lodge',
-      objection: '?!?!',
       title: 'Somebody Has to Ask',
       record: [
         'Every one of them was made in this building. By forty of us and, possibly, a toaster.',
