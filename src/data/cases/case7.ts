@@ -184,6 +184,35 @@ export const case7: Case = {
         { t: 'say', who: 'odalys', pose: 'smug', text: 'Irrelevant. I will be noting that. In an email. With you copied.' },
         { t: 'say', who: 'skyler', text: "Ada, you are defending Brad. You cannot afford to guess. Docked." },
       ],
+      replies: [
+        {
+          to: 'users',
+          steps: [
+            { t: 'say', who: 'odalys', pose: 'smug', text: '100,400 and 60,400. Both of those are already in my memo. I put them there.' },
+            { t: 'say', who: 'skyler', pose: 'think', text: 'You will not surprise Finance with a total, Ada.' },
+          ],
+        },
+        {
+          to: 'audit',
+          steps: [
+            { t: 'say', who: 'odalys', pose: 'happy', text: 'You are reading my memo to me. Do the last line. I am fond of the last line.' },
+          ],
+        },
+        {
+          to: 'press',
+          steps: [
+            { t: 'say', who: 'brad', pose: 'sweat', text: 'Could we not pass that around? 300 journalists already have a copy.' },
+            { t: 'say', who: 'odalys', pose: 'smug', text: 'It shows what he announced. Nobody has disputed what he announced. There was cake.' },
+          ],
+        },
+        {
+          to: 'robotaxi',
+          steps: [
+            { t: 'say', who: 'skyler', pose: 'think', text: '1.2 miles in 47 minutes. That proves Brad was late, Ada. It is the one thing nobody doubted.' },
+            { t: 'say', who: 'brad', pose: 'happy', text: 'It was a very thoughtful car.' },
+          ],
+        },
+      ],
     },
 
     { t: 'say', who: 'sam', pose: 'sweat', text: 'Uh. asdf might be ours. We had the intern run a load test in October. Tavi?' },
@@ -239,6 +268,36 @@ export const case7: Case = {
       wrong: [
         { t: 'say', who: 'tavi', pose: 'think', text: "Ooh, is that wrong? It felt wrong. I'm learning so much." },
         { t: 'say', who: 'skyler', text: "Ada, this is somebody's first tribunal. Set an example. Docked." },
+      ],
+      replies: [
+        {
+          to: 'users',
+          steps: [
+            { t: 'say', who: 'tavi', pose: 'happy', text: "That's Brad's dashboard! I've read all the code behind it! There are some great comments in there!" },
+            { t: 'say', who: 'skyler', text: 'It counts accounts, Ada. It does not say who put them there, or how.' },
+          ],
+        },
+        {
+          to: 'audit',
+          steps: [
+            { t: 'say', who: 'odalys', pose: 'think', text: 'My memo says "Unexplained". I am willing to update it.' },
+            { t: 'say', who: 'skyler', pose: 'think', text: 'The explaining is happening right now, Ada. Let the witness finish.' },
+          ],
+        },
+        {
+          to: 'log',
+          steps: [
+            { t: 'say', who: 'tavi', pose: 'happy', text: "asdf+40000! That's the last one! I waved at it!" },
+            { t: 'say', who: 'elliot', pose: 'think', text: 'We have all met asdf by now, Ada. That does not contradict the last thing Tavi said.' },
+          ],
+        },
+        {
+          to: 'ticket',
+          steps: [
+            { t: 'say', who: 'tavi', pose: 'happy', text: 'My first ticket! I sent a picture of it to my grandmother. She asked what an INTERN-1 is.' },
+            { t: 'say', who: 'skyler', text: 'It is a lovely ticket. It is not an objection to that. Docked, with regret.' },
+          ],
+        },
       ],
     },
 
@@ -383,6 +442,29 @@ export const case7: Case = {
         'Open the Users Dashboard, set "Accounts" to "Exclude test accounts", then present.',
       ],
       wrong: [{ t: 'say', who: 'skyler', text: "That's not a user count, Ada. I need the user count." }],
+      replies: [
+        {
+          to: 'audit', fair: true,
+          steps: [
+            { t: 'say', who: 'odalys', pose: 'smug', text: '60,400. It is correct, and it is stapled. I accept the compliment.' },
+            { t: 'say', who: 'skyler', pose: 'think', text: "Then you two agree. But that is the prosecution's homework, Ada. I want to see our own dashboard say it." },
+          ],
+        },
+        {
+          to: 'log',
+          steps: [
+            { t: 'say', who: 'skyler', pose: 'think', text: 'So that is everyone who ever typed in an email address. And asdf, who got carried away.' },
+            { t: 'say', who: 'skyler', text: 'I asked for the real ones.' },
+          ],
+        },
+        {
+          to: 'press',
+          steps: [
+            { t: 'say', who: 'skyler', pose: 'sweat', text: 'That is the number I am trying to get rid of.' },
+            { t: 'say', who: 'brad', pose: 'sweat', text: 'It had such a nice comma.' },
+          ],
+        },
+      ],
     },
 
     { t: 'say', who: 'odalys', spot: 'prosecution', pose: 'think', text: 'One item remains open. The press release is still out there. I do not withdraw a charge while a wrong number is in print.' },

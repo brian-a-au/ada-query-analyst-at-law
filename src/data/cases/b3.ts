@@ -172,6 +172,30 @@ export const b3: Case = {
         { t: 'say', who: 'lena', pose: 'smug', text: 'Roughly wrong, darling. Which is to say: wrong.' },
         { t: 'say', who: 'observer', text: 'That costs you credibility. Rounded up.' },
       ],
+      replies: [
+        {
+          to: 'deck',
+          steps: [
+            { t: 'say', who: 'lena', pose: 'smug', text: 'I signed that slide, darling. I would sign it again. With a bigger pen.' },
+            { t: 'say', who: 'odalys', text: 'It says what she says. I cannot enter that as a difference.' },
+          ],
+        },
+        {
+          to: 'query',
+          steps: [
+            { t: 'say', who: 'lena', pose: 'happy', text: 'It says times twelve. I say times twelve. I have never felt so close to a query.' },
+            { t: 'say', who: 'elliot', pose: 'think', text: 'It tells us what to look for, Ada. It does not tell us what came back.' },
+          ],
+        },
+        {
+          to: 'invoice',
+          steps: [
+            { t: 'say', who: 'lena', pose: 'smug', text: 'Fernhill, to the dollar. How quaint. We do not do that here.' },
+            { t: 'say', who: 'odalys', pose: 'shock', text: 'We do NOW.' },
+            { t: 'say', who: 'observer', pose: 'think', text: 'A fine invoice. It does not disagree with that sentence.' },
+          ],
+        },
+      ],
     },
 
     { t: 'say', who: 'observer', pose: 'think', text: 'Ms. Halvorsen. You renamed a fee. Was the new name written by AI?' },
@@ -230,6 +254,36 @@ export const b3: Case = {
         { t: 'say', who: 'ingrid', pose: 'smug', text: 'No. And the kerning on that evidence is upsetting.' },
         { t: 'say', who: 'observer', text: 'Credibility deducted.' },
       ],
+      replies: [
+        {
+          to: 'invoice',
+          steps: [
+            { t: 'say', who: 'ingrid', pose: 'smug', text: '"Success Subscription." It is the only line on that page with any ambition.' },
+            { t: 'say', who: 'odalys', pose: 'think', text: 'Same fee, same SKU, new name. That is exactly what she told us she did.' },
+          ],
+        },
+        {
+          to: 'query',
+          steps: [
+            { t: 'say', who: 'ingrid', pose: 'think', text: 'I do not read code. I have seen the font it comes in, and I have concerns.' },
+            { t: 'say', who: 'elliot', pose: 'sweat', text: 'It shows what we did with her product name. It says nothing against her.' },
+          ],
+        },
+        {
+          to: 'arr',
+          steps: [
+            { t: 'say', who: 'ingrid', text: 'My two words, in a finance table. They deserve more white space.' },
+            { t: 'say', who: 'bea', text: 'Ms. Halvorsen did not build that table. She can only be asked about the words.' },
+          ],
+        },
+        {
+          to: 'brief',
+          steps: [
+            { t: 'say', who: 'ingrid', pose: 'happy', text: 'Read it aloud. "Tested 40% better." Again, but with feeling.' },
+            { t: 'say', who: 'observer', pose: 'think', text: 'It says what the witness just said, Ms. Query. It only has better pictures.' },
+          ],
+        },
+      ],
     },
 
     { t: 'if', fix: 'vanishing-signups:checklist', then: [
@@ -287,6 +341,27 @@ export const b3: Case = {
         'Present the ARR Build with "Recurring billing only" selected.',
       ],
       wrong: [{ t: 'say', who: 'observer', text: 'That is not ARR. That is barely an R.' }],
+      replies: [
+        {
+          to: 'deck',
+          steps: [
+            { t: 'say', who: 'lena', pose: 'sweat', text: 'Not that one. I stopped defending that one a moment ago.' },
+            { t: 'say', who: 'observer', text: 'I would like a figure that nobody has written "roughly" under.' },
+          ],
+        },
+        {
+          to: 'invoice',
+          steps: [
+            { t: 'say', who: 'odalys', pose: 'think', text: 'One customer, two lines. I would frame it. But he asked about the whole company.' },
+          ],
+        },
+        {
+          to: 'query',
+          steps: [
+            { t: 'say', who: 'elliot', pose: 'sweat', text: 'If we run that again, we get the same answer again. Faster, maybe.' },
+          ],
+        },
+      ],
     },
 
     { t: 'say', who: 'observer', pose: 'happy', text: 'Ms. Marchetti is NOT GUILTY of anything but rounding.' },

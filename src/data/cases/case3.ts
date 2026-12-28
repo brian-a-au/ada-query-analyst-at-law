@@ -204,6 +204,22 @@ export const case3: Case = {
         },
         {
           text: 'Her design confuses people. Mug to Dana.',
+          replies: [
+            {
+              to: 'checkout', view: { metric: 'conversion', split: 'device' }, fair: true,
+              steps: [
+                { t: 'say', who: 'dana', pose: 'happy', text: '// up on desktop. up on mobile. thank you.' },
+                { t: 'say', who: 'skyler', pose: 'think', text: 'So nobody looks confused. Then why did the total fall? Something other than the design must have changed.' },
+              ],
+            },
+            {
+              to: 'abtest', fair: true,
+              steps: [
+                { t: 'say', who: 'dana', pose: 'smug', text: '// b won on every device. i have it framed.' },
+                { t: 'say', who: 'skyler', pose: 'think', text: 'That says it was fine during the test. Brad is talking about the weeks after it, so I still need those.' },
+              ],
+            },
+          ],
           press: [{ t: 'say', who: 'skyler', text: 'Brad, every one of your testimonies ends with "mug to someone".' }],
         },
       ],
@@ -215,6 +231,36 @@ export const case3: Case = {
       wrong: [
         { t: 'say', who: 'skyler', pose: 'think', text: "That doesn't contradict anything, Ada. And it's 12:14." },
         { t: 'say', who: 'brad', pose: 'smug', text: 'Bold choice. Like a button color.' },
+      ],
+      replies: [
+        {
+          to: 'checkout',
+          steps: [
+            { t: 'say', who: 'brad', pose: 'happy', text: 'I love that chart. I drew an arrow on it. I would marry that arrow.' },
+            { t: 'say', who: 'skyler', pose: 'think', text: 'You have flipped every switch on it, Ada, and he is still smiling. That is not a good sign.' },
+          ],
+        },
+        {
+          to: 'abtest',
+          steps: [
+            { t: 'say', who: 'brad', pose: 'smug', text: 'B won. Good for B. I am talking about what happened AFTER B won.' },
+            { t: 'say', who: 'skyler', text: 'The test was over before we shipped, Ada. It cannot tell me about the weeks after that.' },
+          ],
+        },
+        {
+          to: 'figma',
+          steps: [
+            { t: 'say', who: 'brad', pose: 'shock', text: 'I printed those out! In color! They were supposed to help ME!' },
+            { t: 'say', who: 'dana', pose: 'smug', text: '// they are comments about buttons. they are very good comments. they are not proof.' },
+          ],
+        },
+        {
+          to: 'calendar',
+          steps: [
+            { t: 'say', who: 'brad', pose: 'think', text: '200 tote bags in week 4. I have mine. I keep my other tote bags in it.' },
+            { t: 'say', who: 'skyler', text: 'I can see marketing was busy, Ada. I cannot see what was wrong with that last sentence.' },
+          ],
+        },
       ],
     },
 
@@ -271,6 +317,29 @@ export const case3: Case = {
         { t: 'say', who: 'chip', pose: 'think', text: "I don't see how that's relevant, and I've seen a LOT of slides." },
         { t: 'say', who: 'skyler', text: "Ada. I have a hard stop at 12:30. Credibility: docked." },
       ],
+      replies: [
+        {
+          to: 'calendar',
+          steps: [
+            { t: 'say', who: 'chip', pose: 'happy', text: '"Goal: ALL the traffic." And who delivered? This guy! Thank you for reading it out loud!' },
+            { t: 'say', who: 'skyler', pose: 'think', text: 'We know he had a campaign, Ada. He opened with it. He would close with it if I let him.' },
+          ],
+        },
+        {
+          to: 'checkout',
+          steps: [
+            { t: 'say', who: 'chip', pose: 'think', text: 'I see a line going somewhere. In sales we call that a journey.' },
+            { t: 'say', who: 'skyler', text: 'It shows me that a number moved, Ada. It does not show me who pushed it.' },
+          ],
+        },
+        {
+          to: 'figma',
+          steps: [
+            { t: 'say', who: 'chip', pose: 'sweat', text: 'I had a customer who liked those popups. He was never sure.' },
+            { t: 'say', who: 'dana', pose: 'smug', text: '// noted. he has been moved to the backlog.' },
+          ],
+        },
+      ],
     },
 
     { t: 'say', who: 'skyler', pose: 'think', text: "I'm confused. The design wins on desktop. It wins on mobile. But the total goes DOWN? That's not how winning works." },
@@ -301,6 +370,28 @@ export const case3: Case = {
         'Open the Checkout Dashboard, set "Metric" to "Conversion %" and "Split by" to "Device", then present.',
       ],
       wrong: [{ t: 'say', who: 'skyler', text: "That's not conversion, Ada. Show me conversion." }],
+      replies: [
+        {
+          to: 'abtest',
+          steps: [
+            { t: 'say', who: 'skyler', pose: 'think', text: 'That is how it did in the test. I asked how it has done since.' },
+            { t: 'say', who: 'remi', pose: 'sweat', text: 'While it is out, could somebody please turn to page two?' },
+          ],
+        },
+        {
+          to: 'calendar',
+          steps: [
+            { t: 'say', who: 'skyler', pose: 'think', text: 'That explains why they came, Ada. I asked whether they bought anything.' },
+            { t: 'say', who: 'chip', pose: 'happy', text: 'So we all agree that I am the reason they came. I will wait in the glory.' },
+          ],
+        },
+        {
+          to: 'figma',
+          steps: [
+            { t: 'say', who: 'dana', pose: 'think', text: '// flattered. but there is no "after" in this file. it is all buttons.' },
+          ],
+        },
+      ],
     },
 
     { t: 'say', who: 'skyler', pose: 'happy', text: 'This tribunal finds Dana Kern... NOT GUILTY! The checkout stays.' },

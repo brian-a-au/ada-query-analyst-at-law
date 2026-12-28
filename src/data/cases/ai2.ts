@@ -221,6 +221,22 @@ export const ai2: Case = {
         },
         {
           text: "4.7 is 1.6 points more than 3.1. That is growth. You're welcome.",
+          replies: [
+            {
+              to: 'dashboard', fair: true,
+              steps: [
+                { t: 'say', who: 'hunch', pose: 'think', text: 'Flat all week? That must have been a different week. There are several.' },
+                { t: 'say', who: 'skyler', pose: 'think', text: 'So nothing grew. Then I want to know what did move between Monday and Friday, because it was not the orders.' },
+              ],
+            },
+            {
+              to: 'chatlog', view: { show: 'defs' }, fair: true,
+              steps: [
+                { t: 'say', who: 'hunch', pose: 'sweat', text: 'You are not supposed to line those up.' },
+                { t: 'say', who: 'elliot', pose: 'think', text: 'Three answers, three definitions. That is what it did last week. Now catch it doing the same thing in here.' },
+              ],
+            },
+          ],
           define: {
             word: 'growth',
             steps: [{ t: 'say', who: 'hunch', pose: 'smug', text: 'Growth: any number bigger than a number I said earlier. Any earlier number.' }],
@@ -254,6 +270,36 @@ export const ai2: Case = {
       wrong: [
         { t: 'say', who: 'hunch', pose: 'smug', text: 'Hint: I would look somewhere else. Anywhere else. Not at me.' },
         { t: 'say', who: 'skyler', text: "That's not evidence, that's a vibe. Docking your credibility." },
+      ],
+      replies: [
+        {
+          to: 'chatlog',
+          steps: [
+            { t: 'say', who: 'hunch', pose: 'happy', text: 'My log! It has the numbers I said, at the times I said them. I sound wonderful in writing.' },
+            { t: 'say', who: 'skyler', pose: 'think', text: 'That shows me that Hunch talks a lot. I knew that, Ada.' },
+          ],
+        },
+        {
+          to: 'dashboard',
+          steps: [
+            { t: 'say', who: 'brad', pose: 'smug', text: 'That is the broken one! Thank you. Exhibit A, for my side.' },
+            { t: 'say', who: 'skyler', pose: 'think', text: 'Your dashboard says one thing and Hunch says another. That is why we are here. It does not settle it.' },
+          ],
+        },
+        {
+          to: 'dictionary',
+          steps: [
+            { t: 'say', who: 'hunch', pose: 'happy', text: 'A whole dictionary, for one word? I have several meanings you could add.' },
+            { t: 'say', who: 'elliot', pose: 'think', text: 'It says what the word should mean. It cannot tell us what Hunch did with it.' },
+          ],
+        },
+        {
+          to: 'transcript',
+          steps: [
+            { t: 'say', who: 'hunch', pose: 'smug', text: 'That is me, word for word! I am very quotable. I stand behind that, and also behind what I just said.' },
+            { t: 'say', who: 'skyler', text: 'And I am docking your credibility, word for word.' },
+          ],
+        },
       ],
     },
 
@@ -290,6 +336,27 @@ export const ai2: Case = {
         'Open Hunch\'s Chat Log, set "Show" to "Definitions used", then present.',
       ],
       wrong: [{ t: 'say', who: 'skyler', text: "That doesn't explain two numbers, Ada. Show me where they came from." }],
+      replies: [
+        {
+          to: 'dashboard',
+          steps: [
+            { t: 'say', who: 'skyler', pose: 'think', text: 'That has the same number on Monday and on Friday. I am the one with two numbers and one board.' },
+          ],
+        },
+        {
+          to: 'notes',
+          steps: [
+            { t: 'say', who: 'skyler', pose: 'think', text: 'So nobody decided anything. That does not tell me where 4.7% came from.' },
+            { t: 'say', who: 'brad', pose: 'happy', text: 'My notetaker has sent a follow-up. It is also empty.' },
+          ],
+        },
+        {
+          to: 'transcript',
+          steps: [
+            { t: 'say', who: 'tavi', pose: 'think', text: 'I typed what Hunch said today. Skyler asked last week, and nobody had given me a tiny desk yet.' },
+          ],
+        },
+      ],
     },
 
     { t: 'say', who: 'elliot', pose: 'think', text: 'So let us hold that meeting now. With people in it.' },

@@ -187,6 +187,15 @@ export const case1: Case = {
         },
         {
           text: 'That very same day, my signups line dropped 40%. Look at the dashboard!',
+          replies: [
+            {
+              to: 'dashboard', view: { event: 'both' }, fair: true,
+              steps: [
+                { t: 'say', who: 'brad', pose: 'sweat', text: 'You counted two names! I only count the one that goes down.' },
+                { t: 'say', who: 'skyler', pose: 'think', text: 'So there is a way to cut it where nothing drops. I do not know yet which cut to believe. Has anything outside this chart been counting?' },
+              ],
+            },
+          ],
           pressShout: "WHERE'S THE DENOMINATOR?!",
           press: [
             { t: 'say', who: 'brad', pose: 'smug', text: 'Denominators are a mindset, Ada. The point is the line goes DOWN.' },
@@ -225,6 +234,29 @@ export const case1: Case = {
       wrong: [
         { t: 'say', who: 'skyler', pose: 'think', text: "Ada, I don't see what that has to do with anything. And I've read zero of the pre-read." },
         { t: 'say', who: 'brad', pose: 'smug', text: 'Love the energy, though. Bold. Wrong, but bold.' },
+      ],
+      replies: [
+        {
+          to: 'dashboard',
+          steps: [
+            { t: 'say', who: 'brad', pose: 'happy', text: 'My dashboard! It says "DO NOT EDIT" in the title. I was hoping that covered you.' },
+            { t: 'say', who: 'skyler', pose: 'think', text: 'Brad already brought that one, Ada. Holding it up a second time does not make it an objection.' },
+          ],
+        },
+        {
+          to: 'release',
+          steps: [
+            { t: 'say', who: 'brad', pose: 'smug', text: 'Tuesday, 9:14 AM. New onboarding flow, by Priya. I could not have typed it better myself.' },
+            { t: 'say', who: 'skyler', text: 'It says what we shipped, Ada. It does not say what our customers did about it.' },
+          ],
+        },
+        {
+          to: 'mug',
+          steps: [
+            { t: 'say', who: 'priya', pose: 'shock', text: 'Please put that down. It has not been awarded yet. I have been avoiding eye contact with it.' },
+            { t: 'say', who: 'skyler', pose: 'smug', text: 'The mug comes after the verdict, Ada. It is dessert.' },
+          ],
+        },
       ],
     },
 
@@ -311,6 +343,29 @@ export const case1: Case = {
         { t: 'say', who: 'sam', pose: 'think', text: "I... don't follow. Is that a Jira ticket? Should I be in this meeting?" },
         { t: 'say', who: 'skyler', text: "Focus, Ada. I'm docking your credibility." },
       ],
+      replies: [
+        {
+          to: 'dashboard',
+          steps: [
+            { t: 'say', who: 'sam', pose: 'happy', text: '"Last edited by Hunter Legacy, 2024." See? Not me. That is the best alibi I have ever had.' },
+            { t: 'say', who: 'skyler', text: 'I asked Sam about Sam, Ada. Hunter can have his own day.' },
+          ],
+        },
+        {
+          to: 'billing',
+          steps: [
+            { t: 'say', who: 'sam', pose: 'happy', text: '412, 409, 418, 421, 410. Those are people getting accounts. So signing up works! I am having a great day.' },
+            { t: 'say', who: 'skyler', pose: 'think', text: 'Good news, Ada, and I will take it. But it only says how the customers are. It does not mention the release.' },
+          ],
+        },
+        {
+          to: 'mug',
+          steps: [
+            { t: 'say', who: 'sam', pose: 'shock', text: 'Why are you pointing that at me? I thought it was for Priya.' },
+            { t: 'say', who: 'skyler', pose: 'smug', text: 'It is for whoever is guilty, Sam. Carry on being relaxed.' },
+          ],
+        },
+      ],
     },
 
     { t: 'say', who: 'skyler', pose: 'think', text: "Fine, some events got renamed. So what? Brad's dashboard still shows the drop." },
@@ -351,6 +406,28 @@ export const case1: Case = {
       ],
       wrong: [
         { t: 'say', who: 'skyler', text: "That's not a chart, Ada. I asked you to re-cut the dashboard." },
+      ],
+      replies: [
+        {
+          to: 'billing',
+          steps: [
+            { t: 'say', who: 'skyler', pose: 'think', text: 'I believe billing. Billing has never once used an arrow.' },
+            { t: 'say', who: 'brad', pose: 'point', text: 'That is not MY line! I want to see MY line do that!' },
+          ],
+        },
+        {
+          to: 'tracking',
+          steps: [
+            { t: 'say', who: 'skyler', pose: 'think', text: 'One event, two names. That is a fine excuse for the line, Ada. I asked to see the line without the excuse.' },
+          ],
+        },
+        {
+          to: 'release',
+          steps: [
+            { t: 'say', who: 'sam', pose: 'sweat', text: 'You have read that out once already. I am still recovering.' },
+            { t: 'say', who: 'skyler', text: 'I know what got renamed, Ada. Now I want to see it on a chart. Docked.' },
+          ],
+        },
       ],
     },
 

@@ -280,6 +280,36 @@ export const d1: Case = {
         { t: 'say', who: 'dispo', pose: 'happy', text: 'Ooh! Do you want a report about that?' },
         { t: 'say', who: 'skyler', text: 'Credibility deducted. No report, thank you.' },
       ],
+      replies: [
+        {
+          to: 'reports',
+          steps: [
+            { t: 'say', who: 'dispo', pose: 'happy', text: 'Reports #88, #2,107 and #9,655! You KEPT them? Nobody has ever kept one!' },
+            { t: 'say', who: 'skyler', pose: 'think', text: 'I have read all three. I do not see which of them argues with that sentence.' },
+          ],
+        },
+        {
+          to: 'counterwall',
+          steps: [
+            { t: 'say', who: 'dispo', pose: 'happy', text: 'My counter! It has gone up twice since you pointed at it. Three times!' },
+            { t: 'say', who: 'evie', pose: 'think', text: 'It counts reports. It does not read them. Two out of ten.' },
+          ],
+        },
+        {
+          to: 'archive',
+          steps: [
+            { t: 'say', who: 'elliot', pose: 'think', text: 'That is the day my definitions went into a box. It says nothing about the witness, or about any report.' },
+            { t: 'say', who: 'skyler', pose: 'sweat', text: 'Credibility deducted. And please fold that so my name is on the inside.' },
+          ],
+        },
+        {
+          to: 'bucket',
+          steps: [
+            { t: 'say', who: 'dispo', pose: 'happy', text: 'That is where I shop! Everything is free, and some of it has a wonderful name.' },
+            { t: 'say', who: 'wren', pose: 'think', text: 'It is a list of four files and four dates. It does not say who got a report, or how many of them there were.' },
+          ],
+        },
+      ],
       hints: [
         'Dispo says where it got its files. Ask which file each report used.',
         "Press statement 2 to get the Bucket Listing. Then look at the file behind Skyler's report, and its date.",
@@ -374,6 +404,35 @@ export const d1: Case = {
         { t: 'say', who: 'aplus', pose: 'happy', text: 'Wrong, but beautifully presented! A+!' },
         { t: 'say', who: 'skyler', text: 'Credibility deducted. I checked it myself.' },
       ],
+      replies: [
+        {
+          to: 'evalsheet',
+          steps: [
+            { t: 'say', who: 'aplus', pose: 'happy', text: 'My marking! Look at the star. I practiced that star.' },
+            { t: 'say', who: 'elliot', pose: 'think', text: 'I wrote the questions, so I have read the page. I would not mark that sentence wrong because of it.' },
+          ],
+        },
+        {
+          to: 'activedef',
+          steps: [
+            { t: 'say', who: 'aplus', pose: 'happy', text: 'What a tidy definition! It has two parts! A+!' },
+            { t: 'say', who: 'evie', pose: 'think', text: 'It says who counts as a customer. It does not say anything about marking. Four out of ten.' },
+          ],
+        },
+        {
+          to: 'reports',
+          steps: [
+            { t: 'say', who: 'aplus', pose: 'happy', text: 'Three different answers to one question! I would give all of them an A+.' },
+            { t: 'say', who: 'skyler', pose: 'sweat', text: 'Those are from this morning, Ms. Query. The witness is talking about tests and marks, and I wish it would stop.' },
+          ],
+        },
+        {
+          to: 'keynote',
+          steps: [
+            { t: 'say', who: 'elliot', pose: 'think', text: '"Up to twice the Hunch", compared with half of it. That comes to one Hunch. It does not come to an objection.' },
+          ],
+        },
+      ],
       hints: [
         'Do not ask if Hunch did well. Ask if that score can exist.',
         'The sheet says how many questions there are, and what each is worth. Count up in fives, and see if you land on that score.',
@@ -409,6 +468,27 @@ export const d1: Case = {
       wrong: [
         { t: 'say', who: 'brad', pose: 'smug', text: 'That is not a number.' },
         { t: 'say', who: 'skyler', text: 'Credibility deducted. I would like a number.' },
+      ],
+      replies: [
+        {
+          to: 'reports',
+          steps: [
+            { t: 'say', who: 'skyler', pose: 'shock', text: 'That is three numbers! I had three numbers when I came in!' },
+          ],
+        },
+        {
+          to: 'activedef',
+          steps: [
+            { t: 'say', who: 'elliot', pose: 'happy', text: 'I am glad that somebody opened it. But it tells you whom to count. It has not counted them.' },
+          ],
+        },
+        {
+          to: 'bucket',
+          steps: [
+            { t: 'say', who: 'skyler', pose: 'think', text: 'Those are dates, Ms. Query. If an investor asks me how many, I cannot say "6:00 a.m."' },
+            { t: 'say', who: 'brad', pose: 'happy', text: 'You could say it with energy.' },
+          ],
+        },
       ],
       hints: [
         'You need two things to count: a file that is alive, and a word that has a meaning.',
@@ -486,6 +566,29 @@ export const d1: Case = {
       wrong: [
         { t: 'say', who: 'dewey', text: 'Shh.' },
         { t: 'say', who: 'skyler', text: 'Credibility deducted. Quietly.' },
+      ],
+      replies: [
+        {
+          to: 'lunch',
+          steps: [
+            { t: 'say', who: 'brad', pose: 'happy', text: 'That is my thumb! Mine was first!' },
+            { t: 'say', who: 'skyler', pose: 'think', text: 'So four people saw it. I know about the people. I asked about the agents.' },
+          ],
+        },
+        {
+          to: 'bucket',
+          steps: [
+            { t: 'say', who: 'wren', pose: 'sweat', text: 'That shows how old the file is. My warning is not mentioned in it anywhere.' },
+            { t: 'say', who: 'dispo', pose: 'happy', text: 'I still think that it is a great name.' },
+          ],
+        },
+        {
+          to: 'archive',
+          steps: [
+            { t: 'say', who: 'elliot', pose: 'think', text: 'That order is for definitions. The warning was never one of mine, so it was not in that box.' },
+            { t: 'say', who: 'skyler', text: 'Credibility deducted. I had hoped that we were finished with that page.' },
+          ],
+        },
       ],
       hints: [
         'The warning exists. Ask where it lives.',

@@ -167,6 +167,72 @@ export const b7: Case = {
         { t: 'say', who: 'kofi', text: 'That is not in the model. If it is not in the model, respectfully, it did not happen.' },
         { t: 'say', who: 'observer', text: 'Credibility deducted.' },
       ],
+      replies: [
+        {
+          to: 'runway',
+          steps: [
+            { t: 'say', who: 'kofi', pose: 'smug', text: 'That is the output. The output is beautiful. You would have to argue with something that goes in.' },
+            { t: 'say', who: 'observer', text: 'Credibility deducted.' },
+          ],
+        },
+        {
+          to: 'po',
+          steps: [
+            { t: 'say', who: 'kofi', pose: 'think', text: 'A cloud contract. It is in there, at $150,000 a month. I would show you which tab, but nobody has ever asked.' },
+            { t: 'say', who: 'observer', text: 'That is a contract, Ms. Query. The witness is testifying about a model.' },
+          ],
+        },
+        {
+          to: 'deck',
+          steps: [
+            { t: 'say', who: 'kofi', text: 'Slide 14 is my number with a nicer font. We agree. We are the same number.' },
+          ],
+        },
+        {
+          to: 'preread',
+          steps: [
+            { t: 'say', who: 'bea', pose: 'think', text: 'I asked those questions in the pre-read. They are questions. They do not prove anything until somebody answers them.' },
+          ],
+        },
+      ],
+    },
+
+    { t: 'say', who: 'brad_coat', pose: 'smug', text: 'Hold on. I had Lena adjust the forecast for the deck. It is even smoother now.' },
+    { t: 'say', who: 'lena', pose: 'sweat', text: 'I adjusted it. I also wrote down what I adjusted. Small.' },
+    {
+      t: 'chartcrime',
+      who: 'bea',
+      prompt: 'This slide is new since last night. It is missing something, and it admits it. Show me where.',
+      slide: {
+        title: 'CASH: A SMOOTH GLIDE',
+        kind: 'line',
+        x: ['Dec', 'Jan', 'Feb', 'Mar', 'Apr'],
+        y: [6.6, 6.0, 5.4, 4.8, 4.2],
+        yFrom: 0,
+        yTo: 7,
+        unit: 'M',
+        yLabel: 'Cash in the bank ($M)',
+        labels: true,
+        foot: 'Adjusted. Excludes one-time payments (1).',
+      },
+      answer: 'foot',
+      crime: 'Left out, in small print',
+      fixedNote: 'The line is drawn correctly. One payment is not on it.',
+      onCorrect: [
+        { t: 'say', who: 'ada', pose: 'point', text: '"Excludes one-time payments." Then a one, in brackets. One payment was too large for the slide, so it is not on the slide.' },
+        { t: 'say', who: 'bea', text: 'I have read a great many footnotes. The number in brackets is never lunch.' },
+        { t: 'say', who: 'lena', pose: 'sweat', text: 'It is not lunch.' },
+        { t: 'say', who: 'brad_coat', pose: 'sweat', text: 'It is one-time! It only happens the one time!' },
+      ],
+      hints: [
+        'It is a very relaxing line. I would fund that line.',
+        'The axis starts at zero and the months are all there. What is left on the slide to read?',
+        'Tap the footnote: "Excludes one-time payments (1)".',
+      ],
+      wrong: [
+        { t: 'say', who: 'bea', pose: 'think', text: 'I checked that part. It ties. Something else on this slide told me the truth quietly.' },
+        { t: 'say', who: 'observer', text: 'Credibility deducted.' },
+      ],
     },
 
     { t: 'say', who: 'observer', pose: 'think', text: 'Mr. Merge. You signed something large with a cloud vendor. Tell me about it.' },
@@ -228,6 +294,28 @@ export const b7: Case = {
         { t: 'say', who: 'sam', pose: 'sweat', text: 'I do not think that is it. But I also thought it was monthly.' },
         { t: 'say', who: 'observer', text: 'Credibility deducted.' },
       ],
+      replies: [
+        {
+          to: 'assumptions',
+          steps: [
+            { t: 'say', who: 'sam', pose: 'happy', text: 'That is Kofi\'s tab. I have never been in there. I hear it is quiet.' },
+            { t: 'say', who: 'kofi', pose: 'think', text: 'It says what my model believes. It does not say what Mr. Merge signed.' },
+          ],
+        },
+        {
+          to: 'deck',
+          steps: [
+            { t: 'say', who: 'sam', text: 'I do not make the slides. I make the things the slides are wrong about.' },
+            { t: 'say', who: 'observer', text: 'Credibility deducted.' },
+          ],
+        },
+        {
+          to: 'runway',
+          steps: [
+            { t: 'say', who: 'sam', pose: 'sweat', text: 'That is every month at $600,000. It looks monthly to me! Am I helping?' },
+          ],
+        },
+      ],
     },
 
     {
@@ -253,6 +341,26 @@ export const b7: Case = {
         'Present the Runway Forecast with "Cash is paid" selected.',
       ],
       wrong: [{ t: 'say', who: 'observer', text: 'That is not a runway.' }],
+      replies: [
+        {
+          to: 'po',
+          steps: [
+            { t: 'say', who: 'bea', pose: 'think', text: 'That is one payment, and a large one. I asked what is left in the bank after it, month by month.' },
+          ],
+        },
+        {
+          to: 'deck',
+          steps: [
+            { t: 'say', who: 'observer', pose: 'think', text: 'Eleven months. That is the number I am trying to replace, Ms. Query.' },
+          ],
+        },
+        {
+          to: 'assumptions',
+          steps: [
+            { t: 'say', who: 'kofi', pose: 'sweat', text: 'That is why the answer was wrong. It is not the right answer. I have looked.' },
+          ],
+        },
+      ],
     },
 
     { t: 'say', who: 'observer', text: 'Mr. Mensah is NOT GUILTY. His model did exactly what tab fourteen said it would.' },

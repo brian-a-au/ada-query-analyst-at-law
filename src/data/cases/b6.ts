@@ -169,6 +169,35 @@ export const b6: Case = {
         { t: 'say', who: 'yuki', pose: 'sweat', text: '(Yuki\'s face says no.) ...No. Sorry. I think no?' },
         { t: 'say', who: 'observer', text: 'Credibility deducted.' },
       ],
+      replies: [
+        {
+          to: 'margin',
+          steps: [
+            { t: 'say', who: 'yuki', pose: 'sweat', text: 'That is my schedule. If it is wrong, then I am wrong, and my face went there first.' },
+            { t: 'say', who: 'odalys', pose: 'think', text: 'It came out of the same ledger as the testimony. Of course the two of them get along.' },
+          ],
+        },
+        {
+          to: 'deck',
+          steps: [
+            { t: 'say', who: 'brad_navy', pose: 'happy', text: '"Extremely efficient infrastructure." I wrote that BEFORE the coat. Imagine me now.' },
+            { t: 'say', who: 'observer', pose: 'think', text: 'That slide has a number and an adjective, and I came here with doubts about both.' },
+          ],
+        },
+        {
+          to: 'preread',
+          steps: [
+            { t: 'say', who: 'yuki', pose: 'shock', text: 'There was a PRE-READ?' },
+            { t: 'say', who: 'bea', text: 'There was. It asks where the cloud bill is. It does not know. That is why it is asking.' },
+          ],
+        },
+        {
+          to: 'bill',
+          steps: [
+            { t: 'say', who: 'yuki', pose: 'sweat', text: 'That is what Nimbus sent us. I was talking about what I did in the ledger. I only did the ledger. Sorry.' },
+          ],
+        },
+      ],
     },
 
     { t: 'say', who: 'observer', pose: 'think', text: 'Mr. Clarke audited the other cost centers. Did you find $410,000 lying about?' },
@@ -229,6 +258,35 @@ export const b6: Case = {
       wrong: [
         { t: 'say', who: 'desmond', text: 'Immaterial. *stamps your evidence "FESTIVE"*' },
         { t: 'say', who: 'observer', text: 'Credibility deducted.' },
+      ],
+      replies: [
+        {
+          to: 'bill',
+          steps: [
+            { t: 'say', who: 'desmond', pose: 'smug', text: 'A bill from a cloud. I do not audit weather, madam.' },
+            { t: 'say', who: 'odalys', pose: 'think', text: 'It says what we were charged. It does not say where in my ledger anybody put it.' },
+          ],
+        },
+        {
+          to: 'mapping',
+          steps: [
+            { t: 'say', who: 'desmond', pose: 'happy', text: '"Maintained by: nobody." I have tried to interview that chap for years. Never at his desk.' },
+            { t: 'say', who: 'hunch', pose: 'think', text: 'It says where a tag would go. It does not say what went. Source: its two columns.' },
+          ],
+        },
+        {
+          to: 'margin',
+          steps: [
+            { t: 'say', who: 'desmond', text: 'A summary. I am very fond of summaries. They ask so little of one.' },
+            { t: 'say', who: 'observer', text: 'It has one line for Team Offsites. A total does not tell me whether it was a party.' },
+          ],
+        },
+        {
+          to: 'ledger',
+          steps: [
+            { t: 'say', who: 'desmond', pose: 'smug', text: 'Total: $430,000. The very figure I gave you. I stand by a total. It is the lines that tire me.' },
+          ],
+        },
       ],
     },
 
@@ -297,6 +355,28 @@ export const b6: Case = {
         'Present the Gross Margin Build with "Cost of revenue" selected.',
       ],
       wrong: [{ t: 'say', who: 'observer', text: 'That is not a margin.' }],
+      replies: [
+        {
+          to: 'bill',
+          steps: [
+            { t: 'say', who: 'observer', text: '$419,000. That is a cost. I asked for a margin, and I would like it as a percentage.' },
+            { t: 'say', who: 'yuki', pose: 'think', text: "It is one of the ingredients. (Yuki's face has already started the subtraction.)" },
+          ],
+        },
+        {
+          to: 'ledger',
+          steps: [
+            { t: 'say', who: 'desmond', pose: 'sweat', text: 'Must we look at that one again?' },
+            { t: 'say', who: 'observer', pose: 'think', text: 'It tells me where the bill was. I asked what happens to the margin when it is moved.' },
+          ],
+        },
+        {
+          to: 'mapping',
+          steps: [
+            { t: 'say', who: 'elliot', pose: 'think', text: 'That is how the bill got lost. He would like to see the quarter with the bill found.' },
+          ],
+        },
+      ],
     },
 
     { t: 'say', who: 'bea', pose: 'point', text: 'Request 52c. The last one. I am not worried about this cloud bill any more. I am worried about the next one.' },
@@ -322,6 +402,26 @@ export const b6: Case = {
       wrong: [
         { t: 'say', who: 'bea', text: 'That does not say where an untagged cost goes. Source, Ms. Query.' },
         { t: 'say', who: 'observer', text: 'Credibility deducted.' },
+      ],
+      replies: [
+        {
+          to: 'ledger',
+          steps: [
+            { t: 'say', who: 'bea', text: 'That is where the last bill went. I asked about a cluster that does not exist yet.' },
+          ],
+        },
+        {
+          to: 'bill',
+          steps: [
+            { t: 'say', who: 'sam', pose: 'sweat', text: 'Both of those have a tag. I checked. One of them is a terrible tag, but it HAS one.' },
+          ],
+        },
+        {
+          to: 'margin',
+          steps: [
+            { t: 'say', who: 'yuki', pose: 'sweat', text: "That is last quarter. She is asking about tomorrow. (Yuki's face would like tomorrow to wait.)" },
+          ],
+        },
       ],
     },
 

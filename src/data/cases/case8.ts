@@ -44,9 +44,9 @@ function history(v: ChartView) {
   return {
     head,
     rows: [
-      ['Mar 3, 9:10 AM', 'Priya Backlog', 'Renamed tab "Board" → "Board (FINAL)"'],
       ['Mar 2, 11:58 PM', 'Skyler Vision', 'Edited 1 cell'],
       ['Mar 2, 11:57 PM', 'Skyler Vision', 'Unlocked sheet "Board"'],
+      ['Feb 28, 9:10 AM', 'Priya Backlog', 'Renamed tab "Board" → "Board (FINAL)"'],
       ['Feb 27, 4:02 PM', 'Brad Upward', 'Changed font to Comic Sans (reverted)'],
       ['Jan 9, 2024', 'Hunter Legacy', 'Locked sheet "Board". Comment: "do NOT type over these"'],
       ['Jan 9, 2024', 'Hunter Legacy', 'Created file'],
@@ -198,6 +198,29 @@ export const case8: Case = {
         { t: 'say', who: 'skyler', pose: 'sweat', text: "Ada, the board observer just asked if that's AI. Please focus." },
         { t: 'say', who: 'brad', pose: 'smug', text: "That is evidence, Ada. I respect that. It is just not evidence of anything." },
       ],
+      replies: [
+        {
+          to: 'deck',
+          steps: [
+            { t: 'say', who: 'brad', pose: 'happy', text: 'My slide! Can everyone see it? Should I make it bigger?' },
+            { t: 'say', who: 'skyler', pose: 'sweat', text: 'We all know what it says. Nobody make it bigger.' },
+          ],
+        },
+        {
+          to: 'billing',
+          steps: [
+            { t: 'say', who: 'brad', pose: 'smug', text: '$10.23M. That is also a number. It just does not have any stage presence.' },
+            { t: 'say', who: 'skyler', pose: 'sweat', text: 'I saw that one a minute ago, Ada, right next to the other one. It did not relax me then either.' },
+          ],
+        },
+        {
+          to: 'mug',
+          steps: [
+            { t: 'say', who: 'brad', pose: 'happy', text: 'Straight to the mug! No objection, no argument, just the mug! I respect the pace.' },
+            { t: 'say', who: 'skyler', pose: 'sweat', text: 'We are not at the mug yet, Ada. Put it down. Gently. It is older than it looks.' },
+          ],
+        },
+      ],
     },
 
     { t: 'say', who: 'brad', pose: 'point', text: 'You know what? I call the accused! Ada Query, to the stand! With the spreadsheet!' },
@@ -271,6 +294,21 @@ export const case8: Case = {
         'Open FINAL_v7_REAL_USE_THIS.xlsx, set "Show" to "Formulas", then present.',
       ],
       wrong: [{ t: 'say', who: 'skyler', text: "That's not the spreadsheet, Ada. I'm begging you." }],
+      replies: [
+        {
+          to: 'deck',
+          steps: [
+            { t: 'say', who: 'skyler', pose: 'sweat', text: 'The slide only repeated what it was told, Ada. So did I, in front of the whole board.' },
+          ],
+        },
+        {
+          to: 'billing',
+          steps: [
+            { t: 'say', who: 'skyler', pose: 'think', text: 'That is what the total should have been. I asked what happened to the total we have.' },
+            { t: 'say', who: 'brad', pose: 'point', text: 'And show me WHERE! I need somewhere to point!' },
+          ],
+        },
+      ],
     },
 
     { t: 'narrate', text: 'Sam wheels a laptop onto the witness stand. A Loom recording, dated January 2024, begins to play.' },
@@ -330,6 +368,35 @@ export const case8: Case = {
         { t: 'say', who: 'skyler', pose: 'sweat', text: "Ada, that's a recording. You can't argue with a recording. Please present something relevant." },
         { t: 'say', who: 'hunter', pose: 'happy', text: '(The Loom keeps playing. Hunter gives a thumbs up to nobody in particular.)' },
       ],
+      replies: [
+        {
+          to: 'sheet',
+          steps: [
+            { t: 'say', who: 'hunter', pose: 'happy', text: '(The Loom keeps playing. Hunter scrolls through that very tab and whispers "beautiful".)' },
+            { t: 'say', who: 'skyler', pose: 'sweat', text: 'He recorded this in 2024, Ada. He can only tell you how he left it.' },
+          ],
+        },
+        {
+          to: 'billing',
+          steps: [
+            { t: 'say', who: 'hunter', pose: 'smug', text: '(The Loom keeps playing. Hunter does not mention billing. He is showing his keyboard to an alpaca.)' },
+            { t: 'say', who: 'skyler', pose: 'think', text: 'Billing is right. We all agree that billing is right. He has not said one word about billing.' },
+          ],
+        },
+        {
+          to: 'deck',
+          steps: [
+            { t: 'say', who: 'skyler', pose: 'sweat', text: 'That slide did not exist when he recorded this, Ada. Look at him. He has no idea.' },
+          ],
+        },
+        {
+          to: 'history',
+          steps: [
+            { t: 'say', who: 'hunter', pose: 'happy', text: '(The Loom keeps playing. Hunter is not worried about any of this.)' },
+            { t: 'say', who: 'skyler', pose: 'think', text: 'His name is in it, Ada. Nobody is disputing that he worked here. Docked.' },
+          ],
+        },
+      ],
     },
 
     { t: 'say', who: 'brad', pose: 'point', text: 'Somebody made me present that number, Ada! In font size 96! I want to know WHO!' },
@@ -361,6 +428,27 @@ export const case8: Case = {
         'Open the Version History, set "Filter" to "Cell Q47 only", then present.',
       ],
       wrong: [{ t: 'say', who: 'brad', pose: 'smug', text: "That's not a name, Ada! I want a NAME!" }],
+      replies: [
+        {
+          to: 'sheet',
+          steps: [
+            { t: 'say', who: 'brad', pose: 'point', text: '"Last saved by" is only whoever closed the window! I want whoever did the TYPING!' },
+            { t: 'say', who: 'skyler', pose: 'sweat', text: 'Exactly. People save things all the time. It is a very normal thing to do.' },
+          ],
+        },
+        {
+          to: 'deck',
+          steps: [
+            { t: 'say', who: 'brad', pose: 'shock', text: 'That is MINE! I typed the SLIDE! I did not type the CELL! Do not turn this around!' },
+          ],
+        },
+        {
+          to: 'billing',
+          steps: [
+            { t: 'say', who: 'brad', pose: 'sweat', text: 'Billing did not do it! Billing is the only one of us who got it right!' },
+          ],
+        },
+      ],
     },
 
     { t: 'say', who: 'skyler', pose: 'think', text: 'This tribunal finds Ada Query... NOT GUILTY. And finds the presiding CEO... extremely guilty.' },
@@ -385,6 +473,14 @@ export const case8: Case = {
             { t: 'say', who: 'ada', pose: 'point', text: "Because the deck said so. The slide is where the wrong number met the board." },
           ],
           hints: ["What did the board actually look at? Present the deck."],
+          replies: [
+            {
+              to: 'billing',
+              steps: [
+                { t: 'say', who: 'elliot', pose: 'think', text: 'The board never saw that one, Ada. That is rather the trouble.' },
+              ],
+            },
+          ],
         },
         {
           label: "the spreadsheet",
@@ -403,6 +499,14 @@ export const case8: Case = {
             { t: 'say', who: 'ada', pose: 'point', text: "Because cell Q47 was typed over at 11:58 PM. A formula became a number." },
           ],
           hints: ["Something records every change to the spreadsheet. Present the Version History."],
+          replies: [
+            {
+              to: 'sheet',
+              steps: [
+                { t: 'say', who: 'elliot', pose: 'think', text: 'That is how the cell looks now. It does not remember what it used to be. I asked what happened to it.' },
+              ],
+            },
+          ],
         },
         {
           label: "nobody compared",
@@ -423,6 +527,14 @@ export const case8: Case = {
             { t: 'say', who: 'elliot', pose: 'happy', text: "That is the root cause. Full marks. Class dismissed." },
           ],
           hints: ["Not a number this time. What does this company reach for first? Present the Shame Mug."],
+          replies: [
+            {
+              to: 'history',
+              steps: [
+                { t: 'say', who: 'elliot', pose: 'smug', text: 'That is how we found out. I asked why finding out took a gavel, a Loom and most of lunch.' },
+              ],
+            },
+          ],
         },
       ],
       wrong: [{ t: 'say', who: 'elliot', text: "Not that one. Think about the chain, Ada. Each why leads to the next." }],

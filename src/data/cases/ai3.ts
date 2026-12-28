@@ -159,6 +159,22 @@ export const ai3: Case = {
         },
         {
           text: 'My report says that 100% of our customers are in Ohio. It could not be more unambig',
+          replies: [
+            {
+              to: 'geo', view: { rows: 'all' }, fair: true,
+              steps: [
+                { t: 'say', who: 'hunch', pose: 'think', text: 'Three percent? You must have counted all of the rows. I would not have thought of th' },
+                { t: 'say', who: 'elliot', pose: 'think', text: 'So the report is wrong. We knew that when Chip rented the truck. Now find out why it is wrong.' },
+              ],
+            },
+            {
+              to: 'about', fair: true,
+              steps: [
+                { t: 'say', who: 'skyler', pose: 'happy', text: '"All 50 states." I wrote that! I had help with the number of states.' },
+                { t: 'say', who: 'elliot', pose: 'think', text: 'That is good for his report, and bad for the truck. It does not tell us how Hunch got to 100%.' },
+              ],
+            },
+          ],
           bonus: {
             answer: { evidence: 'notebook' },
             steps: [
@@ -233,6 +249,35 @@ export const ai3: Case = {
         { t: 'say', who: 'hunch', pose: 'smug', text: 'Hint: that is not it. I would know. I read everything. Presum' },
         { t: 'say', who: 'skyler', text: "Focus, Ada. I'm docking your credibility." },
       ],
+      replies: [
+        {
+          to: 'geo',
+          steps: [
+            { t: 'say', who: 'hunch', pose: 'smug', text: 'I know that table. I have already read it, and I told you exactly what it sai' },
+            { t: 'say', who: 'skyler', pose: 'think', text: 'You and Hunch have both read that table, Ada. I still do not know what Hunch did with it.' },
+          ],
+        },
+        {
+          to: 'report',
+          steps: [
+            { t: 'say', who: 'hunch', pose: 'happy', text: 'My report! Confidence: 99.9%. The other 0.1% is modes' },
+            { t: 'say', who: 'skyler', pose: 'sweat', text: 'I know what the report says. I have eleven houses open in other tabs because of it.' },
+          ],
+        },
+        {
+          to: 'about',
+          steps: [
+            { t: 'say', who: 'hunch', pose: 'smug', text: '"All 50 states" is marketing. I have seen no sign of the other 49. I have looked at a thous' },
+            { t: 'say', who: 'skyler', pose: 'sweat', text: 'I wrote that page, Ada. I did not count anybody first.' },
+          ],
+        },
+        {
+          to: 'truck',
+          steps: [
+            { t: 'say', who: 'chip', pose: 'sweat', text: 'It proves I believed the robot. It does not prove the robot was wrong. I have been hoping it would.' },
+          ],
+        },
+      ],
     },
 
     { t: 'say', who: 'brad', pose: 'point', text: 'A thousand rows is still a SAMPLE! And it was 100% Ohio! Maybe the other 48 million are Ohio too!' },
@@ -264,6 +309,27 @@ export const ai3: Case = {
         'Open Customers by State, set "Rows read" to "All 48,213,557 rows", then present.',
       ],
       wrong: [{ t: 'say', who: 'skyler', text: "That doesn't tell me where they are, Ada. Show me the states." }],
+      replies: [
+        {
+          to: 'notebook',
+          steps: [
+            { t: 'say', who: 'sade', pose: 'happy', text: 'Three calls this week, and nobody mentioned corn once.' },
+            { t: 'say', who: 'skyler', pose: 'think', text: 'That is three customers, Sade. I would like to hear from the rest before I cancel a viewing.' },
+          ],
+        },
+        {
+          to: 'toollog',
+          steps: [
+            { t: 'say', who: 'elliot', pose: 'smug', text: 'That is how much Hunch read. It has the word "state" in it once, and no states.' },
+          ],
+        },
+        {
+          to: 'truck',
+          steps: [
+            { t: 'say', who: 'chip', pose: 'happy', text: 'It will drive to wherever they are! Somebody only has to tell me where that is.' },
+          ],
+        },
+      ],
     },
 
     { t: 'say', who: 'elliot', pose: 'think', text: 'One line for the record before we unwrap the chairs. Put the claim next to the count, Ada.' },

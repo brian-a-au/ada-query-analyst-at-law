@@ -19,7 +19,7 @@ import { ORG } from '../src/data/org';
 import { PLUS } from '../src/data/plus';
 import { ALL_HANDS, APPENDIX } from '../src/data/allhands';
 import { TITLE_CAST, TITLE_CAST_NEXT, TITLE_QUIPS } from '../src/data/titles';
-import type { Answer, Case, Character, Pose, Statement, Step } from '../src/engine/types';
+import type { Answer, Case, Character, Pose, Reply, Statement, Step } from '../src/engine/types';
 import { intentProblems, joinRows, journeyProblems, pollCounts, recapProblems, shoutsOf, trialTrack, triageProblems, voiceOf, walkSteps } from '../src/engine/walk';
 import intentFixture from './fixtures/intent';
 import journeyFixture from './fixtures/journey';
@@ -74,7 +74,7 @@ function collect(c: Case) {
     statements.push({ path, st });
     const groups: [string, Step[] | undefined][] = [
       ['press', st.press], ['onCorrect', st.onCorrect], ['notYet', st.notYet], ['wrongCut', st.wrongCut], ['tell', st.tell?.steps],
-      ['bonus', st.bonus?.steps], ['define', st.define?.steps], ['define.onCorrect', st.define?.onCorrect],
+      ['bonus', st.bonus?.steps], ['define', st.define?.steps], ['define.onCorrect', st.define?.onCorrect], ['replies', st.replies?.flatMap((r) => r.steps)],
     ];
     for (const [k, list] of groups) walk(list ?? [], `${path}.${k}`);
     if (st.adds) statement(st.adds, `${path}.adds`);
@@ -88,9 +88,10 @@ function collect(c: Case) {
         case 'cross':
           s.statements.forEach((st, j) => statement(st, `${p} › statements[${j}]`));
           walk(s.wrong, `${p}.wrong`);
+          walk((s.replies ?? []).flatMap((r) => r.steps), `${p}.replies`);
           break;
         case 'present':
-          walk([...s.onCorrect, ...s.wrong, ...(s.wrongCut ?? [])], p);
+          walk([...s.onCorrect, ...s.wrong, ...(s.wrongCut ?? []), ...(s.replies ?? []).flatMap((r) => r.steps)], p);
           break;
         case 'reconcile':
         case 'chartcrime':
@@ -110,7 +111,7 @@ function collect(c: Case) {
           walk([...s.questions.flatMap((q) => q.answers.flatMap((a) => a.steps)), ...s.wrong], p);
           break;
         case 'locks':
-          walk([...s.blocks.flatMap((b) => b.onCorrect), ...s.wrong], p);
+          walk([...s.blocks.flatMap((b) => [...b.onCorrect, ...(b.replies ?? []).flatMap((r) => r.steps)]), ...s.wrong], p);
           break;
         case 'investigate':
           for (const pl of s.places) for (const a of [...pl.hotspots, ...(pl.talks ?? [])]) walk(a.steps, `${p} › ${pl.id}.${a.id}`);
@@ -249,6 +250,70 @@ describe.each(ALL.map((c) => [c.id, c] as const))('%s', (_id, c) => {
       }
       for (const id of inside) held.add(id);
       if (s.t === 'update') held.delete(s.from);
+    });
+    expect(bad, bad.join('\n')).toEqual([]);
+  });
+
+  it('answers the most tempting wrong items in their own words, and only items that can be wrong there', () => {
+    // New Game+ copies the main game's replies: what is right there differs, so the rules are checked on the script itself.
+    if (c.plusOf || c === PLUS_INTRO) return;
+    const bad: string[] = [];
+    const held = new Set(c.startingEvidence);
+    /** Evidence that is right here whatever the cut. A chart that is right in one cut can still be wrong in another. */
+    const whole = (answers: (Answer | undefined)[]) => new Set(answers.filter((a): a is Answer => !!a && !a.view).map((a) => a.evidence));
+    c.steps.forEach((top, i) => {
+      const inside = gainsIn(c, [top]);
+      const may = new Set([...held, ...inside]);
+      const check = (path: string, list: Reply[] | undefined, right: (id: string) => boolean, names: string[], least: number) => {
+        const to = (list ?? []).flatMap((r) => [r.to].flat());
+        const at = path.replace('steps[0]', `steps[${i}]`);
+        const keys = (list ?? []).flatMap((r) => [r.to].flat().map((id) => id + JSON.stringify(r.view ?? {})));
+        if (new Set(keys).size !== keys.length) bad.push(`${at}: an item has two replies`);
+        for (const id of to) {
+          if (!c.evidence[id]) bad.push(`${at}: no evidence "${id}"`);
+          else if (c.evidence[id]!.generated) bad.push(`${at}: "${id}" is made up, and has its own reveal`);
+          else if (!may.has(id)) bad.push(`${at}: "${id}" is not held yet, so its reply never plays`);
+          else if (right(id)) bad.push(`${at}: "${id}" is never wrong here, so its reply never plays`);
+        }
+        for (const r of list ?? []) {
+          for (const [k, v] of Object.entries(r.view ?? {})) for (const id of [r.to].flat()) {
+            if (!c.evidence[id]?.chart?.controls.some((x) => x.id === k && x.options.some((o) => o.id === v))) bad.push(`${at}: "${id}" has no ${k}=${v} to choose`);
+          }
+          if (!r.steps.length || r.steps.length > 3) bad.push(`${at}: the reply to ${r.to} has ${r.steps.length} lines (one to three)`);
+          for (const s of r.steps) {
+            if (s.text.length > 190) bad.push(`${at}: a line of the reply to ${r.to} is too long (${s.text.length})`);
+            for (const n of names) if (s.text.toLowerCase().includes(n.toLowerCase())) bad.push(`${at}: the reply to ${r.to} names the answer, ${n}`);
+          }
+        }
+        if (to.length < least) bad.push(`${at}: ${to.length} wrong items have a reply of their own (at least ${least})`);
+      };
+      const nameOf = (a: Answer | undefined) => (a && c.evidence[a.evidence] ? [c.evidence[a.evidence]!.name] : []);
+      const has = (list: Reply[] | undefined, id: string) => !!list?.some((r) => [r.to].flat().includes(id));
+      for (const { path, step: s } of collect({ ...c, steps: [top], rescue: undefined, evidence: {} }).steps) {
+        if (s.t === 'cross') {
+          const all: Statement[] = [];
+          const add = (st: Statement): void => void (all.push(st), st.adds && add(st.adds));
+          s.statements.forEach(add);
+          const rightAt = (st: Statement) => whole([st.contradiction, ...(st.also ?? []), st.bonus?.answer, ...(st.bonus?.also ?? []), st.define?.answers ? { evidence: st.define.answers } : undefined]);
+          const names = all.flatMap((st) => nameOf(st.contradiction));
+          for (const st of all) check(`${path} › "${st.text.slice(0, 40)}"`, st.replies, (id) => rightAt(st).has(id), names, 0);
+          check(path, s.replies, (id) => all.every((st) => rightAt(st).has(id) || has(st.replies, id)), names, s.practice ? 0 : Math.max(0, 2 - new Set(all.flatMap((st) => (st.replies ?? []).flatMap((r) => r.to))).size));
+        }
+        if (s.t === 'present') {
+          const right = whole([s.answer, ...(s.also ?? [])]);
+          check(path, s.replies, (id) => right.has(id) || (!!s.wrongCut && id === s.answer.evidence), nameOf(s.answer), 1);
+        }
+        if (s.t === 'locks') s.blocks.forEach((b, j) => check(`${path}.blocks[${j}]`, b.replies, (id) => whole([b.answer]).has(id), nameOf(b.answer), 0));
+      }
+      if (top.t === 'tutorial') return;
+      if (top.t === 'if') {
+        const a = gainsIn(c, top.then);
+        const b = gainsIn(c, top.else ?? []);
+        for (const id of a) if (b.has(id)) held.add(id);
+        return;
+      }
+      for (const id of inside) held.add(id);
+      if (top.t === 'update') held.delete(top.from);
     });
     expect(bad, bad.join('\n')).toEqual([]);
   });

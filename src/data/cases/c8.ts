@@ -304,6 +304,21 @@ export const c8: Case = {
                     'Present the Feature Flag.',
                   ],
                   wrong: [{ t: 'say', who: 'hunch_app', pose: 'smug', text: 'That is not a flag. I would know. I am very well flagged.' }],
+                  replies: [
+                    {
+                      to: 'notebook',
+                      steps: [
+                        { t: 'say', who: 'hunch_app', pose: 'smug', text: '9,400 accounts, and every one of them has met me. That does sound like everyone.' },
+                        { t: 'say', who: 'ada', pose: 'think', text: '(That is who used it. It does not say who was able to.)' },
+                      ],
+                    },
+                    {
+                      to: 'firstuse',
+                      steps: [
+                        { t: 'say', who: 'hunch_app', pose: 'think', text: 'That is when people first spoke to me. It does not say they could not see me. I assumed they were shy.' },
+                      ],
+                    },
+                  ],
                 },
               ],
             },
@@ -383,6 +398,15 @@ export const c8: Case = {
           press: [
             { t: 'say', who: 'hunch_attr', pose: 'happy', text: 'Everyone. Free, trial, paid. I do not check plans. I check vibes.' },
             { t: 'say', who: 'ada', pose: 'think', text: '(The staging app did not think so.)' },
+          ],
+          replies: [
+            {
+              to: 'notebook',
+              steps: [
+                { t: 'say', who: 'hunch_attr', pose: 'smug', text: 'Those are the accounts that said yes. The others must have been busy.' },
+                { t: 'say', who: 'theo', pose: 'sweat', text: 'Technically, it only lists who used Hunch. It does not list who was asked.' },
+              ],
+            },
           ],
           contradiction: { evidence: 'flag' },
           also: [{ evidence: 'staging' }],
@@ -472,6 +496,34 @@ export const c8: Case = {
         'Present the Feature Flag (or the Staging Test Accounts) against statement 1.',
       ],
       wrong: [{ t: 'say', who: 'hunch_attr', pose: 'smug', text: 'That input was not in my training data.' }, deducted],
+      replies: [
+        {
+          to: 'notebook',
+          steps: [
+            { t: 'say', who: 'theo', pose: 'sweat', text: 'The witness learned everything it knows from that notebook. Technically, they were always going to agree.' },
+          ],
+        },
+        {
+          to: 'modelcard',
+          steps: [
+            { t: 'say', who: 'hunch_attr', pose: 'smug', text: 'I wrote that. I also reviewed it. We were both very impressed.' },
+            { t: 'say', who: 'skyler', pose: 'think', text: 'That is the witness again, on paper. I would like to hear from somebody else.' },
+          ],
+        },
+        {
+          to: 'finq3',
+          steps: [
+            { t: 'say', who: 'hunter_consult', pose: 'think', text: 'The total is right. I checked it twice, and I was hoping it would not be.' },
+          ],
+        },
+        {
+          to: 'firstuse',
+          steps: [
+            { t: 'say', who: 'hunch_attr', pose: 'happy', text: 'That is when people discovered me. I do not hold the date against them.' },
+            { t: 'say', who: 'elliot', pose: 'think', text: 'It is about when, Ada. The witness did not say anything about when.' },
+          ],
+        },
+      ],
     },
 
     { t: 'say', who: 'skyler', pose: 'think', text: 'Show the court one path this thing learned from. One.' },
@@ -721,6 +773,35 @@ export const c8: Case = {
         "Present Ada's Series C Case Notes against statement 2.",
       ],
       wrong: [{ t: 'say', who: 'brad', pose: 'smug', text: 'That is not a story. Stories have robots.' }, deducted],
+      replies: [
+        {
+          to: 'sign',
+          steps: [
+            { t: 'say', who: 'brad', pose: 'happy', text: 'You brought my best exhibit! Do you need a hand holding it up?' },
+            { t: 'say', who: 'skyler', pose: 'think', text: 'It counts who was blamed, Ms. Query. It does not say who did it.' },
+          ],
+        },
+        {
+          to: 'pipeline',
+          steps: [
+            { t: 'say', who: 'hunter_consult', pose: 'sweat', text: 'That is the loader. It is also mine, and it is also from 2022. I would like to be embarrassed about one thing at a time.' },
+          ],
+        },
+        {
+          to: 'preread',
+          steps: [
+            { t: 'say', who: 'observer', pose: 'smug', text: 'I have a copy of that. I have circled the robot.' },
+            { t: 'say', who: 'brad', pose: 'happy', text: 'The robot got a CIRCLE! That is practically a vote!' },
+          ],
+        },
+        {
+          to: 'flag',
+          steps: [
+            { t: 'say', who: 'elliot', pose: 'think', text: 'That was about the new model, Ada. The old one does not have a button. It barely has a screen.' },
+            { t: 'say', who: 'skyler', text: 'Credibility deducted.' },
+          ],
+        },
+      ],
     },
 
     { t: 'say', who: 'elliot', pose: 'think', text: 'Before the board votes. Five whys, Ada. For the record.' },
@@ -735,6 +816,14 @@ export const c8: Case = {
           answer: { evidence: 'flag' },
           onCorrect: [{ t: 'say', who: 'ada', pose: 'point', text: 'Because it only ever saw buyers. Everyone it learned from had already paid.' }],
           hints: ['One rule decides who sees the Ask Hunch button. Present the Feature Flag.'],
+          replies: [
+            {
+              to: 'staging',
+              steps: [
+                { t: 'say', who: 'elliot', pose: 'think', text: 'That shows it happening to two accounts. I asked for the rule. For the class: an example is not a rule.' },
+              ],
+            },
+          ],
         },
         {
           label: 'already decided',
@@ -749,6 +838,14 @@ export const c8: Case = {
           answer: { evidence: 'casenotes' },
           onCorrect: [{ t: 'say', who: 'ada', text: 'Because it is the only part anyone sees. Every real bug this year was upstream of it.' }],
           hints: ["Seven hearings, seven culprits, and none of them was the model. Present Ada's Series C Case Notes."],
+          replies: [
+            {
+              to: 'pipeline',
+              steps: [
+                { t: 'say', who: 'hunter_consult', pose: 'sweat', text: 'That is one file. It has caused some trouble, but it cannot take credit for the whole year.' },
+              ],
+            },
+          ],
         },
         {
           label: 'nothing checked',
@@ -756,6 +853,14 @@ export const c8: Case = {
           answer: { evidence: 'pipeline' },
           onCorrect: [{ t: 'say', who: 'ada', text: 'Because nothing checked the data going in. Only the numbers coming out.' }],
           hints: ['Three lines of code from 2022, with a TODO in the middle. Present pipeline.py.'],
+          replies: [
+            {
+              to: 'box',
+              steps: [
+                { t: 'say', who: 'hunter_consult', pose: 'sweat', text: 'That is the list of things I meant to do. He is asking for the thing I did.' },
+              ],
+            },
+          ],
         },
         {
           label: 'who gets the mug',
@@ -768,6 +873,14 @@ export const c8: Case = {
             { t: 'say', who: 'ada', pose: 'happy', text: 'It is always the mug.' },
           ],
           hints: ['It is chipped, and today it is wearing a hat. Present The Shame Mug.'],
+          replies: [
+            {
+              to: 'sign',
+              steps: [
+                { t: 'say', who: 'elliot', pose: 'smug', text: 'The sign has a number on it. I did say never a number.' },
+              ],
+            },
+          ],
         },
       ],
       wrong: [{ t: 'say', who: 'hunch_attr', pose: 'smug', text: 'That is not a why. It is a what.' }, deducted],

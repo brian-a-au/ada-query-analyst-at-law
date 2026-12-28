@@ -183,6 +183,36 @@ export const c4: Case = {
         { t: 'say', who: 'mika', pose: 'sweat', text: 'That is not a click. Is it?' },
         { t: 'say', who: 'skyler', text: 'Credibility deducted.' },
       ],
+      replies: [
+        {
+          to: 'send',
+          steps: [
+            { t: 'say', who: 'mika', pose: 'happy', text: "That is my send report! 18,000 delivered, nine o'clock sharp. I have never been late with an email." },
+            { t: 'say', who: 'elliot', pose: 'think', text: 'That is what went out, Ada. It does not say anything about what came back.' },
+          ],
+        },
+        {
+          to: 'attr',
+          steps: [
+            { t: 'say', who: 'theo', pose: 'happy', text: '70%! If I had trained that model, I would be so proud of it.' },
+            { t: 'say', who: 'hunter_consult', pose: 'sweat', text: 'It is a very large number. It still does not contradict her.' },
+          ],
+        },
+        {
+          to: 'clicks',
+          steps: [
+            { t: 'say', who: 'mika', pose: 'happy', text: 'My click log! 14,200! Mind the frosting on page two.' },
+            { t: 'say', who: 'skyler', pose: 'think', text: 'I see a great many clicks, Ms. Query. I do not see a problem with that sentence.' },
+          ],
+        },
+        {
+          to: 'mug',
+          steps: [
+            { t: 'say', who: 'mika', pose: 'shock', text: 'Is that for me? I already have a cake!' },
+            { t: 'say', who: 'skyler', text: 'Nobody gets the mug until somebody proves something.' },
+          ],
+        },
+      ],
     },
 
     { t: 'say', who: 'ingrid', pose: 'smug', text: 'Fine, some clicks are robots. Our big customers are not. So either email closed them, or the model is broken.' },
@@ -250,6 +280,15 @@ export const c4: Case = {
             { t: 'say', who: 'ingrid', text: "Because if they did, Mika's list would be shrinking." },
             { t: 'say', who: 'mika', pose: 'happy', text: 'It is growing! I will fetch the list.' },
           ],
+          replies: [
+            {
+              to: 'clicks',
+              steps: [
+                { t: 'say', who: 'ingrid', pose: 'think', text: '3,100 clicks on Unsubscribe. Alarming. But I asked whether anybody was really unsubscribed.' },
+                { t: 'say', who: 'elliot', pose: 'think', text: 'A click on the link is one thing, Ada. What the link did is another, and that log only has the clicks.' },
+              ],
+            },
+          ],
         },
       ],
       hints: [
@@ -260,6 +299,35 @@ export const c4: Case = {
       wrong: [
         { t: 'say', who: 'ingrid', pose: 'smug', text: 'That is not even kerned.' },
         { t: 'say', who: 'skyler', text: 'Credibility deducted.' },
+      ],
+      replies: [
+        {
+          to: 'attr',
+          steps: [
+            { t: 'say', who: 'ingrid', pose: 'smug', text: '70% for email. That page is my whole complaint, with a date on it.' },
+            { t: 'say', who: 'skyler', text: 'Credibility deducted.' },
+          ],
+        },
+        {
+          to: 'clicks',
+          steps: [
+            { t: 'say', who: 'ingrid', pose: 'smug', text: 'That is one Tuesday, and everybody at once. I am talking about April, and who paid us.' },
+          ],
+        },
+        {
+          to: 'send',
+          steps: [
+            { t: 'say', who: 'ingrid', pose: 'happy', text: 'Every Tuesday at nine. We are punctual. It is part of the brand.' },
+            { t: 'say', who: 'hunter_consult', pose: 'think', text: 'That is a schedule. I like a schedule. It does not argue with her.' },
+          ],
+        },
+        {
+          to: 'notes',
+          steps: [
+            { t: 'say', who: 'sade', text: 'Those are my notes, and every word is true. I do not see one that argues with her there.' },
+            { t: 'say', who: 'ingrid', pose: 'smug', text: 'I accept the dog. I do not accept the objection.' },
+          ],
+        },
       ],
     },
 

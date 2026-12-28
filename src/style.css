@@ -451,6 +451,13 @@ body.no-shake #stage, body.no-shake #portrait.jolt { animation: none !important;
 .log .shout span { font-family: var(--shout); font-size: 22px; color: #ff8787; letter-spacing: .03em; }
 .log .empty { color: var(--muted); }
 .settings .ctl { margin-bottom: 14px; }
+.settings .vols { border: 0; padding: 0; margin: 0 0 14px; min-width: 0; }
+.settings .vols legend { padding: 0; font-size: 13px; font-weight: 800; color: var(--muted); }
+.settings .vol { display: flex; align-items: center; gap: 8px; min-height: 36px; }
+.settings .vol .lab { flex: 0 0 116px; font-size: 13px; }
+.settings .vol input { flex: 1; min-width: 0; max-width: 300px; height: 28px; accent-color: var(--gold); cursor: pointer; }
+.settings .vol input:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.settings .vol output { flex: 0 0 40px; font-size: 13px; font-weight: 800; text-align: right; }
 .settings .seg button { font-family: inherit; }
 .settings .small { color: var(--muted); font-size: 14px; }
 .settings .resume { display: block; width: 100%; min-height: 48px; border-radius: 8px; background: #d6262f; border: 3px solid #fff; font-family: var(--shout); font-size: 24px; letter-spacing: .04em; }

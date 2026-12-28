@@ -183,6 +183,35 @@ export const b1: Case = {
         { t: 'say', who: 'bea', text: 'That does not answer Request 12a. I am adding a Request 12b.' },
         { t: 'say', who: 'observer', text: 'Credibility matters in a round, Ms. Query.' },
       ],
+      replies: [
+        {
+          to: 'deck',
+          steps: [
+            { t: 'say', who: 'brad', pose: 'happy', text: 'Read it out again. Slowly. There is a speaker note about that.' },
+            { t: 'say', who: 'bea', pose: 'think', text: 'Slide 9 is the claim, Mr. Upward. It cannot also be the objection.' },
+          ],
+        },
+        {
+          to: 'crm',
+          steps: [
+            { t: 'say', who: 'bea', text: 'I read those same rows. 24 signed, seven not. We are reading one table at each other, Ms. Query.' },
+          ],
+        },
+        {
+          to: 'contract',
+          steps: [
+            { t: 'say', who: 'val', pose: 'sweat', text: 'That line is not blank. It is open-minded.' },
+            { t: 'say', who: 'bea', text: 'It is one of my seven, and it has no signature. I would call that agreement.' },
+          ],
+        },
+        {
+          to: 'preread',
+          steps: [
+            { t: 'say', who: 'bea', pose: 'happy', text: 'You opened it. I need a moment. Nobody has ever quoted my own tab back to me.' },
+            { t: 'say', who: 'observer', text: 'Moving, Ms. Novak. It is also a list of questions, and I have those already.' },
+          ],
+        },
+      ],
     },
 
     { t: 'say', who: 'observer', pose: 'think', text: 'Ms. Cruz. Explain "Verbal Commit". Is it a commitment made by an AI voice?' },
@@ -203,6 +232,15 @@ export const b1: Case = {
             ],
           },
           pressShout: 'OUT LOUD?!',
+          replies: [
+            {
+              to: 'thumb', fair: true,
+              steps: [
+            { t: 'say', who: 'val', pose: 'happy', text: 'A thumb is loud! You should hear how hard they pressed it.' },
+            { t: 'say', who: 'observer', pose: 'think', text: 'Not a voice, then. She has told us so herself. I would rather know whether it was a yes.' },
+          ],
+            },
+          ],
           press: [
             { t: 'say', who: 'val', pose: 'sweat', text: 'Out loud, or typed. Or an emoji. A yes is a yes! Here, look how excited Marlow was.' },
             { t: 'gain', evidence: 'thumb', text: '👍 Slack Thread with Marlow added to your Evidence Drive.' },
@@ -245,6 +283,28 @@ export const b1: Case = {
         { t: 'say', who: 'val', pose: 'happy', text: "Love the energy! That's not it though. Want me to ring the gong anyway?" },
         { t: 'say', who: 'observer', text: 'Please do not ring the gong.' },
       ],
+      replies: [
+        {
+          to: 'thumb',
+          steps: [
+            { t: 'say', who: 'val', pose: 'happy', text: 'That is Marlow. I love Marlow. I was talking about the report, which I love less.' },
+          ],
+        },
+        {
+          to: 'contract',
+          steps: [
+            { t: 'say', who: 'val', pose: 'happy', text: 'Four hundred thousand dollars! Look at all that white space at the bottom!' },
+            { t: 'say', who: 'observer', pose: 'think', text: 'The line is blank. Nobody in this room is claiming otherwise.' },
+          ],
+        },
+        {
+          to: 'crm',
+          steps: [
+            { t: 'say', who: 'val', pose: 'smug', text: 'There they are. My seven. Look how nicely they line up.' },
+            { t: 'say', who: 'bea', text: 'They are in that stage, and none of them is signed. The witness has not denied either one.' },
+          ],
+        },
+      ],
     },
 
     { t: 'say', who: 'observer', pose: 'think', text: 'Ms. Cruz. One deal was a thumbs up. What about the other six? What does Verbal Commit actually mean?' },
@@ -264,6 +324,15 @@ export const b1: Case = {
             { t: 'say', who: 'val', pose: 'sweat', text: "Okay. Marlow is taking a moment. I'll... decline the pipeline review." },
           ],
           hints: ['She says no deal is stuck. One document shows how long Marlow has been waiting.', 'Present the Marlow Order Form.'],
+          replies: [
+            {
+              to: 'thumb',
+              steps: [
+                { t: 'say', who: 'val', pose: 'happy', text: 'A thumb going UP, Ada. Up is a direction. That deal is in motion.' },
+                { t: 'say', who: 'observer', pose: 'think', text: 'That thread has no date on it. It cannot tell me how long anything has been waiting.' },
+              ],
+            },
+          ],
         },
         {
           label: '2:30 Customer call',
@@ -286,6 +355,14 @@ export const b1: Case = {
             { t: 'say', who: 'bea', text: 'Noted. A feeling, with a forecast category. Honest, in its way. It is the report that promoted it to a booking.' },
           ],
           hints: ['She says the other six are basically signed. One table shows how many of the seven are signed.', 'Present Pipeline by Stage.'],
+          replies: [
+            {
+              to: ['contract', 'thumb'],
+              steps: [
+                { t: 'say', who: 'val', pose: 'smug', text: 'That is Marlow again! Marlow is one deal. I said the OTHER six.' },
+              ],
+            },
+          ],
         },
       ],
       wrong: [
@@ -319,6 +396,27 @@ export const b1: Case = {
         'Present Pipeline by Stage with "Signed contracts only" selected. Source: tab 3, apparently.',
       ],
       wrong: [{ t: 'say', who: 'observer', text: 'That is not a bookings number, Ms. Query. Mr. Upward, stop nodding.' }],
+      replies: [
+        {
+          to: 'deck',
+          steps: [
+            { t: 'say', who: 'brad', pose: 'happy', text: 'YES. That one. Co-counsel seconds that one.' },
+            { t: 'say', who: 'observer', text: 'Seven of those deals have no signature. Mr. Upward, you may un-second it.' },
+          ],
+        },
+        {
+          to: 'contract',
+          steps: [
+            { t: 'say', who: 'bea', pose: 'think', text: '$400,000, and a blank line. That is one deal, and it is not a booking. He asked for all of the ones that are.' },
+          ],
+        },
+        {
+          to: 'reportdef',
+          steps: [
+            { t: 'say', who: 'bea', text: 'That is how the report defines a booking. He asked how the policy does. They have clearly never compared notes.' },
+          ],
+        },
+      ],
     },
 
     { t: 'say', who: 'bea', pose: 'point', text: 'Request 12b. Ms. Cruz never called those deals closed. Something did. I would like to meet it.' },
@@ -343,6 +441,22 @@ export const b1: Case = {
       wrong: [
         { t: 'say', who: 'bea', text: 'That shows what was counted. I asked what did the counting.' },
         { t: 'say', who: 'observer', text: 'Credibility deducted.' },
+      ],
+      replies: [
+        {
+          to: 'crm',
+          steps: [
+            { t: 'say', who: 'hunch', pose: 'think', text: 'That says they were counted. I checked it 31 times. It does not say who asked for that.' },
+            { t: 'say', who: 'observer', text: 'Credibility deducted.' },
+          ],
+        },
+        {
+          to: 'deck',
+          steps: [
+            { t: 'say', who: 'brad', pose: 'sweat', text: 'Slide 9 never told anybody anything! It only repeats what it hears!' },
+            { t: 'say', who: 'bea', pose: 'think', text: 'I agree with Mr. Upward. I will need to sit with that.' },
+          ],
+        },
       ],
     },
 

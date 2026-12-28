@@ -129,6 +129,20 @@ export const case5: Case = {
             { t: 'say', who: 'ingrid', pose: 'sweat', text: '...Declined. For now. The lighting is non-refundable.' },
           ],
           hints: ['She says the billboard proves the number. Who else measured it?', "Present Mateo's Research Report."],
+          replies: [
+            {
+              to: 'nps',
+              steps: [
+                { t: 'say', who: 'ingrid', pose: 'smug', text: 'A table with a switch on it. It changes its mind when you touch it. My billboard never would.' },
+              ],
+            },
+            {
+              to: 'billboard',
+              steps: [
+                { t: 'say', who: 'ingrid', pose: 'happy', text: 'Yes! That is the one I am unveiling! You are now on the guest list.' },
+              ],
+            },
+          ],
         },
         {
           label: '12:15 Brand sync',
@@ -139,6 +153,14 @@ export const case5: Case = {
             { t: 'say', who: 'ingrid', pose: 'smug', text: 'A strong brand speaks with one voice. Mine. ...Fine. I will take the stand. Briefly. Iconically.' },
           ],
           hints: ['Approved by whom? One piece of evidence has a credit line.', 'Present The Billboard.'],
+          replies: [
+            {
+              to: 'report',
+              steps: [
+                { t: 'say', who: 'ingrid', pose: 'smug', text: 'You have shown me that. I gave up an entire unveiling for it. Do not be greedy.' },
+              ],
+            },
+          ],
         },
       ],
       wrong: [{ t: 'say', who: 'ingrid', pose: 'smug', text: 'No. That is off-brand. And I am still busy.' }],
@@ -196,6 +218,36 @@ export const case5: Case = {
         { t: 'say', who: 'ingrid', pose: 'smug', text: 'Wrong evidence. Wrong moment. Wrong font, probably.' },
         { t: 'say', who: 'skyler', text: "Noted, and docked. Let's stay on the agenda, Ada." },
       ],
+      replies: [
+        {
+          to: 'nps',
+          steps: [
+            { t: 'say', who: 'ingrid', pose: 'smug', text: 'Two numbers on one table. Mine is the tall one.' },
+            { t: 'say', who: 'skyler', pose: 'think', text: 'Yes, Ada, there are two numbers. That is why I booked the room.' },
+          ],
+        },
+        {
+          to: 'report',
+          steps: [
+            { t: 'say', who: 'ingrid', pose: 'smug', text: 'Another survey. Other people. It says nothing about mine. It barely whispers.' },
+            { t: 'say', who: 'mateo', pose: 'sweat', text: 'How might we whisper louder?' },
+          ],
+        },
+        {
+          to: 'billboard',
+          steps: [
+            { t: 'say', who: 'ingrid', pose: 'happy', text: 'You are presenting my own billboard to me. I accept. It is an honor to be here.' },
+            { t: 'say', who: 'skyler', text: 'We can all see it through the glass, Ada. It has not changed its story.' },
+          ],
+        },
+        {
+          to: 'popup',
+          steps: [
+            { t: 'say', who: 'ingrid', pose: 'smug', text: 'A settings page. Nobody has ever slowed down on a highway to read a settings page.' },
+            { t: 'say', who: 'skyler', text: 'I agree with her, which is a first. That sentence is still standing, Ada. Docked.' },
+          ],
+        },
+      ],
     },
 
     { t: 'say', who: 'brad', pose: 'point', text: "Okay, the pop-up is a LITTLE friendly. But 2,000 answers beats Mateo's 500! Bigger sample wins! I'll testify to that!" },
@@ -207,6 +259,15 @@ export const case5: Case = {
       statements: [
         {
           text: 'Mateo hand-picked his 500. Probably his friends. Probably other researchers.',
+          replies: [
+            {
+              to: 'nps', view: { source: 'random' }, fair: true,
+              steps: [
+                { t: 'say', who: 'mateo', pose: 'happy', text: 'How might we read the label out loud? "Random email sample".' },
+                { t: 'say', who: 'skyler', pose: 'think', text: 'That is what the label says. Who did the picking, and how? Somebody must have written that down.' },
+              ],
+            },
+          ],
           contradiction: { evidence: 'report' },
           press: [
             { t: 'say', who: 'brad', pose: 'smug', text: 'He has a "panel". That is just a fancy word for a group chat.' },
@@ -246,6 +307,36 @@ export const case5: Case = {
         { t: 'say', who: 'brad', pose: 'smug', text: "That's a small point, Ada. And small points lose. I just explained this." },
         { t: 'say', who: 'skyler', text: "That's not evidence, that's a vibe. Docking your credibility." },
       ],
+      replies: [
+        {
+          to: 'nps',
+          steps: [
+            { t: 'say', who: 'brad', pose: 'happy', text: '2,000 on one side, 500 on the other. Look at them together. One of them clearly works out.' },
+            { t: 'say', who: 'skyler', pose: 'think', text: 'That table counts answers, Ada. The counting is done. This is the arguing.' },
+          ],
+        },
+        {
+          to: 'popup',
+          steps: [
+            { t: 'say', who: 'brad', pose: 'sweat', text: 'I already said it was a LITTLE friendly! I gave you that one for free!' },
+            { t: 'say', who: 'skyler', text: 'He did, Ada. You cannot win the same point twice. I checked.' },
+          ],
+        },
+        {
+          to: 'billboard',
+          steps: [
+            { t: 'say', who: 'brad', pose: 'point', text: 'FOURTEEN FEET! Thank you! That is my whole argument, with lights on it!' },
+            { t: 'say', who: 'ingrid', pose: 'smug', text: 'He may borrow it. He may not touch it.' },
+          ],
+        },
+        {
+          to: 'lanyard',
+          steps: [
+            { t: 'say', who: 'brad', pose: 'happy', text: '"NPS Is a Feeling." I sat in the front row. I felt every slide.' },
+            { t: 'say', who: 'skyler', pose: 'think', text: 'A lanyard is not a citation, Ada. It is a necklace with a job title.' },
+          ],
+        },
+      ],
     },
 
     { t: 'say', who: 'skyler', pose: 'think', text: 'Fine. I have a reporter calling at 12:30. I need ONE number.' },
@@ -275,6 +366,27 @@ export const case5: Case = {
         'Open NPS Results, set "Who was asked" to "Random email sample", then present.',
       ],
       wrong: [{ t: 'say', who: 'skyler', text: "That's not an NPS, Ada. I need the NPS." }],
+      replies: [
+        {
+          to: 'report', fair: true,
+          steps: [
+            { t: 'say', who: 'skyler', pose: 'think', text: '31. That is the number, and it was written by the accused. Show me the answers behind it, so that I can watch them add up.' },
+            { t: 'say', who: 'mateo', pose: 'think', text: 'How might we do the subtraction together?' },
+          ],
+        },
+        {
+          to: 'billboard',
+          steps: [
+            { t: 'say', who: 'skyler', pose: 'sweat', text: 'I know what the billboard says. The billboard is the reason a reporter has my number.' },
+          ],
+        },
+        {
+          to: 'popup',
+          steps: [
+            { t: 'say', who: 'skyler', text: 'That is a page of settings, Ada. The reporter is going to ask me for a score.' },
+          ],
+        },
+      ],
     },
 
     { t: 'say', who: 'skyler', pose: 'happy', text: 'This tribunal finds Mateo Quispe... NOT GUILTY! Two weeks running, his work was fine.' },

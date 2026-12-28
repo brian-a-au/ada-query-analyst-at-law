@@ -259,6 +259,36 @@ export const c1: Case = {
         { t: 'say', who: 'ingrid', pose: 'smug', text: 'That does not bring back my customers. And the margins on it are uneven.' },
         { t: 'say', who: 'skyler', text: 'Credibility deducted.' },
       ],
+      replies: [
+        {
+          to: 'adplatform',
+          steps: [
+            { t: 'say', who: 'ingrid', pose: 'happy', text: '21,400 clicks. My ads did their job. I would frame that page.' },
+            { t: 'say', who: 'skyler', pose: 'think', text: 'That counts clicks, Ms. Query. It stops counting at our front door.' },
+          ],
+        },
+        {
+          to: 'launch',
+          steps: [
+            { t: 'say', who: 'ingrid', pose: 'smug', text: 'My launch post! Fourteen reactions. One was a duck, and I have chosen to take it as praise.' },
+            { t: 'say', who: 'elliot', pose: 'think', text: 'It says a page went live, Ada. There is not a single customer in it.' },
+          ],
+        },
+        {
+          to: 'signups',
+          steps: [
+            { t: 'say', who: 'ingrid', pose: 'sweat', text: '310. I know. I have looked at it all morning, and it has not improved.' },
+            { t: 'say', who: 'skyler', text: 'Nothing on that page argues with what she just said.' },
+          ],
+        },
+        {
+          to: 'poster0',
+          steps: [
+            { t: 'say', who: 'ingrid', pose: 'shock', text: 'Is that marker? On a wall I have to look at?' },
+            { t: 'say', who: 'hunter_consult', pose: 'sweat', text: 'It is about giving credit. It is from 2022, so it has not heard about this week.' },
+          ],
+        },
+      ],
     },
 
     { t: 'say', who: 'skyler', text: 'If the model moved them, somebody can explain the model. Who wrote it?' },
@@ -363,6 +393,34 @@ export const c1: Case = {
         { t: 'say', who: 'hunter_consult', pose: 'think', text: 'That is not in the rules. I would know. There are four of them.' },
         { t: 'say', who: 'skyler', text: 'Credibility deducted.' },
       ],
+      replies: [
+        {
+          to: 'changelog',
+          steps: [
+            { t: 'say', who: 'hunter_consult', pose: 'happy', text: 'Read it out again. Slowly. Especially the zero.' },
+            { t: 'say', who: 'elliot', pose: 'smug', text: 'It has one entry, Ada, and he agrees with all of it.' },
+          ],
+        },
+        {
+          to: 'adplatform',
+          steps: [
+            { t: 'say', who: 'hunter_consult', pose: 'think', text: 'Those are clicks on an ad. My rules wake up when somebody lands on the site, and not one second sooner.' },
+          ],
+        },
+        {
+          to: 'redirect',
+          steps: [
+            { t: 'say', who: 'hunter_consult', pose: 'think', text: 'Those are settings for a link. I wrote rules for visits. That link and I have never met.' },
+            { t: 'say', who: 'skyler', text: 'Credibility deducted.' },
+          ],
+        },
+        {
+          to: 'launch',
+          steps: [
+            { t: 'say', who: 'ingrid', pose: 'happy', text: 'My launch post! It says nothing about his rules, but do read it out loud.' },
+          ],
+        },
+      ],
     },
 
     { t: 'say', who: 'skyler', pose: 'think', text: 'Ms. Halvorsen has a point. Did the ads work or not? Somebody counted the clicks, and somebody counted the visits.' },
@@ -455,6 +513,28 @@ export const c1: Case = {
       wrong: [
         { t: 'say', who: 'skyler', pose: 'think', text: 'That shows it happening. I asked what told it to.' },
         { t: 'say', who: 'skyler', text: 'Credibility deducted.' },
+      ],
+      replies: [
+        {
+          to: 'clickpath',
+          steps: [
+            { t: 'say', who: 'elliot', pose: 'think', text: 'I pulled that one myself. It says "dropped". It does not say why.' },
+            { t: 'say', who: 'skyler', text: 'I would like the why, Ms. Query.' },
+          ],
+        },
+        {
+          to: 'launch',
+          steps: [
+            { t: 'say', who: 'ingrid', pose: 'sweat', text: 'I wrote "shorter URL". I did not write one word about tags.' },
+            { t: 'say', who: 'skyler', pose: 'think', text: 'An announcement is not a setting. If it were, this company would have a great many more settings.' },
+          ],
+        },
+        {
+          to: 'changelog',
+          steps: [
+            { t: 'say', who: 'hunter_consult', pose: 'shock', text: 'My rules? They only read the tags. They have never told a link what to do.' },
+          ],
+        },
       ],
     },
 

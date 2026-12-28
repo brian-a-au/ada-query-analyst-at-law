@@ -243,6 +243,22 @@ export const pre2: Case = {
       statements: [
         {
           text: 'Leave Marguerite out, and the rest of that leaderboard is strangers. Nine fans I have never met.',
+          replies: [
+            {
+              to: 'teams', view: { who: 'ext' }, fair: true,
+              steps: [
+                { t: 'say', who: 'topher_lodge', pose: 'sweat', text: 'Zero is a very exclusive number.' },
+                { t: 'say', who: 'skyler_lodge', pose: 'think', text: 'So nobody from outside made a team potluck. Then who are the nine? I would like to see their names.' },
+              ],
+            },
+            {
+              to: 'flag', fair: true,
+              steps: [
+                { t: 'say', who: 'topher_lodge', pose: 'think', text: '"STAFF ONLY." That sounds like a kitchen door.' },
+                { t: 'say', who: 'skyler_lodge', pose: 'think', text: 'So strangers could not get in. But he says he has nine of them. Is there a list of who they are?' },
+              ],
+            },
+          ],
           contradiction: { evidence: 'leaderboard' },
           objection: 'READ THE ADDRESSES!',
           press: [
@@ -280,6 +296,35 @@ export const pre2: Case = {
       wrong: [
         { t: 'say', who: 'topher_lodge', pose: 'smug', text: 'Not it! That is 0% of goal.' },
         { t: 'say', who: 'skyler_lodge', pose: 'sweat', text: 'I think that costs you Credibility. ...It does. Order.' },
+      ],
+      replies: [
+        {
+          to: 'report',
+          steps: [
+            { t: 'say', who: 'topher_lodge', pose: 'happy', text: 'My report! Thank you! Nobody ever reads it back to me.' },
+            { t: 'say', who: 'skyler_lodge', pose: 'think', text: 'He wrote that one. I do not think you can surprise him with it.' },
+          ],
+        },
+        {
+          to: 'teams',
+          steps: [
+            { t: 'say', who: 'topher_lodge', pose: 'smug', text: 'Friday, Saturday, Sunday. I know what days are, Hunter.' },
+            { t: 'say', who: 'skyler_lodge', pose: 'sweat', text: 'It counts potlucks. I cannot tell which of his words it is arguing with. Sorry. Order.' },
+          ],
+        },
+        {
+          to: 'wifi',
+          steps: [
+            { t: 'say', who: 'topher_lodge', pose: 'smug', text: 'That proves the lodge has Wi-Fi. I could have told you that. It reaches the hot tub.' },
+          ],
+        },
+        {
+          to: 'flag',
+          steps: [
+            { t: 'say', who: 'topher_lodge', pose: 'happy', text: '"Launch announced: Friday, from a hot tub." You see? It is in the SYSTEM!' },
+            { t: 'say', who: 'marge_lodge', pose: 'think', text: 'You have made him happy, dear. I do not think that was the plan.' },
+          ],
+        },
       ],
     },
 
@@ -347,6 +392,28 @@ export const pre2: Case = {
         { t: 'say', who: 'topher_lodge', pose: 'smug', text: 'No! That is the leaderboard talking.' },
         { t: 'say', who: 'skyler_lodge', pose: 'sweat', text: 'Credibility. Sorry, Hunter. Order.' },
       ],
+      replies: [
+        {
+          to: 'leaderboard',
+          steps: [
+            { t: 'say', who: 'topher_lodge', pose: 'smug', text: 'Fourteen for her, six for me. You are doing my job for me, Hunter. Keep going.' },
+            { t: 'say', who: 'skyler_lodge', pose: 'think', text: 'It says how many she made. We all agree on how many.' },
+          ],
+        },
+        {
+          to: 'kayak',
+          steps: [
+            { t: 'say', who: 'marge_lodge', pose: 'smug', text: 'I am still looking for the receipt for that, dear. It is the only part of it I want.' },
+            { t: 'say', who: 'topher_lodge', pose: 'sweat', text: 'It was an impulse kayak!' },
+          ],
+        },
+        {
+          to: 'wifi',
+          steps: [
+            { t: 'say', who: 'skyler_lodge', pose: 'sweat', text: 'That says we were all here. She was here too. I do not think it helps her.' },
+          ],
+        },
+      ],
     },
 
     {
@@ -368,6 +435,26 @@ export const pre2: Case = {
         'Open the Teams Launch Table, set "Count" to "Not @potluckr.com", then present.',
       ],
       wrong: [{ t: 'say', who: 'skyler_lodge', text: 'That is not the launch table. Order.' }],
+      replies: [
+        {
+          to: 'report',
+          steps: [
+            { t: 'say', who: 'skyler_lodge', pose: 'sweat', text: 'That is all fifty-two. I am in there four times. One of them was a snack.' },
+          ],
+        },
+        {
+          to: 'leaderboard',
+          steps: [
+            { t: 'say', who: 'marge_lodge', pose: 'smug', text: 'That is nothing but us, dear. He would like the opposite.' },
+          ],
+        },
+        {
+          to: 'flag',
+          steps: [
+            { t: 'say', who: 'skyler_lodge', pose: 'think', text: 'That says who was allowed in. I want to know who came. ...I think those are different. Order.' },
+          ],
+        },
+      ],
     },
 
     { t: 'say', who: 'skyler_lodge', pose: 'think', text: 'Zero. But there are a lot of people out there. Hunter, you know how it works. Could you... take the stand? Please?' },

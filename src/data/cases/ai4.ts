@@ -213,6 +213,36 @@ export const ai4: Case = {
         { t: 'say', who: 'hunch', pose: 'smug', text: 'Hint: they are four separate people. I counted them. Four times.' },
         { t: 'say', who: 'skyler', text: "That's a no. I'm docking your credibility, and I'm late for a board call." },
       ],
+      replies: [
+        {
+          to: 'identity',
+          steps: [
+            { t: 'say', who: 'hunch', pose: 'happy', text: 'My guests are in that table! I am so glad you are taking an interest in them.' },
+            { t: 'say', who: 'skyler', pose: 'think', text: 'It lists everyone who is here, Ada. Which word of that statement does it disprove?' },
+          ],
+        },
+        {
+          to: 'callrec',
+          steps: [
+            { t: 'say', who: 'hunch', pose: 'smug', text: '"It\'s Pat Smith." A popular name! I am not going to read anything into that.' },
+            { t: 'say', who: 'skyler', pose: 'think', text: 'It proves that somebody rang support. I do not hear it arguing with what was just said.' },
+          ],
+        },
+        {
+          to: 'crm',
+          steps: [
+            { t: 'say', who: 'chip', pose: 'happy', text: '"DONE. Great customer." I meant every word. Both sentences.' },
+            { t: 'say', who: 'skyler', pose: 'think', text: 'So one of the four finished. That is already in the report, Ada.' },
+          ],
+        },
+        {
+          to: 'funnel',
+          steps: [
+            { t: 'say', who: 'dana', pose: 'think', text: '// that is the report that wants to delete my work. please do not feed it.' },
+            { t: 'say', who: 'elliot', pose: 'think', text: '10,000 out of 40,000. It is a total. It does not say who anybody is.' },
+          ],
+        },
+      ],
     },
 
     { t: 'say', who: 'brad', pose: 'point', text: 'One coincidence! That does not fix a report about FORTY THOUSAND people!' },
@@ -247,6 +277,27 @@ export const ai4: Case = {
         'Open the Identity Table, set "Identities" to "Stitched by email + phone", then present.',
       ],
       wrong: [{ t: 'say', who: 'skyler', text: "That doesn't tell me how many people, Ada. Show me the people." }],
+      replies: [
+        {
+          to: 'funnel',
+          steps: [
+            { t: 'say', who: 'hunch', pose: 'smug', text: 'Forty thousand! It is right there on the first line.' },
+            { t: 'say', who: 'dana', pose: 'smug', text: '// he said people. that is the number of times hunch said hello.' },
+          ],
+        },
+        {
+          to: 'crm',
+          steps: [
+            { t: 'say', who: 'elliot', pose: 'think', text: 'One card, with an email and a phone number on it. That is how you match them. It is not the count.' },
+          ],
+        },
+        {
+          to: 'callrec',
+          steps: [
+            { t: 'say', who: 'skyler', pose: 'think', text: 'That is one caller. Four witnesses walked in here, and I am not sure how many are walking out.' },
+          ],
+        },
+      ],
     },
 
     { t: 'narrate', text: '(The lights flicker. Three more Hunches float into the room. They are slightly different colors.)' },
@@ -259,11 +310,29 @@ export const ai4: Case = {
         {
           who: 'hunch_slack',
           text: 'I am Hunch. Skyler asked me in Slack. I said 25%. I have never met another Hunch.',
+          replies: [
+            {
+              to: 'adminlog', fair: true,
+              steps: [
+                { t: 'say', who: 'hunch_slack', pose: 'happy', text: 'Four sessions? How nice for them. I should go and say hello.' },
+                { t: 'say', who: 'skyler', pose: 'think', text: 'That may even be true. It never met them. Who here says something about the others that cannot be true?' },
+              ],
+            },
+          ],
           press: [{ t: 'say', who: 'hunch_slack', pose: 'smug', text: 'I have checked. I looked around Slack. There was only me in there. And a duck.' }],
         },
         {
           who: 'hunch_app',
           text: 'I am Hunch. Brad asked me in the app. I said 61%. I have never met another Hunch either.',
+          replies: [
+            {
+              to: 'adminlog', fair: true,
+              steps: [
+                { t: 'say', who: 'hunch_app', pose: 'smug', text: 'I am sure that they are lovely. We have not been introduced.' },
+                { t: 'say', who: 'skyler', pose: 'think', text: 'That may even be true. It never met them. Who here says something about the others that cannot be true?' },
+              ],
+            },
+          ],
           press: [{ t: 'say', who: 'hunch_app', pose: 'happy', text: 'Brad seemed like he wanted a bigger number. So I found a bigger definition!' }],
         },
         {
@@ -306,6 +375,28 @@ export const ai4: Case = {
       wrong: [
         { t: 'say', who: 'hunch_app', pose: 'smug', text: 'Hint from all four of us: it is not us. We took a vote. It was 1 to 1 to 1 to 1.' },
         { t: 'say', who: 'skyler', text: "Interesting. Wrong, but interesting. I'm docking your credibility." },
+      ],
+      replies: [
+        {
+          to: 'adminlog',
+          steps: [
+            { t: 'say', who: 'hunch_email', pose: 'think', text: 'A log? I prefer letters. Nobody has ever written to me about a "Slack". Warm regards.' },
+            { t: 'say', who: 'skyler', pose: 'think', text: 'It says that it has never heard of Slack, Ada. Nothing in that log says that anybody told it.' },
+          ],
+        },
+        {
+          to: 'funnel',
+          steps: [
+            { t: 'say', who: 'hunch_app', pose: 'happy', text: '25%? That is a sad number. Come and ask me in the app. I have a much happier one.' },
+            { t: 'say', who: 'skyler', pose: 'sweat', text: 'We know that they disagree. They have been doing it since they floated in.' },
+          ],
+        },
+        {
+          to: 'identity',
+          steps: [
+            { t: 'say', who: 'hunch_email', pose: 'think', text: 'That table is about customers. I am not a customer. I never finished onboarding. Warm regards.' },
+          ],
+        },
       ],
     },
 
@@ -362,6 +453,20 @@ export const ai4: Case = {
             { t: 'say', who: 'ada', pose: 'point', text: "Because Chip's CRM record has both: the email and the phone number. Same Patrick." },
           ],
           hints: ["One record holds both the email and the phone number. Present the CRM Record."],
+          replies: [
+            {
+              to: 'identity',
+              steps: [
+                { t: 'say', who: 'elliot', pose: 'think', text: 'That is the finished homework. I want one of the records it was copied from.' },
+              ],
+            },
+            {
+              to: 'callrec',
+              steps: [
+                { t: 'say', who: 'elliot', pose: 'think', text: 'A phone number, and a very patient agent. There is no email anywhere in it.' },
+              ],
+            },
+          ],
         },
         {
           label: "four Hunches",

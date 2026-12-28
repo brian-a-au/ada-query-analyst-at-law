@@ -721,6 +721,102 @@ async function caseFile() {
   return bad;
 }
 
+// ---------------------------------------------------------------- two games at once, and the volumes
+// A case left halfway stays saved while another one is played. Each is marked on the list and opens where it was left.
+// The volumes are sliders that a finger and the arrow keys both move, and the sheet stays as it is under them.
+async function savedGames() {
+  const bad = [];
+  const ctx = await browser.newContext({ viewport: phone ? { width: 360, height: 640 } : DESK, ...(phone ? PHONE : {}) });
+  const page = await ctx.newPage();
+  page.on('console', (m) => m.type() === 'error' && bad.push(m.text().slice(0, 300)));
+  page.on('pageerror', (e) => bad.push(e.message));
+  const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('objection-handling.save.v1')));
+  const list = async () => {
+    await page.waitForSelector('#screen [data-go=select]');
+    await page.waitForTimeout(700); // a screen takes no tap in its first moments
+    await page.click('#screen [data-go=select]');
+    await page.waitForSelector('#screen .case');
+    await page.waitForTimeout(400);
+  };
+  const leave = async () => {
+    await page.waitForSelector('#box.waiting');
+    await page.click('#settings-btn');
+    await page.click('#sheet .quit');
+  };
+  await page.goto(url);
+  await page.waitForSelector('#screen [data-go=select]');
+  await page.evaluate((ids) => localStorage.setItem('objection-handling.save.v1', JSON.stringify({ version: 1, completed: ids, best: {}, checkpoint: null, settings: { textSpeed: 'instant', shake: true } })), MAIN.slice(0, 2));
+  await page.reload();
+  // A new case left halfway, then a part of a closed one, left halfway too.
+  await list();
+  await page.click(`#screen [data-go="${MAIN[2]}"]`);
+  await leave();
+  await list();
+  await page.click(`#screen [data-go="${MAIN[0]}"]`);
+  await page.waitForSelector('.file-screen .parts');
+  await page.waitForTimeout(400);
+  if ((await page.textContent('.file-screen')).includes('You have a saved game')) bad.push('the case file warns about a saved game that is in another case');
+  await page.click('.file-screen [data-go="part:1"]');
+  // A part is saved once its opening line has been read.
+  await page.waitForSelector('#box.waiting');
+  await page.click('#box');
+  await page.waitForFunction((id) => JSON.parse(localStorage.getItem('objection-handling.save.v1')).checkpoint?.caseId === id, MAIN[0]);
+  await leave();
+  const s = await saved();
+  if (s.checkpoint?.caseId !== MAIN[0] || s.games?.map((g) => g.caseId).join() !== MAIN[2]) bad.push(`saved: ${s.checkpoint?.caseId}, and ${JSON.stringify(s.games?.map((g) => g.caseId))}`);
+  await list();
+  if ((await page.locator('#screen .case.going').count()) !== 2) bad.push('the case list does not mark both saved games');
+  await page.screenshot({ path: `${out}/saved-games.png` });
+  await page.click(`#screen [data-go="${MAIN[0]}"]`);
+  await page.waitForSelector('#screen [data-go=alt]');
+  await page.waitForTimeout(400);
+  await page.click('#screen [data-go=alt]');
+  await page.waitForSelector('.file-screen .parts');
+  if (!(await page.textContent('.file-screen')).includes('You have a saved game in this case')) bad.push('the case file does not say that a new run replaces the saved game');
+  await page.waitForTimeout(400);
+  await page.click('.file-screen [data-go=back]');
+  await page.waitForSelector(`#screen [data-go="${MAIN[2]}"]`);
+  await page.waitForTimeout(400);
+  await page.click(`#screen [data-go="${MAIN[2]}"]`);
+  await page.waitForSelector('#screen [data-go=ok]');
+  await page.waitForTimeout(400);
+  await page.click('#screen [data-go=ok]');
+  await page.waitForSelector('#box.waiting');
+
+  await page.click('#settings-btn');
+  await page.waitForSelector('#sheet .vols');
+  const drag = async (kind, v) => {
+    await page.locator(`#sheet [data-vol=${kind}]`).evaluate((r, x) => {
+      r.value = x;
+      r.dispatchEvent(new Event('input', { bubbles: true }));
+      r.dispatchEvent(new Event('change', { bubbles: true }));
+    }, v);
+  };
+  await page.locator('#sheet [data-vol=voices]').focus();
+  await page.keyboard.press('ArrowLeft');
+  await drag('music', 40);
+  await drag('effects', 0);
+  const set = (await saved()).settings;
+  if (set.voicesLevel !== 0.95 || set.musicLevel !== 0.4 || set.effectsLevel !== 0) bad.push(`the volumes were saved as ${JSON.stringify(set)}`);
+  const said = await page.locator('#sheet .vol output').allTextContents();
+  if (said.join() !== '100%,40%,95%,Off') bad.push(`the volumes read ${said.join()}`);
+  if ((await page.evaluate(() => document.activeElement?.dataset.vol)) !== 'voices') bad.push('the slider loses focus when it moves');
+  await page.locator('#sheet .vols').scrollIntoViewIfNeeded();
+  for (const x of await page.evaluate(() => {
+    const sheet = document.querySelector('#sheet').getBoundingClientRect();
+    return [...document.querySelectorAll('#sheet .vol')].flatMap((v) => {
+      const r = v.getBoundingClientRect();
+      const bar = v.querySelector('input').getBoundingClientRect();
+      return [...(r.right > sheet.right ? [`${v.innerText} runs off the sheet`] : []), ...(bar.width < 100 || bar.height < 24 ? [`${v.innerText}: the slider is ${Math.round(bar.width)}x${Math.round(bar.height)}`] : [])];
+    });
+  })) bad.push(x);
+  await page.screenshot({ path: `${out}/volumes.png` });
+  const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  for (const v of r.violations) bad.push(`Menu: axe ${v.id}: ${v.help} (${v.nodes.slice(0, 2).map((n) => n.target.join(' ')).join(', ')})`);
+  await ctx.close();
+  return bad;
+}
+
 // ---------------------------------------------------------------- the Monday Slide Review
 // The deck of the day, from the case list to the result: every slide has to fit, every part has to be big enough to tap,
 // one answer is wrong on purpose, and the score, the save and the line on the case list have to agree.
@@ -847,6 +943,13 @@ if (phone && engine !== firefox) {
   report.caseFile = { result: bad.length ? 'failed' : 'ok', layout: bad };
   if (bad.length) failed++;
   console.log(`${bad.length ? 'FAIL' : 'ok  '} a closed case's file, one of its parts, and auto-play`);
+  for (const x of bad) console.log(`       ${x}`);
+}
+{
+  const bad = await savedGames().catch((e) => [`crash: ${String(e).split('\n')[0].slice(0, 200)}`]);
+  report.savedGames = { result: bad.length ? 'failed' : 'ok', layout: bad };
+  if (bad.length) failed++;
+  console.log(`${bad.length ? 'FAIL' : 'ok  '} two saved games at once, and the volumes`);
   for (const x of bad) console.log(`       ${x}`);
 }
 {

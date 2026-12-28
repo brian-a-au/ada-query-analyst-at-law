@@ -1,7 +1,7 @@
 import type { Film } from '../data/films';
 import type { Case, Character, ChartView, Evidence, Insight, JoinTable, Journey, Pose, Presented, Slide, Spot, Touch, UpcomingCase } from '../engine/types';
 import { answerKey, creditText, insightHolds, joinRows, pileKey, shoutKey, shoutsOf, trialTrack, voiceOf as callVoice, walkSteps, type ModelTab, type RecapShow } from '../engine/walk';
-import { readCopy, type AutoSpeed, type SaveCopy, type Store, type TextSpeed } from '../engine/save';
+import { levelsOf, readCopy, type AutoSpeed, type SaveCopy, type Store, type TextSpeed } from '../engine/save';
 import { portraitSVG } from './portraits';
 import { backgroundSVG, deskSVG, EMPTY, MIRRORED, ROOM_BASE, ROOM_DESK, ROOM_MOOD, ROOM_SEATS, ROOM_WHOLE, roomDrawn } from './scenes';
 import { chartSVG, defaultView, tableHTML } from './chart';
@@ -11,7 +11,7 @@ import { Camera } from './camera';
 import { fit, watchFit } from './fit';
 import { askInstall, forgetAll, installBy, offlineState, saveAll } from './offline';
 import { REACTION_GAP, REACTION_REST, cryFor, reactionFor, reactionKeys } from '../data/reactions';
-import { LEVELS, blip, cuesInText, play, playVoice, preloadVoices, setAmbience, preloadMusic, setHeartbeat, setHeat, setMusic, setMusicEnabled, setVolume, filmCue, stopFilmCue, unlockAudio, type Cue, type Track, type Voice } from './audio';
+import { LEVELS, blip, cuesInText, play, playVoice, preloadVoices, setAmbience, preloadMusic, setHeartbeat, setHeat, setMusic, setLevel, setVolume, filmCue, stopFilmCue, unlockAudio, type Cue, type Track, type Voice } from './audio';
 import type { ReviewSlide } from '../data/review';
 import { breath, pieces } from './delivery';
 import { backgroundArt, coverArt, filmArt, deskArt, exactPose, propArt, spriteArt, titleArt } from './art';
@@ -52,7 +52,12 @@ export interface CaseCard {
   culprit?: string;
   /** A saved game is waiting in this case. */
   progress?: boolean;
+  /** Of the cases with a saved game, the one played last. */
+  latest?: boolean;
 }
+
+/** A volume as it is read out: "Off", "65%". */
+const volText = (v: number) => (v ? `${v}%` : 'Off');
 
 const TAGLINES = [
   'The numbers are innocent. The definitions are guilty. These are their stories.',
@@ -484,9 +489,10 @@ export class View {
 
   private applySettings() {
     document.body.classList.toggle('no-shake', !this.store.settings.shake);
-    setMusicEnabled(this.store.settings.music ?? true);
     document.documentElement.dataset.text = this.store.settings.textSize ?? 'normal';
-    setVolume(this.store.settings.sound ?? 1);
+    const v = levelsOf(this.store.settings);
+    setVolume(v.all);
+    for (const k of ['music', 'voices', 'effects'] as const) setLevel(k, v[k]);
   }
 
   /** A short buzz on phones that have one: objections, lost Credibility, a game over. Off with screen shake, and with reduced motion. */
@@ -3032,9 +3038,8 @@ export class View {
       <div class="ctl"><span class="lab">Text speed</span><span class="seg">${speeds.map((v) => `<button type="button" data-speed="${v}" class="${s.textSpeed === v ? 'on' : ''}">${v[0]!.toUpperCase() + v.slice(1)}</button>`).join('')}</span></div>
       <div class="ctl"><span class="lab">Auto-play lines</span><span class="seg">${([['', 'Off'], ['slow', 'Slow'], ['normal', 'Normal'], ['fast', 'Fast']] as const).map(([v, l]) => `<button type="button" data-auto="${v}" class="${(s.auto ?? '') === v ? 'on' : ''}">${l}</button>`).join('')}</span></div>
       <div class="ctl"><span class="lab">Dialogue size</span><span class="seg">${(['normal', 'large', 'larger'] as const).map((v) => `<button type="button" data-size="${v}" class="${(s.textSize ?? 'normal') === v ? 'on' : ''}">${v[0]!.toUpperCase() + v.slice(1)}</button>`).join('')}</span></div>
-      <div class="ctl"><span class="lab">Music &amp; room tone</span><span class="seg"><button type="button" data-music="1" class="${s.music ?? true ? 'on' : ''}">On</button><button type="button" data-music="0" class="${!(s.music ?? true) ? 'on' : ''}">Off</button></span></div>
       <div class="ctl"><span class="lab">Shake &amp; vibration</span><span class="seg"><button type="button" data-shake="1" class="${s.shake ? 'on' : ''}">On</button><button type="button" data-shake="0" class="${!s.shake ? 'on' : ''}">Off</button></span></div>
-      <div class="ctl"><span class="lab">Sound</span><span class="seg">${[['0', 'Off'], ['0.5', 'Quiet'], ['1', 'On']].map(([v, l]) => `<button type="button" data-sound="${v}" class="${String(s.sound ?? 1) === v ? 'on' : ''}">${l}</button>`).join('')}</span></div>
+      <fieldset class="vols"><legend>Volume</legend>${([['all', 'Everything'], ['music', 'Music & room tone'], ['voices', 'Voices'], ['effects', 'Effects']] as const).map(([k, l]) => { const v = Math.round(levelsOf(s)[k] * 100); return `<label class="vol"><span class="lab">${esc(l)}</span><input type="range" data-vol="${k}" min="0" max="100" step="5" value="${v}" aria-valuetext="${volText(v)}"><output aria-hidden="true">${volText(v)}</output></label>`; }).join('')}</fieldset>
       <div class="ctl"><span class="lab">Case order</span><span class="seg"><button type="button" data-unlock="0" class="${!s.unlockAll ? 'on' : ''}">One at a time</button><button type="button" data-unlock="1" class="${s.unlockAll ? 'on' : ''}">All unlocked</button></span></div>
       <p class="fine saved">Progress is saved in this browser only. A browser can clear it, and Safari may after seven days away. Save a copy to keep it, or to carry on somewhere else.</p>
       <div class="copies"><button type="button" class="save-copy">Save a copy</button><button type="button" class="load-copy">Load a copy</button></div>
@@ -3079,14 +3084,28 @@ export class View {
       if (b.dataset.auto !== undefined) this.setAuto((b.dataset.auto || undefined) as AutoSpeed | undefined);
       if (b.dataset.shake) this.store.setSettings({ shake: b.dataset.shake === '1' });
       if (b.dataset.unlock) this.store.setSettings({ unlockAll: b.dataset.unlock === '1' });
-      if (b.dataset.sound) this.store.setSettings({ sound: Number(b.dataset.sound) });
       if (b.dataset.size) this.store.setSettings({ textSize: b.dataset.size as 'normal' | 'large' | 'larger' });
-      if (b.dataset.music) this.store.setSettings({ music: b.dataset.music === '1' });
       this.applySettings();
       this.openSettings();
       // The sheet was redrawn: put the keyboard back on the option that was just chosen.
-      const key = (['speed', 'auto', 'size', 'music', 'shake', 'unlock', 'sound'] as const).find((k) => b.dataset[k] !== undefined);
+      const key = (['speed', 'auto', 'size', 'shake', 'unlock'] as const).find((k) => b.dataset[k] !== undefined);
       if (key) this.sheet.querySelector<HTMLElement>(`[data-${key}="${b.dataset[key]}"]`)?.focus();
+    });
+    // The volumes change as they are dragged, so the sheet is not drawn again under the finger.
+    wrap.querySelector('.vols')!.addEventListener('input', (e) => {
+      const r = e.target as HTMLInputElement;
+      const v = Number(r.value) / 100;
+      const text = volText(Number(r.value));
+      r.setAttribute('aria-valuetext', text);
+      r.nextElementSibling!.textContent = text;
+      this.store.setSettings({ all: { sound: v }, music: { musicLevel: v, music: v > 0 }, voices: { voicesLevel: v }, effects: { effectsLevel: v } }[r.dataset.vol as 'all' | 'music' | 'voices' | 'effects']);
+      this.applySettings();
+    });
+    // Let go, and it plays something at the new level. (Music is heard as it is, if any is playing.)
+    wrap.querySelector('.vols')!.addEventListener('change', (e) => {
+      const kind = (e.target as HTMLInputElement).dataset.vol;
+      if (kind === 'voices') playVoice('ada/hold-it');
+      else if (kind !== 'music') play('gavel');
     });
     // A chosen file is read and described first. Nothing is replaced until the player says so.
     wrap.querySelector('.copy-file')!.addEventListener('change', async (e) => {
@@ -3744,8 +3763,9 @@ export class View {
     setAmbience(null);
     setMusic('title');
     this.setSkip(false);
-    // Focus (and so scroll to) the case the player is most likely to want next: the one in progress, else the first unplayed one.
-    const next = (cards.find((c) => c.progress) ?? cards.find((c) => c.status === 'new'))?.id;
+    // Focus (and so scroll to) the case the player is most likely to want next: an open one in progress (the one played last first), else the first unplayed one, else a replay.
+    const going = cards.filter((c) => c.progress).sort((a, b) => Number(!!b.latest) - Number(!!a.latest));
+    const next = (going.find((c) => c.status === 'new') ?? cards.find((c) => c.status === 'new') ?? going[0])?.id;
     const card = (c: CaseCard) => `
       <button type="button" class="case ${c.status}${c.progress ? ' going' : ''}" data-go="${c.status === 'locked' ? '' : c.id}" ${c.status === 'locked' ? 'disabled' : ''}${c.id === next ? ' data-autofocus' : ''}>
         ${coverImg(c.id)}
@@ -3773,7 +3793,7 @@ export class View {
    * A closed case's file: how it went, and its parts, so a player can go back to one scene (or to where the extras they
    * missed are) without playing the rest. Resolves with "start", "part:N" or "back".
    */
-  caseFile(f: { id: string; label: string; title: string; tagline: string; best: number; max: number; culprit?: string; fix?: string; extras?: [number, number]; parts: { kind: string; text: string; missing: number }[]; /** The case whose saved game a new run replaces. */ saved?: string }): Promise<string> {
+  caseFile(f: { id: string; label: string; title: string; tagline: string; best: number; max: number; culprit?: string; fix?: string; extras?: [number, number]; parts: { kind: string; text: string; missing: number }[]; /** This case has a saved game, which a new run replaces. */ saved?: boolean }): Promise<string> {
     const grade = f.best ? RATINGS[Math.round((f.best / f.max) * 5)] : undefined;
     const facts = [
       grade ? `<div><dt>Verdict</dt><dd>${esc(grade)} · Credibility ${f.best} of ${f.max}</dd></div>` : '',
@@ -3788,7 +3808,7 @@ export class View {
         <h2 class="long">${esc(f.title)}</h2>
         <p class="note">${esc(f.tagline)}</p>
         ${facts ? `<dl class="facts">${facts}</dl>` : ''}
-        ${f.saved ? `<p class="fine">You have a saved game in ${esc(f.saved)}. Playing from here replaces it.</p>` : ''}
+        ${f.saved ? '<p class="fine">You have a saved game in this case. Playing from here replaces it.</p>' : ''}
         <button type="button" data-go="start" class="again" data-autofocus>Play from the start</button>
         <h3 id="parts-h">Or go to a part</h3>
         <p class="fine">Full Credibility, and everything you would hold by then. Your grade stays as it is.</p>

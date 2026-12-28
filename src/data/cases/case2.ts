@@ -177,6 +177,29 @@ export const case2: Case = {
         { t: 'say', who: 'skyler', pose: 'think', text: "Ada, I don't see how that proves anything. And I have a board call in 40 minutes." },
         { t: 'say', who: 'brad', pose: 'smug', text: "It's okay, Ada. Not everyone can read a leaderboard." },
       ],
+      replies: [
+        {
+          to: 'deals',
+          steps: [
+            { t: 'say', who: 'brad', pose: 'happy', text: 'Look at the size of that bar. You can see it from the parking lot.' },
+            { t: 'say', who: 'skyler', pose: 'think', text: 'It is one bar and two opinions, Ada. I had both of those before lunch.' },
+          ],
+        },
+        {
+          to: 'contract',
+          steps: [
+            { t: 'say', who: 'brad', pose: 'think', text: '"2026-10-01". I see a date. I agree with the date. We are getting along so well today.' },
+            { t: 'say', who: 'chip', pose: 'sweat', text: 'It also says $400K! Could we spend a little more time on the $400K part?' },
+          ],
+        },
+        {
+          to: 'policy',
+          steps: [
+            { t: 'say', who: 'brad', pose: 'smug', text: 'Section 4.2. I know it well. It is the only section anyone has ever met.' },
+            { t: 'say', who: 'skyler', text: 'That tells me when a quarter closes. It does not say one word about Acme, Ada.' },
+          ],
+        },
+      ],
     },
 
     { t: 'say', who: 'brad', pose: 'point', text: 'Whose clock? MY clock. It is on my slide. Thursday. The bar could not be taller.' },
@@ -228,6 +251,15 @@ export const case2: Case = {
       statements: [
         {
           text: "Every timestamp in the warehouse is stored in the company's timezone, Pacific. Obviously.",
+          replies: [
+            {
+              to: 'deals', fair: true,
+              steps: [
+                { t: 'say', who: 'sam', pose: 'sweat', text: 'It does say "UTC (warehouse default)" on that switch. I thought that was the name of a font.' },
+                { t: 'say', who: 'skyler', pose: 'think', text: 'That is a label on a button, Ada. I would like to hear it from whoever set up the warehouse.' },
+              ],
+            },
+          ],
           contradiction: { evidence: 'readme' },
           objection: 'READ THE README!',
           press: [
@@ -263,6 +295,36 @@ export const case2: Case = {
         { t: 'say', who: 'sam', pose: 'think', text: "I... don't think that's a warehouse thing. Is it a warehouse thing?" },
         { t: 'say', who: 'skyler', text: "That's a no. I'm docking your credibility, and I'm late for a board call." },
       ],
+      replies: [
+        {
+          to: 'policy',
+          steps: [
+            { t: 'say', who: 'sam', pose: 'happy', text: '"All revenue reporting uses Pacific Time." Love that. That is Finance, though. Finance has never visited the warehouse.' },
+            { t: 'say', who: 'skyler', pose: 'think', text: 'So that is how Finance wants it. I still do not know how Sam has it.' },
+          ],
+        },
+        {
+          to: 'contract',
+          steps: [
+            { t: 'say', who: 'sam', pose: 'think', text: 'That stamp is from SignIt. They have their own computers. I am not allowed near them.' },
+            { t: 'say', who: 'skyler', text: 'He has a point, Ada. It is a receipt from another company. Docked.' },
+          ],
+        },
+        {
+          to: 'deals',
+          steps: [
+            { t: 'say', who: 'sam', pose: 'sweat', text: 'It has a switch with two clocks on it. I have never dared to touch it.' },
+            { t: 'say', who: 'skyler', pose: 'think', text: 'It says Wednesday or Thursday, depending on who touched it last. I cannot rule on that.' },
+          ],
+        },
+        {
+          to: 'slackmsg',
+          steps: [
+            { t: 'say', who: 'sam', pose: 'happy', text: '61 reactions! I was one of those. I did the little trumpet.' },
+            { t: 'say', who: 'skyler', text: 'It proves Chip was loud on a Wednesday, Ada. It does not prove anything about a warehouse.' },
+          ],
+        },
+      ],
     },
 
     { t: 'say', who: 'skyler', pose: 'think', text: 'Fine. The warehouse speaks UTC. Finance speaks Pacific. I speak "where is my number".' },
@@ -293,6 +355,28 @@ export const case2: Case = {
         'Open the Deals Dashboard, set "Timezone" to "Pacific (company time)", then press "Present this cut".',
       ],
       wrong: [{ t: 'say', who: 'skyler', text: "That's not the deals, Ada. Show me the deals." }],
+      replies: [
+        {
+          to: 'contract',
+          steps: [
+            { t: 'say', who: 'skyler', pose: 'think', text: '"03:12:44Z". That is a subtraction problem, Ada. I have people for that. You are the people.' },
+          ],
+        },
+        {
+          to: 'slackmsg',
+          steps: [
+            { t: 'say', who: 'chip', pose: 'happy', text: '8:15 PM! On a Wednesday! Read it again, but slower!' },
+            { t: 'say', who: 'skyler', text: 'That is when Chip told everyone. I asked where the money was filed.' },
+          ],
+        },
+        {
+          to: 'policy',
+          steps: [
+            { t: 'say', who: 'skyler', pose: 'think', text: 'Pacific. Good, that is the rule. A rule is not a chart, and I was promised a chart.' },
+            { t: 'say', who: 'brad', pose: 'smug', text: 'I have a chart. Nobody has asked for it again.' },
+          ],
+        },
+      ],
     },
 
     { t: 'say', who: 'skyler', pose: 'happy', text: 'This tribunal finds Chip Closer... NOT GUILTY! The deal counts in Q3.' },

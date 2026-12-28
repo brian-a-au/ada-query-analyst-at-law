@@ -10,9 +10,13 @@ export interface Settings {
   shake: boolean;
   /** Play any case in any order, for demos and replays. Off by default. */
   unlockAll?: boolean;
-  /** Sound volume, 0 to 1. Missing means on. */
+  /** The volume of everything, 0 to 1. Missing means full. */
   sound?: number;
-  /** Music during cross-examinations, and the room tone. Missing means on. */
+  /** Levels under it, 0 to 1. Missing means full: read them with `levelsOf`. */
+  musicLevel?: number;
+  voicesLevel?: number;
+  effectsLevel?: number;
+  /** The music switch from before there were levels. Kept in step with `musicLevel`, so an older release still reads it. */
   music?: boolean;
   /** Size of the dialogue text. Missing means normal. */
   textSize?: 'normal' | 'large' | 'larger';
@@ -21,6 +25,9 @@ export interface Settings {
   /** Lines move on by themselves, at reading speed. Missing means off. */
   auto?: AutoSpeed;
 }
+
+/** The four volumes, from settings of any age. */
+export const levelsOf = (s: Settings) => ({ all: s.sound ?? 1, music: s.musicLevel ?? (s.music === false ? 0 : 1), voices: s.voicesLevel ?? 1, effects: s.effectsLevel ?? 1 });
 
 /** Where to pick a case back up. Saved at every top-level step. */
 export interface Checkpoint {
@@ -63,7 +70,10 @@ interface SaveData {
   closedAt?: Record<string, number>;
   /** The Monday Slide Review: best score, decks finished, and the score on the deck of a day (`YYYY-MM-DD`). */
   review?: Review;
+  /** The game played last: the one Continue opens. */
   checkpoint: Checkpoint | null;
+  /** The saved games of other cases, the one played last first. Never two of the same case, and never the case of `checkpoint`. */
+  games?: Checkpoint[];
   settings: Settings;
 }
 
@@ -112,6 +122,16 @@ function readCheckpoint(v: unknown): Checkpoint | null {
   };
 }
 
+/** The other saved games out of a file: one for each case, and none for the case `last` is in. */
+function readGames(v: unknown, last: Checkpoint | null): Checkpoint[] {
+  const out: Checkpoint[] = [];
+  for (const g of Array.isArray(v) ? v.slice(0, 200) : []) {
+    const cp = readCheckpoint(g);
+    if (cp && cp.caseId !== last?.caseId && !out.some((o) => o.caseId === cp.caseId)) out.push(cp);
+  }
+  return out;
+}
+
 function readReview(v: unknown): Review | undefined {
   if (!isObject(v) || !isNumber(v.best) || !isNumber(v.decks)) return undefined;
   const day = typeof v.day === 'string' && /^\d{4}-\d\d-\d\d$/.test(v.day) && isNumber(v.dayScore) ? { day: v.day, dayScore: v.dayScore } : {};
@@ -130,6 +150,8 @@ export function readCopy(text: string): SaveCopy | null {
   const s = file.save;
   const completed = ids(s.completed);
   const settings = isObject(s.settings) ? s.settings : {};
+  const checkpoint = readCheckpoint(s.checkpoint);
+  const games = readGames(s.games, checkpoint);
   return {
     data: {
       version: 1,
@@ -140,7 +162,8 @@ export function readCopy(text: string): SaveCopy | null {
       gags: ids(s.gags),
       closedAt: table(s.closedAt, isNumber),
       ...(readReview(s.review) ? { review: readReview(s.review)! } : {}),
-      checkpoint: readCheckpoint(s.checkpoint),
+      checkpoint,
+      ...(games.length ? { games } : {}),
       settings: { ...DEFAULTS.settings, ...(settings.unlockAll === true ? { unlockAll: true } : {}), ...(settings.plusTest === true ? { plusTest: true } : {}) },
     },
     read: Array.isArray(file.read) ? file.read.filter((x): x is string => typeof x === 'string' && /^[\w-]{1,24}$/.test(x)) : [],
@@ -244,9 +267,20 @@ export class Store {
   get checkpoint(): Checkpoint | null {
     return this.data.checkpoint;
   }
+  /** Saves the game in progress. A saved game in another case is kept beside it (`games`). */
   setCheckpoint(c: Checkpoint | null) {
+    const last = this.data.checkpoint;
+    if (c && last?.caseId !== c.caseId) this.data.games = [...(last ? [last] : []), ...(this.data.games ?? [])].filter((g) => g.caseId !== c.caseId);
     this.data.checkpoint = c;
     this.write();
+  }
+  /** Every saved game, one for each case, the one played last first. */
+  get games(): Checkpoint[] {
+    return [...(this.data.checkpoint ? [this.data.checkpoint] : []), ...(this.data.games ?? [])];
+  }
+  /** The saved game in one case, if there is one. */
+  gameOf(caseId: string): Checkpoint | undefined {
+    return this.games.find((g) => g.caseId === caseId);
   }
 
   /** Everything the player has done, as the text of a file they can keep or carry to another browser. */
@@ -288,6 +322,7 @@ export class Store {
     this.data.found = {};
     this.data.gags = [];
     this.data.checkpoint = null;
+    delete this.data.games;
     delete this.data.settings.plusTest;
     this.write();
     // A batch of read lines still waiting to be written would put the erased list back.
@@ -374,13 +409,15 @@ export class Store {
   closedAt(caseId: string): number | undefined {
     return this.data.closedAt?.[caseId];
   }
-  /** The script has ended: the case is closed and there is no game in progress. */
+  /** The script has ended: the case is closed and has no saved game. Continue then opens the case played before it, if one is waiting. */
   complete(caseId: string) {
     if (!this.isCompleted(caseId)) {
       this.data.completed.push(caseId);
       this.data.closedAt = { ...this.data.closedAt, [caseId]: Date.now() };
     }
-    this.data.checkpoint = null;
+    const [last, ...rest] = this.games.filter((g) => g.caseId !== caseId);
+    this.data.checkpoint = last ?? null;
+    this.data.games = rest;
     this.write();
   }
 }

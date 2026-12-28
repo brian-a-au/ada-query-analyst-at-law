@@ -205,6 +205,35 @@ export const case4: Case = {
         { t: 'say', who: 'skyler', pose: 'think', text: "I don't see the contradiction, Ada. And my 12:30 is with a customer. Possibly one we still have." },
         { t: 'say', who: 'brad', pose: 'smug', text: '82% of people would call that a miss.' },
       ],
+      replies: [
+        {
+          to: 'survey',
+          steps: [
+            { t: 'say', who: 'brad', pose: 'happy', text: 'That is MY survey! 82%! You are holding up my slide for me.' },
+            { t: 'say', who: 'skyler', pose: 'think', text: 'He is right, Ada. That is the number he just read out. It cannot also be the objection.' },
+          ],
+        },
+        {
+          to: 'churn',
+          steps: [
+            { t: 'say', who: 'brad', pose: 'smug', text: 'Twice as many people left. I know. That is why we are all here, and why there is a mug.' },
+            { t: 'say', who: 'skyler', pose: 'think', text: 'It says how many left. It does not say one word about why.' },
+          ],
+        },
+        {
+          to: 'ring',
+          steps: [
+            { t: 'say', who: 'brad', pose: 'happy', text: 'You read my readiness report? 94% recovered!' },
+            { t: 'say', who: 'skyler', text: 'I would like it noted that a ring is not a customer.' },
+          ],
+        },
+        {
+          to: 'roadmap',
+          steps: [
+            { t: 'say', who: 'brad', pose: 'smug', text: 'Folders, all quarter. That is exactly what I said we built. Next slide.' },
+          ],
+        },
+      ],
     },
 
     { t: 'say', who: 'skyler', pose: 'think', text: 'Who ran this survey?' },
@@ -252,6 +281,53 @@ export const case4: Case = {
         { t: 'say', who: 'mateo', pose: 'think', text: 'How might we connect that to the survey? I genuinely want to know.' },
         { t: 'say', who: 'skyler', text: "Interesting. Wrong, but interesting. I'm docking your credibility." },
       ],
+      replies: [
+        {
+          to: 'survey',
+          steps: [
+            { t: 'say', who: 'mateo', pose: 'happy', text: 'Those are the answers. I am proud of the answers. How might we talk about who gave them?' },
+            { t: 'say', who: 'skyler', text: 'The results do not tell me how the survey was run, Ada.' },
+          ],
+        },
+        {
+          to: 'notebook',
+          steps: [
+            { t: 'say', who: 'sade', pose: 'smug', text: 'My notebook is what people told ME, dear. This young man never saw it.' },
+            { t: 'say', who: 'mateo', pose: 'sweat', text: 'There is a notebook?' },
+          ],
+        },
+        {
+          to: 'roadmap',
+          steps: [
+            { t: 'say', who: 'mateo', pose: 'think', text: 'I do not choose what gets built. I ask the question, and then I watch.' },
+          ],
+        },
+      ],
+    },
+
+    { t: 'say', who: 'brad', pose: 'smug', text: 'A few names fell off a list. That happens. Who even were they?' },
+    { t: 'say', who: 'hunch', pose: 'happy', text: 'A matching game! This time you want the SAME number in both documents. One tap in each.' },
+    {
+      t: 'reconcile',
+      who: 'skyler',
+      mode: 'same',
+      prompt: 'Who was left off the list? Find the number that is in both documents.',
+      docs: [{ evidence: 'churn' }, { evidence: 'sendlist' }],
+      answer: ['212', '212'],
+      objection: 'NOT TO EVERYONE!',
+      onCorrect: [
+        { t: 'say', who: 'ada', pose: 'point', text: '212 customers lost in Q3. 212 accounts left off the survey. They are the same people.' },
+        { t: 'say', who: 'sade', pose: 'think', text: 'I could read you the names. I could also read you the dogs.' },
+        { t: 'say', who: 'mateo', pose: 'sweat', text: 'How might we have asked everyone except the only people with a complaint?' },
+      ],
+      hints: [
+        'I found a 2 in both of them! Does that count?',
+        'One document counts the customers who left. The other counts the accounts that never got the survey.',
+        'Tap 212 in the Churn Report (Q3), and 212 in the Survey Send List (Excluded).',
+      ],
+      wrong: [
+        { t: 'say', who: 'skyler', pose: 'think', text: 'Those are two different numbers, Ada. Even I can see that, and I have not opened either document.' },
+      ],
     },
 
     { t: 'say', who: 'brad', pose: 'point', text: "Fine! Some people didn't get the survey. That doesn't prove the product drove them away!" },
@@ -281,6 +357,27 @@ export const case4: Case = {
         'Open the Customer Love Survey, set "Whose answers" to "Churned customers (exit calls)", then present.',
       ],
       wrong: [{ t: 'say', who: 'skyler', text: "That's not what the leavers wanted, Ada. Show me their answers." }],
+      replies: [
+        {
+          to: 'notebook',
+          steps: [
+            { t: 'say', who: 'sade', pose: 'happy', text: 'Thank you, dear. But that is 170 people and my handwriting.' },
+            { t: 'say', who: 'skyler', pose: 'think', text: 'I want it in a table, next to everything else they could have asked for. Sade gave those answers to somebody.' },
+          ],
+        },
+        {
+          to: 'churn',
+          steps: [
+            { t: 'say', who: 'skyler', pose: 'think', text: 'That tells me 212 people left. I asked what they wanted before they did.' },
+          ],
+        },
+        {
+          to: 'sendlist',
+          steps: [
+            { t: 'say', who: 'skyler', pose: 'think', text: 'That is who we did not ask. Now show me what they would have said.' },
+          ],
+        },
+      ],
     },
 
     { t: 'say', who: 'skyler', pose: 'happy', text: 'This tribunal finds Sade Okonkwo... NOT GUILTY!' },

@@ -190,6 +190,37 @@ export const b5: Case = {
         { t: 'say', who: 'brad', pose: 'think', text: "I'd call that evidence orthogonal." },
         { t: 'say', who: 'elliot', pose: 'sweat', text: 'It is not orthogonal. It is just wrong. Orthogonal would be an improvement.' },
       ],
+      replies: [
+        {
+          to: 'funnel',
+          steps: [
+            { t: 'say', who: 'brad', pose: 'happy', text: '10,000! Nobody told me we had 10,000. Can I have that one?' },
+            { t: 'say', who: 'bea', pose: 'think', text: 'It counts people. It does not say what anybody divided by them.' },
+          ],
+        },
+        {
+          to: 'deck',
+          steps: [
+            { t: 'say', who: 'bea', text: 'I know slide 8 by heart, including "pause for gasp".' },
+            { t: 'say', who: 'brad', pose: 'smug', text: 'Did you gasp?' },
+            { t: 'say', who: 'bea', text: 'I opened Request 40a. That was the gasp. The slide only tells me what I already doubt.' },
+          ],
+        },
+        {
+          to: 'beadef',
+          steps: [
+            { t: 'say', who: 'bea', text: 'I gave you that myself, and I have not changed my mind since. I rarely do.' },
+            { t: 'say', who: 'elliot', pose: 'think', text: 'A definition says what she means by the word. It does not say she is mistaken about anything.' },
+          ],
+        },
+        {
+          to: 'cac',
+          steps: [
+            { t: 'say', who: 'bea', pose: 'think', text: 'That is a division, and it is done correctly. I have no quarrel with division.' },
+            { t: 'say', who: 'observer', text: 'Nor I. Credibility deducted.' },
+          ],
+        },
+      ],
     },
 
     { t: 'narrate', text: '(Every screen in the Data Room flickers at once. The live dashboard has refreshed itself.)' },
@@ -211,6 +242,27 @@ export const b5: Case = {
       ],
       hints: ['Your evidence was replaced. Open the refreshed copies and compare them with what you remember.', 'Present the refreshed Signup Funnel. Source: the line with "+200 this hour".'],
       wrong: [{ t: 'say', who: 'bea', text: 'That did not change in the last hour. Request 40b is now open.' }],
+      replies: [
+        {
+          to: 'deck2',
+          steps: [
+            { t: 'say', who: 'brad', pose: 'smug', text: 'Momentum changed it.' },
+            { t: 'say', who: 'bea', text: 'That is the number that moved. I asked what moved it. "Momentum" is not a source.' },
+          ],
+        },
+        {
+          to: 'cac',
+          steps: [
+            { t: 'say', who: 'elliot', pose: 'think', text: 'That one is dated the end of the quarter. The quarter did not end again in the last hour.' },
+          ],
+        },
+        {
+          to: 'spec',
+          steps: [
+            { t: 'say', who: 'priya_pod', pose: 'happy', text: 'Situation: my spec. Task: stay the same. Action: stayed the same. Result: I am very proud of it.' },
+          ],
+        },
+      ],
     },
 
     { t: 'say', who: 'observer', pose: 'think', text: 'Ms. Backlog. Lightning round. What is a customer?' },
@@ -230,6 +282,15 @@ export const b5: Case = {
           ],
           adds: {
             text: 'Result: $180 per customer. Every signup is a customer. They signed up! That is the job the product was hired to do.',
+            replies: [
+              {
+                to: 'spec', fair: true,
+                steps: [
+                  { t: 'say', who: 'priya_pod', pose: 'sweat', text: '"DO NOT USE as CAC." I did write that. In capitals. I have been trying to be more assertive.' },
+                  { t: 'say', who: 'observer', pose: 'think', text: 'So she warned them about the number. I would still like to know how far a signup is from a customer.' },
+                ],
+              },
+            ],
             define: {
               word: "customer",
               steps: [
@@ -281,6 +342,29 @@ export const b5: Case = {
         { t: 'say', who: 'priya_pod', pose: 'sweat', text: "That's a great question, and I don't think that's it." },
         { t: 'say', who: 'observer', text: 'Credibility deducted. Lightning fast.' },
       ],
+      replies: [
+        {
+          to: 'spec',
+          steps: [
+            { t: 'say', who: 'priya_pod', pose: 'happy', text: 'Spend over ALL signups. That is what I wrote, and it is what I did. I am consistent! Write that down!' },
+            { t: 'say', who: 'elliot', pose: 'think', text: 'She is not hiding the formula, Ada. She is practically singing it.' },
+          ],
+        },
+        {
+          to: 'titlebug',
+          steps: [
+            { t: 'say', who: 'priya_pod', pose: 'happy', text: 'That page takes MY side. I have never had evidence before. Can I keep it?' },
+            { t: 'say', who: 'observer', pose: 'think', text: 'Then it is not an objection, Ms. Query. It is a character reference.' },
+          ],
+        },
+        {
+          to: 'deck2',
+          steps: [
+            { t: 'say', who: 'priya_pod', pose: 'sweat', text: 'I do not do slides. I do corners. That slide happened somewhere else.' },
+            { t: 'say', who: 'bea', text: 'It repeats a number. It does not explain one.' },
+          ],
+        },
+      ],
     },
 
     {
@@ -303,6 +387,26 @@ export const b5: Case = {
         'Present the CAC Calculation with "New paying customers" selected.',
       ],
       wrong: [{ t: 'say', who: 'observer', text: 'That is not a cost per customer.' }],
+      replies: [
+        {
+          to: 'deck2',
+          steps: [
+            { t: 'say', who: 'observer', pose: 'think', text: '$176. An hour ago it was $180. I would like a cost that can sit still.' },
+          ],
+        },
+        {
+          to: 'funnel2',
+          steps: [
+            { t: 'say', who: 'kofi', pose: 'think', text: '600 paying customers. That is how many. He asked how much. I can feel a model coming on.' },
+          ],
+        },
+        {
+          to: 'spec',
+          steps: [
+            { t: 'say', who: 'priya_pod', pose: 'sweat', text: 'It says not to use it for this. In capitals. I would be breaking my own spec.' },
+          ],
+        },
+      ],
     },
 
     { t: 'say', who: 'bea', pose: 'think', text: 'One thing is still open. The spec carried a warning. The slide did not. I would like to know who relieved it of one.' },

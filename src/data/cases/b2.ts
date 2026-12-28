@@ -173,6 +173,28 @@ export const b2: Case = {
         { t: 'say', who: 'bea', text: 'That does not answer Request 19c. Request 19d is now open.' },
         { t: 'say', who: 'observer', text: 'Credibility, Ms. Query. It is the only thing I am actually buying.' },
       ],
+      replies: [
+        {
+          to: 'recog',
+          steps: [
+            { t: 'say', who: 'bea', text: 'Signed in September. Service starts in December. That is my complaint, laid out in columns.' },
+            { t: 'say', who: 'sade', pose: 'think', text: 'I can see my three in there. I cannot see who let them in early.' },
+          ],
+        },
+        {
+          to: 'deck',
+          steps: [
+            { t: 'say', who: 'bea', pose: 'think', text: 'Slide 11 is why I am here. I brought it with me. I was hoping you had brought something else.' },
+          ],
+        },
+        {
+          to: 'profile',
+          steps: [
+            { t: 'say', who: 'brad', pose: 'smug', text: 'Three years in stealth. That is all I can say, and I have said it on paper.' },
+            { t: 'say', who: 'bea', text: 'It is one page about Mr. Upward. My request is about three customers.' },
+          ],
+        },
+      ],
     },
 
     { t: 'say', who: 'bea', text: 'I pulled five Q3 contracts. I would like each one next to its own kickoff call. One contract, one call.' },
@@ -290,6 +312,30 @@ export const b2: Case = {
         { t: 'say', who: 'desmond', text: 'Immaterial, I am afraid. *stamps your evidence "NO"*' },
         { t: 'say', who: 'observer', text: 'Noted against your credibility.' },
       ],
+      replies: [
+        {
+          to: 'model',
+          steps: [
+            { t: 'say', who: 'desmond', pose: 'happy', text: '"Start date is never null." In the author\'s own hand. I do like a confident file.' },
+            { t: 'say', who: 'elliot', pose: 'think', text: 'That is the file he read, Ada. A file cannot tell us whether it is wrong.' },
+          ],
+        },
+        {
+          to: 'recog',
+          steps: [
+            { t: 'say', who: 'desmond', pose: 'smug', text: 'Handsome, is it not? The columns add up. I went down each one with a ruler.' },
+            { t: 'say', who: 'observer', text: 'The adding is not in dispute, Ms. Query.' },
+          ],
+        },
+        {
+          to: 'calendar',
+          steps: [
+            { t: 'say', who: 'sade', pose: 'happy', text: 'Oh, you will like all three of them. Northgate is shy.' },
+            { t: 'say', who: 'desmond', pose: 'think', text: 'Those are appointments, madam. I have testified about paperwork.' },
+            { t: 'say', who: 'observer', text: 'Credibility deducted.' },
+          ],
+        },
+      ],
     },
 
     {
@@ -312,6 +358,27 @@ export const b2: Case = {
         'Present the Revenue Schedule with "Service start date" selected.',
       ],
       wrong: [{ t: 'say', who: 'observer', text: 'That is not a revenue figure. Mr. Upward, put the slide down.' }],
+      replies: [
+        {
+          to: 'deck',
+          steps: [
+            { t: 'say', who: 'brad', pose: 'happy', text: 'Slide 11! It is already printed! It has a font!' },
+            { t: 'say', who: 'observer', pose: 'think', text: 'That figure has three customers in it who cannot log in, Mr. Upward. I would like the one without them.' },
+          ],
+        },
+        {
+          to: 'calendar',
+          steps: [
+            { t: 'say', who: 'sade', text: 'The dates are right. I would trust those dates with a puppy. But there is no money on my calendar.' },
+          ],
+        },
+        {
+          to: 'model',
+          steps: [
+            { t: 'say', who: 'elliot', pose: 'sweat', text: 'That is the rule that got us here. He would like to see the total without it.' },
+          ],
+        },
+      ],
     },
 
     { t: 'say', who: 'observer', pose: 'happy', text: 'Ms. Okonkwo is NOT GUILTY. Three times now. I am told that is a record.' },
