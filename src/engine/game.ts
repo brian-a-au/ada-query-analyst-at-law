@@ -123,7 +123,7 @@ export class Game {
     let resuming = !!from && from.step > 0;
     // The first case of a season opens on the season's title card.
     // The first time, a short scene leads into it.
-    if (!from && !this.c.plusOf && CASES.find((c) => c.season === this.c.season) === this.c) {
+    if (!from && !this.c.plusOf && CASES.find((c) => c.season === this.c.season)?.id === this.c.id) {
       const scored = await this.film('open');
       await this.view.seasonCard(this.c.season, SEASONS[this.c.season], SEASON_LINES[this.c.season], scored);
       this.view.endFilm();
@@ -223,6 +223,7 @@ export class Game {
         tried: this.triedRecord(),
         rescued: this.rescued,
         ...(this.part ? { part: true } : {}),
+        ...(this.c.senior ? { senior: true } : {}),
         script: this.script,
         // Only the step being resumed keeps its investigation progress.
         ...(i === from && this.resumeInv ? { inv: this.resumeInv } : {}),
@@ -402,12 +403,14 @@ export class Game {
           share: { who: this.who(this.c.player), caseTitle: this.c.title, label: this.c.label ?? String(this.c.number), line: this.c.tagline },
         });
         if (pick) this.store.setFix(this.baseId, pick);
-        if (!this.part) this.store.setBest(this.c.id, this.credibility);
+        // Grades of the main game are kept on its five-bar scale, whatever the case was played with.
+        if (!this.part) this.store.setBest(this.c.id, this.c.senior ? Math.round((this.credibility / this.max) * MAX_CREDIBILITY) : this.credibility);
+        if (!this.part && this.c.senior) this.store.addSenior(this.c.id);
         // The verdict closes the case. The saved game is kept until the script ends, so closing the tab during
         // what follows a verdict (Case 0's credits) leaves a closed case and a Continue that picks the credits up.
         this.store.close(this.c.id);
         // The season's last verdict is followed by its closing scene.
-        if (!this.part && !this.c.plusOf && CASES.filter((c) => c.season === this.c.season).at(-1) === this.c) {
+        if (!this.part && !this.c.plusOf && CASES.filter((c) => c.season === this.c.season).at(-1)?.id === this.c.id) {
           await this.film('close');
           this.view.endFilm();
         }
@@ -650,14 +653,15 @@ export class Game {
   /** Two documents, one number tapped in each. */
   private async reconcile(r: Reconcile) {
     const asker = this.who(r.who);
-    const docs = r.docs.map((d) => {
+    const [left, right] = r.docs.map((d) => {
       const ev = d.evidence ? this.c.evidence[d.evidence] : undefined;
-      return { title: d.title ?? ev?.name ?? 'Document', icon: d.icon ?? ev?.icon ?? '📄', text: d.text ?? ev?.detail ?? '' };
-    }) as [{ title: string; icon: string; text: string }, { title: string; icon: string; text: string }];
+      const title = d.title ?? ev?.name ?? 'Document';
+      return { title, name: ev?.name ?? title, text: d.text ?? ev?.detail ?? '', paper: ev?.paper };
+    });
     let hintsAsked = 0;
     const point = `r:${r.prompt}`;
     for (;;) {
-      const a = await this.view.reconcile({ asker, prompt: r.prompt, same: r.mode === 'same', docs, spot: this.spotOf(r.who), tried: this.triedAt(point) });
+      const a = await this.view.reconcile({ asker, prompt: r.prompt, same: r.mode === 'same', docs: [left!, right!], spot: this.spotOf(r.who), tried: this.triedAt(point) });
       if (a.kind === 'hint') {
         if (await this.hint(r.hints, hintsAsked)) hintsAsked++;
         continue;

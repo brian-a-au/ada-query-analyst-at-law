@@ -12,6 +12,7 @@
 //   npm run play:browser -- four-pats butler-did-it+   just these cases (a "+" id is the New Game+ copy)
 //   npm run play:browser -- --all                 every main-game case
 //   npm run play:browser -- --webkit              in WebKit (Safari's engine) instead of Chromium; --firefox for Firefox
+//   npm run play:browser -- --cases=none --extras=gallery,caseWall   some of the checks that are not cases, and no case
 //   npm run play:browser -- four-pats --part=two   its own report folder, so several runs can go at the same time
 //   npm run play:browser -- pipeline-almost+ --trace   also print every question, answer and line as it plays
 //
@@ -36,6 +37,8 @@ const engine = args.includes('--webkit') ? webkit : args.includes('--firefox') ?
 const mode = (phone ? 'phone' : wide ? 'wide' : 'desktop') + (engine === chromium ? '' : `-${engine.name()}`);
 // --part=<name> gives a run its own report folder, so that several can go at the same time with different cases.
 const part = args.find((a) => a.startsWith('--part='))?.slice(7).replace(/\W/g, '');
+// --extras=<names|none> plays only those of the checks that are not cases, and --cases=none plays no case, so a long run can be split into jobs that go side by side.
+const extras = args.find((a) => a.startsWith('--extras='))?.slice(9).split(',');
 const out = resolve(ROOT, 'play-report', mode + (part ? `-${part}` : ''));
 // Firefox has no phone mode of its own: it gets the size and touch only.
 const PHONE = { hasTouch: true, deviceScaleFactor: 2, ...(engine === firefox ? {} : { isMobile: true }) };
@@ -59,7 +62,8 @@ for (const f of readdirSync(resolve(ROOT, 'tests/fixtures')).filter((n) => n.end
 }
 
 let cases = args.filter((a) => !a.startsWith('--'));
-if (!cases.length) cases = all ? [...MAIN, ...Object.keys(FIXTURES)] : [...FIRST, `${CASES.find((c) => c.season === 'B').id}+`, ...Object.keys(FIXTURES)];
+if (args.includes('--cases=none')) cases = [];
+else if (!cases.length) cases = all ? [...MAIN, ...Object.keys(FIXTURES)] : [...FIRST, `${CASES.find((c) => c.season === 'B').id}+`, ...Object.keys(FIXTURES)];
 const unknown = cases.filter((c) => !MAIN.includes(c.replace(/\+$/, '')) && !FIXTURES[c]);
 if (unknown.length) {
   console.error(`Unknown case id: ${unknown.join(', ')}. Ids: ${[...MAIN, ...Object.keys(FIXTURES)].join(' ')}`);
@@ -348,6 +352,7 @@ async function playCase(id) {
   await click(plus ? '#screen [data-go=plus]' : '#screen [data-go=select]', 'title');
   await page.waitForTimeout(300);
   await snap(plus ? 'plus-select' : 'case-select');
+  await turnTo(page, id);
   await click(`#screen [data-go="${id}"]`, 'case select');
 
   // One wrong answer in a main-game case; in a New Game+ copy, wrong answers until the first game over.
@@ -699,6 +704,7 @@ async function caseFile() {
   await page.waitForSelector('#screen [data-go=select]');
   await page.waitForTimeout(700); // a screen takes no tap in its first moments
   await page.click('#screen [data-go=select]');
+  await turnTo(page, id);
   await page.click(`#screen [data-go="${id}"]`);
   await page.waitForSelector('.file-screen .parts');
   await page.waitForTimeout(400);
@@ -769,9 +775,11 @@ async function savedGames() {
   await page.reload();
   // A new case left halfway, then a part of a closed one, left halfway too.
   await list();
+  await turnTo(page, MAIN[2]);
   await page.click(`#screen [data-go="${MAIN[2]}"]`);
   await leave();
   await list();
+  await turnTo(page, MAIN[0]);
   await page.click(`#screen [data-go="${MAIN[0]}"]`);
   await page.waitForSelector('.file-screen .parts');
   await page.waitForTimeout(400);
@@ -787,6 +795,7 @@ async function savedGames() {
   await list();
   if ((await page.locator('#screen .case.going').count()) !== 2) bad.push('the case list does not mark both saved games');
   await page.screenshot({ path: `${out}/saved-games.png` });
+  await turnTo(page, MAIN[0]);
   await page.click(`#screen [data-go="${MAIN[0]}"]`);
   await page.waitForSelector('#screen [data-go=alt]');
   await page.waitForTimeout(400);
@@ -797,6 +806,7 @@ async function savedGames() {
   await page.click('.file-screen [data-go=back]');
   await page.waitForSelector(`#screen [data-go="${MAIN[2]}"]`);
   await page.waitForTimeout(400);
+  await turnTo(page, MAIN[2]);
   await page.click(`#screen [data-go="${MAIN[2]}"]`);
   await page.waitForSelector('#screen [data-go=ok]');
   await page.waitForTimeout(400);
@@ -833,6 +843,175 @@ async function savedGames() {
   await page.screenshot({ path: `${out}/volumes.png` });
   const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
   for (const v of r.violations) bad.push(`Menu: axe ${v.id}: ${v.help} (${v.nodes.slice(0, 2).map((n) => n.target.join(' ')).join(', ')})`);
+  await ctx.close();
+  return bad;
+}
+
+// The case list shows one season's wall at a time: turns to the wall that has this case.
+async function turnTo(page, id) {
+  const tab = await page.evaluate((x) => {
+    const wall = document.querySelector(`#screen [data-go="${x}"]`)?.closest('.wall');
+    return wall?.hidden ? wall.getAttribute('aria-labelledby') : null;
+  }, id);
+  if (tab) await page.click(`#${tab}`);
+}
+
+// ---------------------------------------------------------------- the case wall
+// Every season's wall fits, turns with a click and with the arrow keys, and passes axe. The string follows the files on a
+// wide screen. A case started on Senior has three bars and keeps them after a quit, whatever the list says by then.
+/** Buttons whose words run out of them. Text only a screen reader gets does not count. */
+const spills = (page) => page.evaluate(() => [...document.querySelectorAll('button')].filter((b) => b.checkVisibility() && !b.closest('[inert]')).flatMap((b) => {
+  const box = b.getBoundingClientRect();
+  const w = document.createTreeWalker(b, NodeFilter.SHOW_TEXT);
+  for (let n = w.nextNode(); n; n = w.nextNode()) {
+    if (!n.textContent.trim() || !n.parentElement.checkVisibility() || n.parentElement.closest('.sr-only')) continue;
+    const r = document.createRange();
+    r.selectNodeContents(n);
+    for (const t of r.getClientRects()) if (t.left < box.left - 1.5 || t.right > box.right + 1.5) return [`"${b.textContent.trim().slice(0, 30)}"`];
+  }
+  return [];
+}));
+
+/** The pages behind the title: each opens at its top with Back on screen, Escape leaves it, and no words run out of a button. Then the top bar, the log, a result and a game over. */
+async function menuPages() {
+  const bad = [];
+  // A laptop's window, shorter than the one the cases are played in: the title and the results must fit it.
+  const ctx = await browser.newContext({ viewport: phone ? { width: 360, height: 640 } : wide ? DESK : { width: 1280, height: 720 }, ...(phone ? PHONE : {}) });
+  const page = await ctx.newPage();
+  page.on('console', (m) => m.type() === 'error' && bad.push(m.text().slice(0, 300)));
+  page.on('pageerror', (e) => bad.push(e.message));
+  const axe = async (what) => {
+    const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+    for (const v of r.violations) bad.push(`${what}: axe ${v.id}: ${v.help} (${v.nodes.slice(0, 2).map((x) => x.target.join(' ')).join(', ')})`);
+  };
+  const look = async (what, sels = []) => {
+    await page.screenshot({ path: `${out}/page-${what}.png` });
+    for (const x of await spills(page)) bad.push(`${what}: the words run out of the button ${x}`);
+    const off = await page.evaluate((sels) => sels.filter((q) => { const e = document.querySelector(q); if (!e) return true; const b = e.getBoundingClientRect(); return b.top < -1 || b.left < -1 || b.bottom > innerHeight + 1 || b.right > innerWidth + 1; }), sels);
+    for (const q of off) bad.push(`${what}: ${q} is not all on screen`);
+    if (await page.evaluate(() => { const e = document.querySelector('#screen'); return !e.hidden && e.scrollWidth > e.clientWidth + 1; })) bad.push(`${what}: the page scrolls sideways`);
+    await axe(what);
+  };
+  await page.goto(url);
+  await page.waitForSelector('#screen [data-go=select]');
+  await page.evaluate((ids) => localStorage.setItem('objection-handling.save.v1', JSON.stringify({ version: 1, completed: ids, best: Object.fromEntries(ids.map((id) => [id, 4])), closedAt: Object.fromEntries(ids.map((id) => [id, Date.now() - 9e8])), checkpoint: null, gags: ['AI', 'B', 'X', 'C', 'D', 'allhands'], settings: { textSpeed: 'instant', shake: true } })), MAIN);
+  await page.reload();
+  await page.waitForSelector('#screen [data-go=gallery]');
+  await page.waitForTimeout(900);
+  await look('title', ['.title-screen .plate', '.title-screen [data-go=settings]', '.title-screen .plate .duck']);
+  for (const go of ['dictionary', 'org', 'memory', 'endorse', 'gallery', 'select']) {
+    await page.click(`#screen [data-go=${go}]`);
+    await page.waitForSelector('#screen .page-head');
+    await page.waitForTimeout(500);
+    if (await page.evaluate(() => document.querySelector('#screen').scrollTop)) bad.push(`${go}: the page does not open at its top`);
+    await look(go, ['#screen .page-head .back']);
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('#screen .title-screen', { timeout: 3000 }).catch(() => bad.push(`${go}: Escape does not go back`));
+    await page.waitForTimeout(250);
+  }
+  // In a case: a tip never lies over a chat, and the log's button covers no line.
+  await page.evaluate(() => localStorage.setItem('objection-handling.save.v1', JSON.stringify({ version: 1, completed: [], checkpoint: null, gags: ['film:A_open'], settings: { textSpeed: 'instant', shake: true } })));
+  await page.reload();
+  await page.waitForSelector('#screen [data-go=select]');
+  await page.evaluate(async () => {
+    const { View } = await import('/src/ui/view.ts');
+    const o = View.prototype.beginCase;
+    View.prototype.beginCase = function (...a) { window.__view = this; return o.apply(this, a); };
+  });
+  await page.waitForTimeout(700);
+  await page.click('#screen [data-go=select]');
+  await page.waitForSelector('.wall-tabs');
+  await page.waitForTimeout(500);
+  await page.click(`#screen [data-go="${MAIN[0]}"]`);
+  await page.waitForFunction(() => window.__view);
+  for (let i = 0; i < 60 && (await page.evaluate(() => document.querySelectorAll('#stage > .intro-card').length < 1 || !document.querySelector('#slack').hidden)); i++) {
+    await page.waitForTimeout(250);
+    if (await page.evaluate(() => !document.querySelector('#slack').hidden && !!document.querySelector('#stage > .case-tip'))) { bad.push('a tip lies over the chat'); break; }
+    await page.keyboard.press('Space');
+  }
+  await page.waitForTimeout(400);
+  await look('bar', ['#cred', '#skip-btn', '#log-btn', '#settings-btn', '#drive-btn']);
+  await page.keyboard.press('l');
+  await page.waitForSelector('.log .line');
+  await page.waitForTimeout(300);
+  if (await page.evaluate(() => document.querySelector('.log-sheet .summarize').getBoundingClientRect().bottom > document.querySelector('.log').getBoundingClientRect().top)) bad.push('log: the button covers a line');
+  await look('log', ['.log-sheet .summarize']);
+  await page.keyboard.press('Escape');
+  // A result with everything on it, and a game over: the way on is on screen.
+  await page.evaluate(async (id) => {
+    const { CASES } = await import('/src/data/cases/index.ts');
+    const c = CASES.find((x) => x.id === id);
+    const end = c.steps.findLast((s) => s.t === 'end');
+    window.__view.caseClosed(end.title, end.text, 4, 5, { term: 'Instrumentation', def: '' }, { extras: { found: 1, total: 5, missed: ['an extra objection', 'a definition'] }, choices: end.choices, chosen: null, share: { who: c.cast[c.player], caseTitle: c.title, label: '1', line: c.tagline } });
+  }, MAIN[0]);
+  await page.waitForTimeout(1500);
+  await look('result', phone ? ['.msg-screen h1'] : ['.msg-screen h1', '.msg-screen .ship button:last-child', '.msg-screen .share-verdict']);
+  await page.evaluate(() => { window.__view.message('Credibility: 0', "Let's circle back.", 'Skyler has moved this to a 30-minute "Sync". It could have been an email.\n\nYou\'ll restart at the beginning of this testimony with full Credibility. Tip: "Ask Hunch" gets more useful each time.', 'Try again', 'lose', 'Back to title', 'gameover'); });
+  await page.waitForTimeout(1200);
+  await look('gameover', ['.msg-screen .mug', '.msg-screen [data-go=ok]', '.msg-screen [data-go=alt]']);
+  await ctx.close();
+  return bad;
+}
+
+async function caseWall() {
+  const bad = [];
+  const ctx = await browser.newContext({ viewport: phone ? { width: 360, height: 640 } : DESK, ...(phone ? PHONE : {}) });
+  const page = await ctx.newPage();
+  page.on('console', (m) => m.type() === 'error' && bad.push(m.text().slice(0, 300)));
+  page.on('pageerror', (e) => bad.push(e.message));
+  await page.goto(url);
+  await page.waitForSelector('#screen [data-go=select]');
+  // Half of the files have no grade: axe cannot judge the words beside a stamp, so those say whether they can be read. A few have every extra.
+  const extrasOf = (await server.ssrLoadModule('/src/engine/walk.ts')).extrasOf;
+  const found = Object.fromEntries(CASES.slice(0, 27).filter((_, i) => i % 4 === 0).map((c) => [c.id, extrasOf(c).list.map((e) => e.id)]));
+  await page.evaluate(([ids, extras]) => localStorage.setItem('objection-handling.save.v1', JSON.stringify({ version: 1, completed: ids, found: extras, senior: ids.slice(0, 2), best: Object.fromEntries(ids.filter((_, i) => i % 2).map((id, i) => [id, 5 - (i % 3)])), checkpoint: null, gags: ['AI', 'B', 'X', 'C', 'D', 'allhands'], settings: { textSpeed: 'instant', shake: true } })), [MAIN.slice(0, 27), found]);
+  await page.reload();
+  const list = async () => {
+    await page.waitForSelector('#screen [data-go=select]');
+    await page.waitForTimeout(700); // a screen takes no tap in its first moments
+    await page.click('#screen [data-go=select]');
+    await page.waitForSelector('.wall-tabs');
+    await page.waitForTimeout(400);
+  };
+  await list();
+  if (!(await page.evaluate((id) => document.activeElement?.dataset.go === id && !document.activeElement.closest('.wall').hidden, MAIN[27]))) bad.push('the list does not open at the next case');
+  const tabs = page.locator('.wall-tabs [role=tab]');
+  const n = await tabs.count();
+  for (let i = 0; i < n; i++) {
+    await tabs.nth(i).click();
+    await page.waitForTimeout(250);
+    for (const x of await page.evaluate((wideEnough) => {
+      const out = [];
+      const wall = document.querySelector('.wall:not([hidden])');
+      if (document.querySelectorAll('.wall:not([hidden])').length !== 1) out.push('more than one wall shows');
+      const name = document.querySelector('.wall-tabs [aria-selected=true]').textContent;
+      if (document.querySelector('#screen').scrollWidth > innerWidth + 1) out.push(`${name}: the page scrolls sideways`);
+      const files = wall.querySelectorAll('.case').length;
+      const lines = [...wall.querySelectorAll('.string path')].filter((p) => p.getClientRects().length).length;
+      if (wideEnough && lines !== files - 1) out.push(`${name}: ${lines} strings for ${files} files`);
+      return out;
+    }, !phone)) bad.push(x);
+    await page.screenshot({ path: `${out}/wall-${i}.png` });
+    const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+    for (const v of r.violations) bad.push(`wall ${i}: axe ${v.id}: ${v.help} (${v.nodes.slice(0, 2).map((x) => x.target.join(' ')).join(', ')})`);
+  }
+  await tabs.nth(n - 1).press('ArrowRight');
+  if ((await tabs.nth(0).getAttribute('aria-selected')) !== 'true' || !(await tabs.nth(0).evaluate((e) => e === document.activeElement))) bad.push('the arrow keys do not turn the wall');
+
+  const bars = () => page.locator('#cred span').count();
+  await page.click('[data-level=senior]');
+  await turnTo(page, MAIN[27]);
+  await page.click(`#screen [data-go="${MAIN[27]}"]`);
+  await page.waitForSelector('#box.waiting');
+  if ((await bars()) !== 3) bad.push(`Senior starts with ${await bars()} bars`);
+  await page.click('#settings-btn');
+  await page.click('#sheet [data-level=""]');
+  await page.click('#sheet .quit');
+  await page.waitForSelector('#screen [data-go=continue]');
+  await page.waitForTimeout(700);
+  await page.click('#screen [data-go=continue]');
+  await page.waitForSelector('#box.waiting');
+  if ((await bars()) !== 3) bad.push(`a game started on Senior goes on with ${await bars()} bars`);
   await ctx.close();
   return bad;
 }
@@ -979,54 +1158,24 @@ async function musicRestart() {
 const report = {};
 let failed = 0;
 console.log(`${mode}, ${cases.length} case${cases.length === 1 ? '' : 's'}: ${cases.join(' ')}`);
-// Firefox cannot be told its pointer is a finger, which is what the notice goes by.
-if (phone && engine !== firefox) {
-  const bad = await sideways().catch((e) => [`crash: ${String(e).split('\n')[0].slice(0, 200)}`]);
-  report.sideways = { result: bad.length ? 'failed' : 'ok', layout: bad };
+// What is checked besides the cases, by name for --extras. Firefox cannot be told its pointer is a finger, which is what the sideways notice goes by.
+const EXTRAS = [
+  ...(phone && engine !== firefox ? [['sideways', sideways, 'the phone held sideways']] : []),
+  ['newPlayer', newPlayer, "a new player's title, and a save copied out and back"],
+  ['caseFile', caseFile, "a closed case's file, one of its parts, and auto-play"],
+  ['savedGames', savedGames, 'two saved games at once, and the volumes'],
+  ['menuPages', menuPages, 'the pages behind the title, the top bar, the log, a result and a game over'],
+  ['caseWall', caseWall, 'the case wall: its tabs, its string and the difficulty'],
+  ['slideReview', slideReview, 'the Monday Slide Review, one deck'],
+  ['gallery', gallery, 'the Gallery, with every case closed'],
+  ['musicRestart', musicRestart, 'music that is stopped as it starts, and played again'],
+];
+for (const [name, run, what] of EXTRAS) {
+  if (extras && !extras.includes(name)) continue;
+  const bad = await run().catch((e) => [`crash: ${String(e).split('\n')[0].slice(0, 200)}`]);
+  report[name] = { result: bad.length ? 'failed' : 'ok', layout: bad };
   if (bad.length) failed++;
-  console.log(`${bad.length ? 'FAIL' : 'ok  '} the phone held sideways`);
-  for (const x of bad) console.log(`       ${x}`);
-}
-{
-  const bad = await newPlayer().catch((e) => [`crash: ${String(e).split('\n')[0].slice(0, 200)}`]);
-  report.newPlayer = { result: bad.length ? 'failed' : 'ok', layout: bad };
-  if (bad.length) failed++;
-  console.log(`${bad.length ? 'FAIL' : 'ok  '} a new player's title, and a save copied out and back`);
-  for (const x of bad) console.log(`       ${x}`);
-}
-{
-  const bad = await caseFile().catch((e) => [`crash: ${String(e).split('\n')[0].slice(0, 200)}`]);
-  report.caseFile = { result: bad.length ? 'failed' : 'ok', layout: bad };
-  if (bad.length) failed++;
-  console.log(`${bad.length ? 'FAIL' : 'ok  '} a closed case's file, one of its parts, and auto-play`);
-  for (const x of bad) console.log(`       ${x}`);
-}
-{
-  const bad = await savedGames().catch((e) => [`crash: ${String(e).split('\n')[0].slice(0, 200)}`]);
-  report.savedGames = { result: bad.length ? 'failed' : 'ok', layout: bad };
-  if (bad.length) failed++;
-  console.log(`${bad.length ? 'FAIL' : 'ok  '} two saved games at once, and the volumes`);
-  for (const x of bad) console.log(`       ${x}`);
-}
-{
-  const bad = await slideReview().catch((e) => [`crash: ${String(e).split('\n')[0].slice(0, 200)}`]);
-  report.slideReview = { result: bad.length ? 'failed' : 'ok', layout: bad };
-  if (bad.length) failed++;
-  console.log(`${bad.length ? 'FAIL' : 'ok  '} the Monday Slide Review, one deck`);
-  for (const x of bad) console.log(`       ${x}`);
-}
-{
-  const bad = await gallery().catch((e) => [`crash: ${String(e).split('\n')[0].slice(0, 200)}`]);
-  report.gallery = { result: bad.length ? 'failed' : 'ok', layout: bad };
-  if (bad.length) failed++;
-  console.log(`${bad.length ? 'FAIL' : 'ok  '} the Gallery, with every case closed`);
-  for (const x of bad) console.log(`       ${x}`);
-}
-{
-  const bad = await musicRestart().catch((e) => [`crash: ${String(e).split('\n')[0].slice(0, 200)}`]);
-  report.musicRestart = { result: bad.length ? 'failed' : 'ok', layout: bad };
-  if (bad.length) failed++;
-  console.log(`${bad.length ? 'FAIL' : 'ok  '} music that is stopped as it starts, and played again`);
+  console.log(`${bad.length ? 'FAIL' : 'ok  '} ${what}`);
   for (const x of bad) console.log(`       ${x}`);
 }
 for (const c of cases) {

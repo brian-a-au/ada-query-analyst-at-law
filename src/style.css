@@ -103,7 +103,10 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 @keyframes nod { 50% { transform: translateY(0.8%); } }
 #portrait.art.mirrored.talking:not(.has-talk) img.still { animation-name: nodM; }
 @keyframes nodM { 0%, 100% { transform: scaleX(-1); } 50% { transform: scaleX(-1) translateY(0.8%); } }
-#bg img.bg-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center; display: block; }
+/* A window wider than the picture cuts off more of the floor than of the wall, so that what hangs on the wall is below the
+   buttons at the top. Not while looking around: the pins are placed on the middle of the picture. */
+#bg img.bg-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 8%; display: block; }
+#scene.looking #bg img.bg-art, #scene.screen #bg img.bg-art { object-position: center; }
 /* The desk's top edge (with props) is pinned; the bottom of the desk front runs off-screen. */
 #desk.art { height: 36%; }
 #desk img.desk-art { width: 100%; height: 100%; object-fit: cover; object-position: center top; display: block; }
@@ -142,8 +145,8 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
   background: radial-gradient(ellipse at 50% 120%, #3f0e40, #12051a 70%);
 }
 #slack .win {
-  width: min(760px, 100%); height: min(430px, 100%);
-  display: grid; grid-template-columns: 180px 1fr;
+  width: min(960px, 100%); height: min(520px, 100%);
+  display: grid; grid-template-columns: 210px 1fr;
   background: #1a1d21; border: 3px solid #000; border-radius: 12px; overflow: hidden;
   box-shadow: 0 20px 60px rgba(0, 0, 0, .6);
   font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -299,7 +302,7 @@ body.no-shake #stage, body.no-shake #portrait.jolt { animation: none !important;
   padding: 2px 14px; border-radius: 6px;
   font-weight: 800; font-size: 16px; color: #fff; text-shadow: 1px 1px 0 var(--ink);
 }
-#text { font-size: clamp(17px, 2.2vw, 21px); line-height: 1.5; font-weight: 600; white-space: pre-wrap; min-height: 3em; overflow-wrap: anywhere; }
+#text { max-width: 41em; font-size: clamp(17px, 2.2vw, 25px); line-height: 1.45; font-weight: 600; white-space: pre-wrap; min-height: 3em; overflow-wrap: anywhere; }
 /* File names like Key_Learnings_FINAL_v2.pptx have no spaces to break on. */
 #slack .body, #modal .doc, #puzzle .doc, .credits li { overflow-wrap: anywhere; }
 #text.narration { color: #d7def0; font-style: italic; }
@@ -352,10 +355,15 @@ body.no-shake #stage, body.no-shake #portrait.jolt { animation: none !important;
   #cross-controls .nav { margin-left: 0; width: 100%; justify-content: space-between; }
   /* On a phone the goal wraps instead of cutting off: the end of it can be "a wrong answer costs 2 Credibility". */
   #goal { font-size: 12px; padding: 4px 12px; white-space: normal; border-radius: 14px; width: max-content; }
+  /* The buttons are never narrower than their words: the bars and the battery give way instead. */
+  .hud-btns { flex: none; gap: 5px; }
   .hud-btns button { padding: 6px 8px; font-size: 13px; }
-  #settings-btn span, #skip-btn span { display: none; }
+  #drive-btn { width: min-content; line-height: 1.2; }
+  .cred-wrap { flex: 0 1 auto; min-width: 0; padding: 5px 8px 6px; }
+  #settings-btn span, #skip-btn .nm { display: none; }
   .cred-wrap .label { display: none; }
-  #cred span { width: 18px; }
+  #cred { gap: 3px; }
+  #cred span { width: 16px; }
 }
 
 /* ================================================================ evidence drive */
@@ -401,7 +409,7 @@ body.no-shake #stage, body.no-shake #portrait.jolt { animation: none !important;
 #modal .detail { padding: 14px 16px; }
 #modal .detail h3 { margin: 0 0 10px; font-size: 20px; }
 #modal .pic { display: block; max-width: min(220px, 60%); max-height: 200px; margin: 4px auto 12px; filter: drop-shadow(0 6px 0 rgba(0, 0, 0, .25)); }
-#modal .doc { white-space: pre-wrap; line-height: 1.55; font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: 14px; background: var(--paper); color: var(--ink); padding: 12px 14px; border-radius: 6px; border: 2px solid var(--ink); }
+#modal p.doc { white-space: pre-wrap; line-height: 1.55; font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: 14px; background: var(--paper); color: var(--ink); padding: 12px 14px; border-radius: 6px; border: 2px solid var(--ink); }
 #modal .hint { flex: 1 1 260px; color: var(--muted); font-size: 14px; }
 #modal.presenting .hint { color: var(--testimony); font-weight: 600; }
 #modal .present-btn {
@@ -441,7 +449,7 @@ body.no-shake #stage, body.no-shake #portrait.jolt { animation: none !important;
 
 #sheet .panel { width: min(620px, 100%); }
 #sheet .content { overflow: auto; padding: 14px 16px 18px; }
-.log { max-height: calc(62dvh / var(--ui)); overflow: auto; display: grid; gap: 10px; }
+.log { max-height: calc(56dvh / var(--ui)); overflow: auto; display: grid; gap: 10px; }
 .log .line b { display: block; font-size: 13px; color: var(--muted); }
 .log .line span { font-weight: 600; }
 .log .testimony span { color: var(--testimony); }
@@ -672,7 +680,9 @@ body.no-shake #stage, body.no-shake #portrait.jolt { animation: none !important;
 @keyframes batblink { 50% { opacity: .15; } }
 @keyframes batdrain { 20% { transform: scale(1.25); filter: brightness(1.6); } }
 @media (prefers-reduced-motion: reduce) { .battery.drain, .battery[data-level="1"] .cell i { animation: none; } }
-.cred-wrap { display: flex; align-items: center; flex-wrap: wrap; }
+.cred-wrap { display: flex; align-items: center; flex-wrap: wrap; gap: 0 10px; }
+.cred-wrap .label { margin-bottom: 0; }
+#skip-btn .ff { vertical-align: -1px; }
 #screen .menu button small { font-family: Nunito, system-ui, sans-serif; font-weight: 800; font-size: 14px; opacity: .8; margin-left: 6px; }
 /* The count of an expansion, after the main story's ("25/25 · C 3/8"). An expansion is only counted once the main
    story is closed, when the first count is always full: a phone's button has room for one, so it shows the expansion's. */
@@ -711,7 +721,7 @@ body.no-shake #stage, body.no-shake #portrait.jolt { animation: none !important;
 .msg-screen .actions .head { font-family: var(--shout); font-size: 20px; letter-spacing: .05em; color: #d6262f; }
 .msg-screen .actions li:not(.head)::before { content: '☑ '; }
 .msg-screen .actions li.open::before { content: '☐ '; }
-.msg-screen .actions li.open { color: #7a7f99; font-style: italic; }
+.msg-screen .actions li.open { color: #5c6180; font-style: italic; }
 .msg-screen .unlock { margin: 6px 0; font-size: 16px; color: #fff; }
 .msg-screen .unlock b { color: var(--gold); }
 
@@ -871,10 +881,10 @@ body.no-shake #stage, body.no-shake #portrait.jolt { animation: none !important;
 #puzzle .q p { margin: 0; font-size: 17px; font-weight: 700; color: var(--prompt); line-height: 1.35; }
 #puzzle .docs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; min-height: 0; }
 #puzzle .rdoc { display: flex; flex-direction: column; min-height: 0; background: var(--paper); color: var(--ink); border: 3px solid var(--ink); border-radius: 8px; overflow: hidden; }
-#puzzle .rdoc h3 { margin: 0; padding: 6px 10px; font-size: 14px; background: #e6dcc3; border-bottom: 2px solid var(--ink); }
-#puzzle .rdoc p { margin: 0; padding: 10px 12px; overflow: auto; white-space: pre-wrap; line-height: 1.9; font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: 13.5px; }
+#puzzle .rdoc h3 { flex: none; margin: 0; padding: 6px 10px; font-size: 14px; background: #e6dcc3; border-bottom: 2px solid var(--ink); }
+#puzzle .rdoc .doc { flex: 1; min-height: 0; margin: 0; overflow: auto; border: 0; border-radius: 0; box-shadow: none; line-height: 1.9; }
 /* A one-digit number is still a tap target: never narrower than 24px. */
-#puzzle .num { font: inherit; font-weight: 800; color: var(--ink); padding: 1px 5px; margin: 0 1px; min-width: 24px; text-align: center; border-radius: 6px; border: 2px dashed #9a8f77; background: #fffdf6; cursor: pointer; }
+#puzzle .num { font: inherit; font-weight: 800; line-height: 1.4; color: var(--ink); min-height: 26px; padding: 1px 5px; margin: 0 1px; min-width: 24px; text-align: center; border-radius: 6px; border: 2px dashed #9a8f77; background: #fffdf6; cursor: pointer; }
 #puzzle .num:hover, #puzzle .num:focus-visible { border-color: var(--ink); background: #fff3bf; outline: none; }
 #puzzle .num.on { border: 2px solid var(--ink); background: var(--gold); box-shadow: 0 2px 0 var(--ink); }
 #puzzle .foot { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
@@ -897,7 +907,7 @@ body.no-shake #stage, body.no-shake #portrait.jolt { animation: none !important;
   #puzzle { inset: 70px 6px 6px; padding: 10px; gap: 8px; }
   #puzzle .q p { font-size: 15px; }
   #puzzle .docs { grid-template-columns: 1fr; grid-auto-rows: minmax(0, 1fr); }
-  #puzzle .rdoc p { font-size: 12.5px; line-height: 1.8; padding: 8px 10px; }
+  #puzzle .rdoc .doc { font-size: 13px; line-height: 1.8; }
   #puzzle .frame { height: auto; width: 100%; }
   #puzzle .foot .go { font-size: 17px; }
 }
@@ -970,7 +980,7 @@ body.no-shake #stage, body.no-shake #portrait.jolt { animation: none !important;
 .file-screen .parts .k { font-size: 13px; font-weight: 800; letter-spacing: .03em; color: #aebcf0; }
 .file-screen .parts .left { font-size: 14px; font-weight: 800; color: var(--gold); }
 .select-screen .note { max-width: 62ch; margin: -6px 0 6px; font-size: 16px; line-height: 1.45; color: #dbe4ff; }
-.title-screen .plate .duck { position: absolute; right: -14px; top: -18px; font-size: 40px; transform: rotate(12deg); filter: drop-shadow(0 3px 0 var(--ink)); }
+.title-screen .plate .duck { position: absolute; right: -14px; top: -18px; display: grid; place-items: center; width: 50px; height: 50px; font-size: 40px; line-height: 1; transform: rotate(12deg); filter: drop-shadow(0 3px 0 var(--ink)); }
 @media (prefers-reduced-motion: reduce) { .credits section, .credits .sign, .credits .menu, .credits .fine { animation: none; } }
 
 /* ---- screen-reader-only text ---- */
@@ -984,10 +994,11 @@ body.no-shake #stage, body.no-shake #portrait.jolt { animation: none !important;
 #screen .msg-screen .ship button { text-align: left; padding: 10px 14px; border-radius: 10px; border: 3px solid var(--ink); background: var(--paper); color: var(--ink); font-family: inherit; font-weight: 800; font-size: 15px; letter-spacing: 0; text-transform: none; line-height: 1.3; box-shadow: 0 4px 0 var(--ink); transform: none; }
 #screen .msg-screen .ship button:hover, #screen .msg-screen .ship button:focus-visible { background: #fff3bf; outline: 3px solid var(--gold); }
 #screen .msg-screen .ship button.was { border-color: #2f9e44; }
-.msg-screen .ship small { font-weight: 700; color: #2f9e44; }
+.msg-screen .ship small { font-weight: 700; color: #237032; }
 .case .more { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 12px; font-weight: 800; }
-.case .more b { color: #b35c00; }
-.case .more b.all { color: #2f9e44; }
+/* Small print on the paper: 5.7:1 and 5.5:1. */
+.case .more b { color: #964b00; }
+.case .more b.all { color: #237032; }
 .case .more i { font-style: normal; color: #5c5470; }
 
 .msg-screen h1:focus { outline: none; }
@@ -1230,14 +1241,14 @@ body.no-shake #stage, body.no-shake #portrait.jolt { animation: none !important;
 .dict-screen .overheard li.none { border-left-color: #4a5068; color: var(--muted); font-weight: 600; }
 
 /* Text size (Settings). */
-html[data-text='large'] #text { font-size: clamp(19px, 2.5vw, 24px); }
-html[data-text='larger'] #text { font-size: clamp(21px, 2.9vw, 28px); }
+html[data-text='large'] #text { font-size: clamp(19px, 2.5vw, 29px); }
+html[data-text='larger'] #text { font-size: clamp(21px, 2.9vw, 33px); }
 html[data-text='large'] #text.failed .fail-msg { font-size: clamp(16px, 2vw, 19px); }
 html[data-text='larger'] #text.failed .fail-msg { font-size: clamp(18px, 2.3vw, 22px); }
 
 /* A witness who notices you stalling: a small aside over the dialogue box, once per testimony. */
 .idle-aside { position: absolute; left: 50%; bottom: calc(100% + 10px); transform: translateX(-50%); max-width: min(92%, 560px); padding: 8px 14px; border-radius: 12px; background: var(--paper); color: var(--ink); border: 3px solid var(--ink); box-shadow: 0 4px 0 rgba(0, 0, 0, .35); font-weight: 700; font-size: 15px; line-height: 1.35; pointer-events: none; animation: idlein .3s cubic-bezier(.2, 1.6, .4, 1) backwards, idleout .5s 6.4s forwards; z-index: 6; }
-.idle-aside b { -webkit-text-stroke: .5px var(--ink); margin-right: 4px; }
+.idle-aside b { margin-right: 4px; border-bottom: 3px solid var(--who, var(--ink)); }
 .idle-aside::after { content: ''; position: absolute; left: 28px; top: 100%; border: 9px solid transparent; border-top-color: var(--ink); }
 @keyframes idlein { from { opacity: 0; transform: translate(-50%, 8px) scale(.95); } }
 @keyframes idleout { to { opacity: 0; } }
@@ -1297,7 +1308,7 @@ html[data-text='larger'] #text.failed .fail-msg { font-size: clamp(18px, 2.3vw, 
 .msg-screen.preread .kicker { text-align: center; }
 .msg-screen.preread h1 { font-size: clamp(34px, 6vw, 60px); color: var(--paper); text-align: center; transform: rotate(-1deg); }
 .msg-screen.preread .menu { justify-self: center; }
-.msg-screen.preread .doc { margin: 10px 0 4px; padding: 16px 20px; background: var(--paper); color: var(--ink); border: 3px solid var(--ink); border-radius: 10px; box-shadow: 0 6px 0 rgba(0, 0, 0, .4); white-space: pre-wrap; font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: 14px; line-height: 1.6; max-height: calc(52vh / var(--menu)); overflow: auto; }
+.msg-screen.preread .sheet-of { margin: 10px 0 4px; max-height: calc(52vh / var(--menu)); overflow: auto; border-radius: 10px; }
 .msg-screen.preread .median { font-size: 14px; color: var(--muted); text-align: center; }
 
 /* Hunch's memory. */
@@ -1316,10 +1327,11 @@ html[data-text='larger'] #text.failed .fail-msg { font-size: clamp(18px, 2.3vw, 
 #screen .memory-screen button.forget:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
 /* Settings opened from the title: the menus' background instead of an empty game stage. */
 body.bare #stage, body.bare #box { visibility: hidden; }
-body.bare #app { background: radial-gradient(ellipse at 30% 60%, #213a9e 0%, #0b1240 55%, #05060f 100%); }
+body.bare #app { background: repeating-conic-gradient(from 0deg at 30% 60%, rgba(255, 255, 255, 0) 0 6deg, rgba(255, 255, 255, .045) 6deg 12deg), radial-gradient(ellipse at 30% 60%, #213a9e 0%, #0b1240 55%, #05060f 100%); }
+body.bare #sheet { background: rgba(0, 0, 0, .25); }
 
 /* Share the verdict. */
-.msg-screen .share-verdict { margin: 4px 0 10px; padding: 8px 16px; border-radius: 999px; border: 2px solid #fff; background: #1c7ed6; color: #fff; font: inherit; font-weight: 800; font-size: 15px; cursor: pointer; }
+.msg-screen .share-verdict { margin: 4px 0 10px; padding: 8px 16px; border-radius: 999px; border: 2px solid #fff; background: #1864ab; color: #fff; font: inherit; font-weight: 800; font-size: 15px; cursor: pointer; }
 .msg-screen .share-verdict:disabled { opacity: .6; }
 
 /* Vote: the poll on the rented TV, and the log of every tap. */
@@ -1368,9 +1380,9 @@ body.bare #app { background: radial-gradient(ellipse at 30% 60%, #213a9e 0%, #0b
 #puzzle .jhead .face { flex: none; width: 38px; height: 38px; border-radius: 50%; border: 2px solid var(--ink); box-shadow: 0 0 0 2px var(--teller); background-color: #2b3570; background-repeat: no-repeat; background-size: 230% auto; background-position: 50% 9%; }
 #puzzle .jstamp { margin-left: auto; padding: 2px 10px 1px; border: 3px solid var(--teller); border-radius: 6px; color: var(--teller); font-family: var(--shout); font-weight: 400; font-size: 17px; letter-spacing: .05em; text-transform: uppercase; white-space: nowrap; transform: rotate(-3deg); }
 #puzzle .jny.told .track { border-top: 3px solid var(--teller); }
-#puzzle .track { flex: 0 1 auto; min-height: 0; list-style: none; margin: 0; padding: 8px 4px 10px; display: flex; align-items: stretch; gap: 24px; }
-#puzzle .track li { position: relative; display: flex; flex: 1 0 150px; max-width: 250px; }
-#puzzle .track li + li::before { content: '→'; position: absolute; left: -20px; top: 50%; transform: translateY(-50%); font-weight: 800; font-size: 18px; color: var(--box-edge); }
+#puzzle .jny .track { flex: 0 1 auto; min-height: 0; list-style: none; margin: 0; padding: 8px 4px 10px; display: flex; align-items: stretch; gap: 24px; }
+#puzzle .jny .track li { position: relative; display: flex; flex: 1 0 150px; max-width: 250px; }
+#puzzle .jny .track li + li::before { content: '→'; position: absolute; left: -20px; top: 50%; transform: translateY(-50%); font-weight: 800; font-size: 18px; color: var(--box-edge); }
 #puzzle .tcard { position: relative; flex: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; text-align: left; padding: 10px 12px; border-radius: 8px; border: 3px solid var(--ink); background: var(--jpaper); color: var(--ink); font: inherit; box-shadow: 0 4px 0 rgba(0, 0, 0, .4); }
 #puzzle button.tcard { cursor: pointer; transition: transform .12s cubic-bezier(.2, 1.6, .4, 1); }
 #puzzle button.tcard:hover, #puzzle button.tcard:focus-visible { background: #fff3bf; outline: none; }
@@ -1408,10 +1420,10 @@ body.bare #app { background: radial-gradient(ellipse at 30% 60%, #213a9e 0%, #0b
   #puzzle .jhead { font-size: 14px; gap: 8px; }
   #puzzle .jhead .face { width: 30px; height: 30px; }
   #puzzle .jstamp { font-size: 13px; padding: 1px 6px 0; border-width: 2px; }
-  #puzzle .track { flex: 1 1 auto; flex-direction: column; gap: 13px; padding: 4px 3px 8px; min-height: 96px; }
-  #puzzle .track.more-down { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 26px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 26px), transparent); }
-  #puzzle .track li { flex: none; max-width: none; }
-  #puzzle .track li + li::before { content: '↓'; left: 14px; top: -15px; transform: none; font-size: 13px; line-height: 1; }
+  #puzzle .jny .track { flex: 1 1 auto; flex-direction: column; gap: 13px; padding: 4px 3px 8px; min-height: 96px; }
+  #puzzle .jny .track.more-down { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 26px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 26px), transparent); }
+  #puzzle .jny .track li { flex: none; max-width: none; }
+  #puzzle .jny .track li + li::before { content: '↓'; left: 14px; top: -15px; transform: none; font-size: 13px; line-height: 1; }
   #puzzle .tcard { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 8px; row-gap: 2px; padding: 6px 9px 7px; min-height: 44px; box-shadow: 0 3px 0 rgba(0, 0, 0, .4); }
   #puzzle .tcard .ch { grid-column: 1; grid-row: 1; font-size: 14px; }
   #puzzle .tcard .credit { grid-column: 2; grid-row: 1; margin: 0; font-size: 11.5px; }
@@ -1476,7 +1488,7 @@ body.no-shake #portrait.breakdown { animation: none; }
 @keyframes bounceOff { 30% { transform: translate(-50%, -64%) rotate(9deg); } to { transform: translate(10%, 140%) rotate(48deg); opacity: 0; } }
 
 /* Summarize with Hunch, in the Log. */
-.log .summarize { position: sticky; top: 0; z-index: 1; margin-bottom: 10px; padding: 8px 14px; border-radius: 999px; border: 2px solid #22b8cf; background: #0b2a3a; color: #c5f6fa; font: inherit; font-weight: 800; cursor: pointer; }
+.log-sheet .summarize { display: block; width: 100%; margin-bottom: 12px; padding: 8px 14px; border-radius: 999px; border: 2px solid #22b8cf; background: #0b2a3a; color: #c5f6fa; font: inherit; font-weight: 800; cursor: pointer; }
 .log .hunch-summary { margin-bottom: 14px; padding: 12px 16px; border-radius: 10px; border: 2px solid #22b8cf; background: rgba(34, 184, 207, .08); color: #e3f8fb; }
 .log .hunch-summary h3 { margin: 0 0 6px; font-size: 17px; }
 .log .hunch-summary h3 small { font-weight: 700; color: #66d9e8; margin-left: 4px; }
@@ -1499,12 +1511,17 @@ body.no-shake #portrait.breakdown { animation: none; }
 .case .culprit small { display: block; font-style: normal; font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: #6e6128; }
 
 /* A tip at the start of a case. */
-#stage > .case-tip { position: absolute; z-index: 9; left: 50%; bottom: 200px; transform: translateX(-50%); width: max-content; max-width: min(92%, 640px); padding: 7px 14px; border-radius: 999px; background: rgba(8, 12, 40, .88); border: 2px solid var(--box-edge); color: #dfe4ff; font-weight: 700; font-size: 14px; line-height: 1.35; text-align: center; pointer-events: none; animation: tipIn .4s ease-out backwards, tipOut .6s 6.2s forwards; }
+#stage > .case-tip { position: absolute; z-index: 9; left: 50%; bottom: 54px; transform: translateX(-50%); width: max-content; max-width: min(92%, 640px); padding: 7px 14px; border-radius: 999px; background: rgba(8, 12, 40, .88); border: 2px solid var(--box-edge); color: #dfe4ff; font-weight: 700; font-size: 14px; line-height: 1.35; text-align: center; pointer-events: none; animation: tipIn .4s ease-out backwards, tipOut .6s 6.2s forwards; }
 #stage > .case-tip b { color: var(--gold); margin-right: 6px; text-transform: uppercase; font-size: 12px; letter-spacing: .08em; }
 @keyframes tipIn { from { opacity: 0; transform: translate(-50%, -8px); } }
 /* On a phone the tip sits just over the text box. Higher up it was under the intro card of whoever spoke first,
    and without a width of its own it was squeezed into half the screen. */
 @media (max-width: 640px) { #stage > .case-tip { bottom: 30px; border-radius: 14px; } }
+/* On a phone the intro card sits low, over the desk: at the top it was over the face of the person it introduces. The tip goes up. */
+@media (max-width: 640px), (max-aspect-ratio: 1/1) {
+  #app #stage > .intro-card { left: 8px; right: 8px; top: auto; bottom: 12px; max-width: none; }
+  #app #stage:has(> .intro-card) > .case-tip { bottom: auto; top: 66px; }
+}
 @keyframes tipOut { to { opacity: 0; } }
 
 /* Endorsements. */
@@ -1518,7 +1535,7 @@ body.no-shake #portrait.breakdown { animation: none; }
 .endorse-screen .txt { display: grid; gap: 2px; }
 .endorse-screen .txt b { font-size: 17px; }
 .endorse-screen .by { font-size: 12.5px; font-weight: 800; color: #1864ab; } /* 5.5:1 on the card */
-.endorse-screen .note { font-size: 13.5px; font-weight: 600; color: #4a4458; line-height: 1.35; }
+.endorse-screen .note { margin-top: 2px; font-size: 13.5px; font-weight: 600; color: #4a4458; line-height: 1.35; }
 .endorse-screen li.pending { opacity: .7; background: #d8d2c2; }
 
 /* Intro cards: the first time someone speaks. Never in the way. */
@@ -1809,3 +1826,252 @@ body.no-shake #portrait.breakdown { animation: none; }
 /* The rest of the game is still downloading (src/main.ts). Shown only if it takes a moment. */
 body.loading::after { content: 'Pulling the case files…'; position: fixed; inset: auto 0 45%; text-align: center; font-weight: 800; font-size: 20px; color: #fff; z-index: 60; opacity: 0; animation: fadeInLate .3s .35s ease-out forwards; }
 @keyframes fadeInLate { to { opacity: 1; } }
+
+/* ---- documents: each kind of evidence looks like the thing it is (`src/ui/paper.ts`) ---- */
+.paper { position: relative; --rule: #cfc5ab; background: var(--paper); color: var(--ink); border: 3px solid var(--ink); border-radius: 8px; overflow: hidden; font-size: 15px; line-height: 1.5; font-weight: 600; box-shadow: 0 4px 0 rgba(0, 0, 0, .35); overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.paper .hd { padding: 9px 14px; font-weight: 800; line-height: 1.35; border-bottom: 3px solid var(--ink); white-space: pre-wrap; }
+.paper .bd { padding: 12px 14px 14px; }
+.paper .sp { height: .8em; }
+.paper .ln { white-space: pre-wrap; }
+.paper .kv .k { color: #5c5468; }
+.paper .kv .v { font-weight: 800; }
+.paper .li { display: grid; grid-template-columns: auto 1fr; gap: 8px; }
+.paper .li .b { font-weight: 800; }
+.paper .strip { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0; }
+.paper .strip span { padding: 4px 9px; border: 2px solid var(--ink); border-radius: 6px; background: #fffdf6; font-weight: 800; }
+.paper .strip i { position: absolute; width: 1px; overflow: hidden; clip-path: inset(50%); }
+.paper .cols { width: 100%; border-collapse: collapse; margin: 2px 0; }
+.paper .cols td { padding: 5px 10px 5px 0; border-bottom: 2px solid var(--rule); vertical-align: top; }
+.paper .cols tr:last-child td { border-bottom: 0; }
+.paper .cols td:last-child { padding-right: 0; }
+.paper .cols td.n { text-align: right; font-weight: 800; white-space: nowrap; }
+.paper .cols.dotted td { border-bottom-style: dotted; }
+
+.p-report .hd { background: #1d3a8a; color: #fff; }
+.p-slide { border-width: 5px; background: #fffdf6; font-size: 17px; }
+.p-slide .hd { border-bottom: 0; padding-bottom: 0; color: #5c5468; font-size: 14px; }
+.p-slide .bd { border-bottom: 10px solid #d6262f; }
+.p-mail .hd { background: #e6dcc3; font-weight: 600; }
+.p-mail > .bd { font-size: 16px; }
+.p-form { border-radius: 3px; }
+.p-form .hd { margin: 12px 14px 0; padding: 0 0 8px; font-size: 18px; text-align: center; }
+.p-form .kv { border-bottom: 2px solid var(--rule); }
+.p-settings { background: #eef2ff; --rule: #b9c5ea; }
+.p-settings .hd { background: #3b4a8c; color: #fff; }
+.p-settings .kv { display: flex; flex-wrap: wrap; gap: 2px 10px; justify-content: space-between; align-items: baseline; padding: 4px 0; border-bottom: 2px solid var(--rule); }
+.p-settings .kv .v { padding: 0 9px; background: #fff; border: 2px solid #3b4a8c; border-radius: 6px; }
+.p-bill { max-width: 440px; margin-inline: auto; border-radius: 3px; background: #fffdf6; font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: 14px; border-bottom: 6px dashed var(--ink); }
+.p-bill .hd { text-align: center; border-bottom: 3px dashed var(--ink); }
+.p-card { background: repeating-linear-gradient(#fffdf6 0 25px, #bcd2ee 25px 27px); line-height: 27px; font-size: 16px; }
+.p-card .hd { padding: 0 14px; line-height: 27px; background: #fffdf6; border-bottom-color: #e03131; font-size: 17px; }
+.p-card .bd { padding-top: 0; }
+.p-note { background: #fff3a8; color: #3b3320; --rule: #d9c76a; font-style: italic; border-radius: 3px; }
+.p-note .hd { border-bottom: 2px dashed #8a7a30; }
+.p-note .kv .k { color: #5c5020; }
+.p-news { background: #f1efe8; }
+.p-news .hd { font-size: 20px; text-align: center; border-bottom: 6px double var(--ink); }
+
+.p-code, .p-log { background: #10182c; color: #e2e9fb; font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: 13.5px; line-height: 1.6; font-weight: 400; }
+.p-code .hd, .p-log .hd { background: #2a3350; color: #fff; font-family: Nunito, system-ui, sans-serif; font-size: 14px; }
+.p-code .row, .p-log .row { white-space: pre-wrap; min-height: 1.6em; }
+.p-code .row b { color: #8ce99a; font-weight: 400; }
+.p-code .row i { color: #ffd98a; font-style: normal; }
+.p-log .row b, .p-log .row i { color: inherit; font-weight: inherit; font-style: normal; }
+
+.p-chat { background: #fff; }
+.p-chat .hd { background: #4a2a63; color: #fff; }
+.p-chat .bd:has(.say) { display: grid; gap: 10px; }
+.p-chat .say { display: grid; grid-template-columns: 34px 1fr; gap: 10px; }
+.p-chat .av { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 8px; border: 2px solid var(--ink); color: #fff; font-family: var(--shout); font-weight: 400; font-size: 19px; }
+.p-chat .who { line-height: 1.3; }
+.p-chat .who b { font-weight: 800; }
+.p-chat .who span, .p-chat .sys { color: #5c5468; font-size: 13.5px; }
+
+/* The drawing on the tile of an item with no picture. */
+#modal .list .icon .pi { width: 30px; height: 30px; }
+
+/* ---- puzzles laid over the room: on a wide screen whoever asks stands beside the documents ---- */
+#puzzle .docs { position: relative; }
+#puzzle .links { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; fill: none; stroke: var(--gold); stroke-width: 4; stroke-linecap: round; filter: drop-shadow(0 2px 0 var(--ink)); }
+#puzzle .links .many { stroke: #ff8787; stroke-dasharray: 9 8; }
+/* The face of whoever asks, for a screen with no room for the rest of them. */
+#puzzle .asker { display: none; position: relative; width: 48px; height: 48px; border: 3px solid #fff; border-radius: 50%; overflow: hidden; background: #dbe4ff; box-shadow: 0 0 0 3px var(--ink); }
+#puzzle .asker img, #puzzle .asker svg { position: absolute; left: 50%; top: -3px; width: 230%; max-width: none; height: auto; transform: translateX(-50%); }
+#puzzle .asker.robot img, #puzzle .asker.robot svg { width: 120%; top: 2px; }
+@media (max-width: 899px), (max-aspect-ratio: 5/4) {
+  #puzzle .q:has(.asker) { grid-template-columns: 48px 1fr; column-gap: 12px; }
+  #puzzle .q:has(.asker) > * { grid-column: 2; }
+  #puzzle .q > .asker { display: block; grid-column: 1; grid-row: 1 / span 3; align-self: center; margin: 3px; }
+}
+@media (min-width: 900px) and (min-aspect-ratio: 5/4) {
+  #portrait { transition: left .35s cubic-bezier(.2, .8, .2, 1), transform .2s ease-out, scale var(--cam-t) cubic-bezier(.3, 0, .3, 1), translate var(--cam-t) cubic-bezier(.3, 0, .3, 1); }
+  #scene.puzzling #portrait { left: 15%; }
+  #puzzle:not(.alone) { left: 30%; padding: 0; background: none; border: 0; border-radius: 0; box-shadow: none; align-content: center; grid-template-rows: auto minmax(0, max-content) auto; }
+  #puzzle:not(.alone):has(.slide, .pile) { grid-template-rows: auto minmax(0, 1fr) auto; }
+  /* The room behind the documents goes dark, and stays lit where the person stands. */
+  #scene.puzzling::before { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(90deg, transparent 21%, rgba(8, 12, 40, .84) 32%); animation: fadeIn .3s; }
+  #puzzle:not(.alone) .q { padding: 10px 16px 12px; background: rgba(12, 18, 46, .96); border: 3px solid var(--box-edge); outline: 3px solid var(--ink); border-radius: 10px; }
+  #puzzle:not(.alone) .foot { padding: 10px 12px; background: rgba(12, 18, 46, .96); border-radius: 10px; }
+  #puzzle:not(.alone) .docs { gap: 44px; }
+  #puzzle:not(.alone) .rdoc { box-shadow: 0 6px 0 rgba(0, 0, 0, .45); }
+  #puzzle:not(.alone) .rdoc:first-child { rotate: -.7deg; }
+  #puzzle:not(.alone) .rdoc:nth-child(2) { rotate: .6deg; }
+}
+@media (prefers-reduced-motion: reduce) { #portrait { transition: none; } }
+
+/* ---- the case list as a wall of case files, one season at a time ---- */
+.wall-screen { position: relative; max-width: 1440px; padding: 22px clamp(12px, 3vw, 40px) 32px; }
+.wall-screen .room { position: fixed; inset: 0; z-index: -1; width: 100%; height: 100%; object-fit: cover; opacity: .34; }
+.wall-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 6px 28px; margin-bottom: 12px; }
+.wall-head h2 { margin: 0 !important; }
+.wall-screen .level { padding: 8px 14px 9px; background: rgba(12, 18, 46, .94); border: 3px solid var(--box-edge); border-radius: 10px; max-width: 430px; }
+.wall-screen .level .ctl { margin: 0 0 4px; }
+.wall-screen .level .lab { min-width: 0; }
+.wall-screen .level p { margin: 0; font-size: 13.5px; font-weight: 600; line-height: 1.35; color: #dbe4ff; }
+#screen .wall-screen .level .seg button { font-size: 14px; letter-spacing: 0; padding: 6px 12px; min-height: 36px; border-radius: 0; box-shadow: none; font-family: Nunito, system-ui, sans-serif; }
+#screen .wall-screen .level .seg button.on { background: var(--gold); color: #111; }
+.wall-screen > .note { padding: 8px 14px; background: rgba(12, 18, 46, .94); border-radius: 10px; margin: 0 0 12px; }
+.wall-tabs { position: relative; display: flex; gap: 6px; overflow-x: auto; padding: 4px 4px 0; scrollbar-width: none; }
+.wall-tabs::-webkit-scrollbar { display: none; }
+#screen .wall-tabs button { flex: none; min-height: 46px; padding: 6px 16px 8px; border: 3px solid var(--ink); border-bottom: 0; border-radius: 10px 10px 0 0; background: #d3c7a6; color: var(--ink); font-family: var(--shout); font-weight: 400; font-size: 21px; letter-spacing: .03em; cursor: pointer; }
+#screen .wall-tabs button[aria-selected=true] { background: #8a5f3a; color: #fff; }
+#screen .wall-tabs button:focus-visible { outline: 3px solid var(--gold); outline-offset: -3px; }
+.wall-tabs small { font-family: Nunito, system-ui, sans-serif; font-weight: 800; font-size: 13px; letter-spacing: 0; }
+/* Hidden walls and rooms stay hidden, whatever display they have. */
+.wall-screen [hidden] { display: none; }
+.wall { padding: 14px clamp(10px, 1.6vw, 22px) 24px; background: #8a5f3a radial-gradient(#7a5230 1.6px, transparent 2px) 0 0 / 13px 11px; border: 6px solid #4a2f1c; outline: 3px solid var(--ink); border-radius: 0 8px 8px 8px; box-shadow: 0 8px 0 rgba(0, 0, 0, .4); margin-bottom: 18px; }
+#screen .wall > .kicker { font-size: 16px; display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 0 0 22px; padding: 5px 14px; background: var(--paper); color: var(--ink); border: 3px solid var(--ink); border-radius: 4px; box-shadow: 0 3px 0 rgba(0, 0, 0, .4); rotate: -.6deg; }
+.wall .shut { padding: 0 9px; border: 3px solid #a61e1e; border-radius: 6px; color: #a61e1e; font-family: var(--shout); font-size: 15px; letter-spacing: .05em; text-transform: uppercase; }
+.wall .cases { position: relative; isolation: isolate; grid-template-columns: repeat(auto-fill, minmax(min(100%, 262px), 1fr)); gap: 34px 26px; margin-bottom: 6px; }
+#screen .wall .case { transition: translate .15s cubic-bezier(.2, 1.6, .4, 1), rotate .15s cubic-bezier(.2, 1.6, .4, 1); }
+#screen .wall .case:nth-of-type(3n + 1) { rotate: -.7deg; }
+#screen .wall .case:nth-of-type(3n) { rotate: .6deg; }
+#screen .wall .case:not(:disabled):hover, #screen .wall .case:focus-visible { translate: 0 -4px; rotate: 0deg; }
+/* Paler, not see-through: the wall and the string must not show through a file. */
+#screen .wall .case.locked { opacity: 1; background: #d8d2c2; }
+#screen .wall .case.locked :is(.num, .t, .tag) { color: #55505f; }
+.wall .case.locked .cover { opacity: .5; }
+/* The pin holds the file, so the folder's tab from a plain list goes. */
+#screen .wall .case.done::before { display: none; }
+.wall .case > .pin { position: absolute; z-index: 3; left: 50%; top: -9px; width: 20px; height: 20px; margin-left: -10px; border: 3px solid var(--ink); border-radius: 50%; background: #e03131; }
+.wall .case .t { overflow-wrap: anywhere; }
+.wall .case.new > .pin { background: var(--gold); }
+.wall .case.locked > .pin { background: #adb5bd; }
+.wall .string { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; fill: none; stroke: #e03131; stroke-width: 4; stroke-linecap: round; }
+.wall .string.front { z-index: 2; filter: drop-shadow(0 2px 0 rgba(33, 22, 43, .7)); }
+.wall .string.behind { z-index: -1; }
+.wall .string .loose { stroke: #e9dcc0; stroke-dasharray: 3 9; }
+/* What really happened, clipped to the cover of a closed case. */
+.wall .case .snap { grid-column: 1; grid-row: 1; align-self: end; justify-self: end; z-index: 1; width: 40%; aspect-ratio: 4 / 3; object-fit: cover; margin: 0 -10px 12px 0; border: 4px solid #fffdf6; border-bottom-width: 14px; outline: 2px solid var(--ink); rotate: 4deg; }
+.case .more b.senior { padding: 0 7px; border-radius: 4px; background: #21162b; color: var(--gold); }
+@media (max-width: 640px) {
+  .wall-screen { padding: 14px 8px 24px; }
+  .wall { padding: 12px 10px 18px; border-width: 4px; }
+  .wall-screen .level { max-width: none; }
+  /* One file under another: the string would only cross their faces. */
+  .wall .string { display: none; }
+  .wall .cases { gap: 24px; }
+}
+@media (prefers-reduced-motion: reduce) { #screen .wall .case { transition: none; } }
+
+/* ---- the room behind a full screen, and the head of a menu page ---- */
+#screen .room-behind { position: fixed; inset: 0; z-index: -1; width: 100%; height: 100%; object-fit: cover; opacity: .24; pointer-events: none; }
+.select-screen { max-width: 1240px; padding-top: 0; }
+#screen { scroll-padding-top: 110px; }
+.page-head { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 10px 20px; margin-bottom: 16px; padding: 14px 0 12px; background: #0b1240; box-shadow: 0 0 0 100vmax #0b1240, 0 4px 0 100vmax var(--ink); clip-path: inset(0 -100vmax -4px); }
+.page-head > div { min-width: 0; }
+.select-screen .page-head h2 { margin: 0 !important; font-size: clamp(32px, 4.6vw, 54px); line-height: 1; }
+.select-screen .page-head h2.long { font-size: clamp(24px, 3.7vw, 44px); }
+#screen .page-head .kicker { margin: 5px 0 0; font-size: 15px; letter-spacing: .02em; }
+#screen .page-head button.back[data-go] { flex: none; min-height: 46px; padding: 6px 18px; font-size: 21px; }
+.wall-screen .wall-head { flex-wrap: wrap; justify-content: flex-start; }
+.wall-screen .wall-head .level { margin-left: auto; }
+@media (max-width: 640px) {
+  .page-head { gap: 8px 12px; padding: 10px 0 9px; margin-bottom: 12px; }
+  #screen .page-head button.back[data-go] { min-height: 44px; padding: 5px 12px; font-size: 18px; }
+  #screen .page-head .kicker { font-size: 13px; line-height: 1.3; }
+  /* The difficulty is not needed all the way down the wall. */
+  .wall-screen .wall-head { position: static; }
+  .wall-screen .wall-head .level { margin-left: 0; }
+}
+
+/* ---- a closed case's file: the case on the left, its parts on the right ---- */
+.file-screen { max-width: 1240px; }
+.file-screen .sum .note { margin: 0 0 12px; font-size: 18px; font-weight: 700; color: #fff; }
+.file-screen .facts > div { background: rgba(12, 18, 46, .82); }
+@media (min-width: 900px) {
+  .file-screen .cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; align-items: start; }
+  .file-screen .sum { position: sticky; top: 104px; }
+  .file-screen .go h3 { margin-top: 0; }
+  .file-screen .cover { max-height: calc(40dvh / var(--menu)); object-fit: cover; object-position: 50% 30%; }
+}
+
+/* ---- whoever it is about stands beside a result or a slide ---- */
+#screen .stands { display: none; }
+.msg-screen.closed, .msg-screen.over, .review { position: relative; }
+@media (min-width: 1000px) and (min-aspect-ratio: 5/4) {
+  #screen .stands { display: block; position: absolute; left: -34px; bottom: 0; z-index: 0; width: 400px; height: min(86%, 620px); object-fit: contain; object-position: 50% 100%; filter: drop-shadow(12px 0 0 rgba(5, 6, 15, .45)); animation: standsIn .45s cubic-bezier(.2, 1.1, .3, 1) backwards; }
+  .msg-screen.closed:has(.stands) { max-width: 1260px; padding-left: 350px; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); column-gap: 30px; }
+  .msg-screen.closed:has(.stands) h1 { font-size: clamp(48px, calc(6.4vw / var(--ui)), 84px); }
+  .review:has(.stands) { max-width: 1160px; padding-left: 350px; }
+  .review:has(.stands) .face { display: none; }
+  .review .frame { width: min(100%, calc(52dvh / var(--ui) * 1.6)); }
+}
+.msg-screen.closed > :not(.stands, .room-behind, .confetti), .review > :not(.stands, .room-behind, .confetti) { position: relative; z-index: 1; }
+@keyframes standsIn { from { opacity: 0; transform: translateX(-60px); } }
+/* The mug has been waiting for this. */
+.msg-screen .mug { width: auto; height: clamp(84px, 16vh, 150px); margin: 0 auto; filter: drop-shadow(0 8px 0 rgba(0, 0, 0, .4)); animation: mugIn .5s cubic-bezier(.2, 1.5, .4, 1) backwards; }
+@media (min-width: 1000px) and (min-aspect-ratio: 5/4) {
+  .msg-screen.over { max-width: 1040px; padding-left: 370px; }
+  .msg-screen.over .mug { position: absolute; left: 20px; top: calc(50% - 160px); height: 320px; }
+}
+@keyframes mugIn { from { opacity: 0; transform: translateY(-80px) rotate(-14deg); } }
+
+/* ---- the log: faces, and a button that covers nothing ---- */
+.log { padding: 0 4px 4px 0; }
+.log .line { position: relative; min-height: 0; padding-left: 54px; }
+.log .line .av { position: absolute; left: 0; top: 2px; width: 42px; height: 42px; overflow: hidden; border: 2px solid var(--who, #8ea2e8); border-radius: 50%; background: #dbe4ff; }
+.log .line .av img { position: absolute; left: 50%; top: -3px; width: 230%; max-width: none; height: auto; transform: translateX(-50%); }
+.log .line .av:is(.robot, .duck) img { width: 120%; top: 2px; }
+.log .line:has(> .av) { min-height: 46px; }
+.log .line b { color: var(--who, var(--muted)); }
+.log .line span { display: block; line-height: 1.4; }
+.log .line.more { margin-top: -5px; }
+.log .line.more b { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* ---- settings in three groups, with the controls in one column ---- */
+.settings h3, .settings .vols legend { margin: 20px 0 10px; padding: 0 0 4px; width: 100%; border-bottom: 2px solid #2b3570; font: 400 21px/1.1 var(--shout); letter-spacing: .04em; color: var(--gold); }
+.settings > h3:first-child { margin-top: 0; }
+.settings .vols legend { margin: 0 0 6px; }
+.settings .fine.saved { margin-top: 0; text-align: left; line-height: 1.45; }
+@media (min-width: 641px) {
+  .settings .ctl { display: grid; grid-template-columns: 150px 1fr; margin-bottom: 10px; }
+  .settings .ctl .seg { justify-self: start; }
+  .settings .vol .lab { flex-basis: 142px; }
+}
+
+/* ---- an intro card goes when somebody else is speaking ---- */
+#stage > .intro-card.leaving.out { animation: introOut .3s ease-in forwards; }
+
+/* Six seasons on the logo of a short window: the plate gives up the height, and nothing hangs off the top. */
+@media (min-width: 721px) and (max-height: 820px) {
+  .title-screen:has(.seasons .season:nth-child(6)) .logo { padding-top: 26px; }
+  .title-screen:has(.seasons .season:nth-child(6)) .big { font-size: clamp(40px, min(9.6vw, 8.2vh), 122px); }
+  .title-screen:has(.seasons .season:nth-child(6)) .law { font-size: clamp(36px, min(8.6vw, 7.4vh), 110px); }
+  .title-screen:has(.seasons .season:nth-child(6)) .name { font-size: clamp(22px, min(4.2vw, 4.6vh), 54px); }
+  .title-screen:has(.seasons .season:nth-child(6)) .plate { padding-block: 8px 10px; }
+  .title-screen:has(.seasons .season:nth-child(6)) .plate .duck { top: -12px; }
+}
+
+/* Over a chat or a call, an intro card stays off the messages: at the foot of the channel list, or on a phone at the top. */
+#stage > #scene.screen ~ .intro-card { top: auto; bottom: 16px; max-width: 330px; }
+@media (max-width: 640px), (max-aspect-ratio: 1/1) { #app #stage > #scene.screen ~ .intro-card { top: 62px; bottom: auto; max-width: none; } }
+/* The channel's name starts under the top bar, not behind it. */
+@media (max-width: 640px) { #slack { padding-top: 60px; } }
+@media (max-width: 720px) {
+  .title-screen:has(.seasons .season:nth-child(6)) .logo { padding-top: 15px; }
+  .title-screen:has(.seasons .season:nth-child(6)) .plate { padding-block: 8px 8px; }
+  .title-screen:has(.seasons .season:nth-child(6)) .big { font-size: 42px; }
+  .title-screen:has(.seasons .season:nth-child(6)) .law { font-size: 35px; }
+  .title-screen:has(.seasons .season:nth-child(6)) .plate .duck { top: -3px; }
+}

@@ -58,6 +58,9 @@ export interface ChartSpec {
 }
 export type ChartView = Record<string, string>;
 
+/** What a document is drawn as in the Evidence Drive and on the table (`src/ui/paper.ts`). */
+export type Paper = 'report' | 'chat' | 'mail' | 'code' | 'log' | 'bill' | 'form' | 'slide' | 'card' | 'note' | 'settings' | 'news';
+
 export interface Evidence {
   id: string;
   name: string;
@@ -70,6 +73,8 @@ export interface Evidence {
   chart?: ChartSpec;
   /** Its picture in the Evidence Drive: `src/assets/art/prop/<pic>.webp`. Defaults to the id. Name the object, so one picture serves it in every case. */
   pic?: string;
+  /** What the document looks like, when its name and text do not say it (`paperOf` in `src/ui/paper.ts`). */
+  paper?: Paper;
   /** A role card from a party game (Case −3): drawn in the drive as a playing card with the role and who plays it. */
   card?: { role: string; player: string };
   /**
@@ -686,6 +691,8 @@ export interface Case {
   plusOf?: string;
   /** Credibility the case starts with. Defaults to 5. */
   maxCredibility?: number;
+  /** Played on the Senior difficulty (`src/data/senior.ts`). Set on a copy when a run starts, never in a script. */
+  senior?: boolean;
   /** Credibility each hint costs. Defaults to 0. A hint is refused rather than spend the last bar. */
   hintCost?: number;
 }

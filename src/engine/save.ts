@@ -22,6 +22,8 @@ export interface Settings {
   textSize?: 'normal' | 'large' | 'larger';
   /** Testers only: opens New Game+ before every case is closed. Toggled by poking the title logo ten times. */
   plusTest?: boolean;
+  /** What a case is started with (`src/data/senior.ts`). Missing means Standard. A saved game keeps the one it was started with. */
+  difficulty?: 'senior';
   /** Lines move on by themselves, at reading speed. Missing means off. */
   auto?: AutoSpeed;
 }
@@ -47,6 +49,8 @@ export interface Checkpoint {
   rescued?: boolean;
   /** Started from a part in the case file (`parts.ts`), so its verdict is not a grade for the whole case. */
   part?: boolean;
+  /** Started on the Senior difficulty, and it stays on it. */
+  senior?: boolean;
   /**
    * The shape of the case script when this was saved (`scriptKey`). Steps are saved by position, so a game
    * update that adds or removes a step would resume at the wrong one: a different shape starts the case over.
@@ -64,6 +68,8 @@ interface SaveData {
   fixes?: Record<string, string>;
   /** Extras found in each case (tells, extra objections). */
   found?: Record<string, string[]>;
+  /** Cases closed on the Senior difficulty, start to finish. */
+  senior?: string[];
   /** The joke pop-ups at the start of a season that have been seen (`View.seasonGag`). */
   gags?: string[];
   /** When each case was first closed, in milliseconds. Kept from the Series C update on, so older closings have none. */
@@ -118,7 +124,7 @@ function readCheckpoint(v: unknown): Checkpoint | null {
   return {
     caseId: v.caseId, step: Math.floor(v.step), credibility: v.credibility, owned: ids(v.owned), seen: ids(v.seen), spot: v.spot as Spot,
     retry: { step: Math.floor(r.step), owned: ids(r.owned), spot: r.spot as Spot },
-    ...(inv ? { inv } : {}), ...(tried ? { tried } : {}), ...(v.rescued === true ? { rescued: true } : {}), ...(v.part === true ? { part: true } : {}), ...(isId(v.script) ? { script: v.script } : {}),
+    ...(inv ? { inv } : {}), ...(tried ? { tried } : {}), ...(v.rescued === true ? { rescued: true } : {}), ...(v.part === true ? { part: true } : {}), ...(v.senior === true ? { senior: true } : {}), ...(isId(v.script) ? { script: v.script } : {}),
   };
 }
 
@@ -159,6 +165,7 @@ export function readCopy(text: string): SaveCopy | null {
       best: table(s.best, isNumber),
       fixes: table(s.fixes, isId),
       found: Object.fromEntries(Object.entries(isObject(s.found) ? s.found : {}).filter(([k]) => isId(k)).map(([k, v]) => [k, ids(v)])),
+      senior: ids(s.senior),
       gags: ids(s.gags),
       closedAt: table(s.closedAt, isNumber),
       ...(readReview(s.review) ? { review: readReview(s.review)! } : {}),
@@ -320,6 +327,7 @@ export class Store {
     this.data.best = {};
     this.data.fixes = {};
     this.data.found = {};
+    this.data.senior = [];
     this.data.gags = [];
     this.data.checkpoint = null;
     delete this.data.games;
@@ -356,6 +364,15 @@ export class Store {
     this.data.best = { ...this.data.best, [caseId]: credibility };
     this.write();
     return true;
+  }
+  /** Closed from start to finish on the Senior difficulty. */
+  isSenior(caseId: string): boolean {
+    return !!this.data.senior?.includes(caseId);
+  }
+  addSenior(caseId: string) {
+    if (this.isSenior(caseId)) return;
+    this.data.senior = [...(this.data.senior ?? []), caseId];
+    this.write();
   }
   get review(): Review {
     return this.data.review ?? { best: 0, decks: 0 };

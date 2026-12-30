@@ -1,4 +1,5 @@
 import { FILMS } from './data/films';
+import { seniorCase } from './data/senior';
 import { DECK_SIZE, deck, remark } from './data/review';
 import { Game } from './engine/game';
 import { definitionsOf, extrasOf, MAX_CREDIBILITY, peopleIn, walkSteps } from './engine/walk';
@@ -44,9 +45,13 @@ async function loadFixture() {
 
 /** Plays a case to its verdict. Resolves true at the verdict, false if the player quit to the title. */
 async function playCase(id: string, resume: boolean, part?: Part): Promise<boolean> {
-  const c = ALL_CASES.find((x) => x.id === id);
-  if (!c) return false;
-  const cp = part ? partCheckpoint(c, part, store) : resume ? store.gameOf(id) : undefined;
+  const found = ALL_CASES.find((x) => x.id === id);
+  if (!found) return false;
+  const saved = !part && resume ? store.gameOf(id) : undefined;
+  // A saved game goes on as it was started, whatever Settings says now. New Game+ has rules of its own.
+  const senior = saved ? !!saved.senior : store.settings.difficulty === 'senior' && !found.plusOf && found.id !== PLUS_INTRO.id;
+  const c = senior ? seniorCase(found) : found;
+  const cp = part ? partCheckpoint(c, part, store) : saved;
   try {
     await new Game(view, c, store).play(cp ?? undefined, part && `(${c.title}. ${part.kind}: ${part.text})`);
     return true;
@@ -69,6 +74,7 @@ async function openFile(c: Case): Promise<boolean | null> {
     best: store.bestOf(c.id),
     max: c.maxCredibility ?? MAX_CREDIBILITY,
     culprit: CULPRITS[c.plusOf ?? c.id],
+    senior: store.isSenior(c.id),
     fix: fixLabel(c),
     extras: c.plusOf ? undefined : extrasCount(c),
     parts: parts.map((p) => ({ kind: p.kind, text: p.text, missing: c.plusOf ? 0 : p.extras.filter((id) => !found.includes(id)).length })),
@@ -247,15 +253,21 @@ function fixLabel(c: Case): string | undefined {
  * the main story: its ending (the duck on the logo) is on the title screen. An expansion ends the same way.
  */
 async function caseSelect() {
+  // Back from a case's file, the list opens where it was left.
+  let at: string | undefined;
   for (;;) {
-    const pick = await view.caseSelect(caseCards(), { title: 'Case select', ...(reviewOpen() ? { review: reviewLine() } : {}) });
+    const pick = await view.caseSelect(caseCards(), { title: 'Case select', rooms: ROOMS, at, difficulty: true, ...(reviewOpen() ? { review: reviewLine() } : {}) });
+    at = undefined;
     if (pick === 'back') return;
     if (pick === 'review') {
       await slideReview();
       continue;
     }
     const finished = await openCase(pick);
-    if (finished === null) continue;
+    if (finished === null) {
+      at = pick;
+      continue;
+    }
     if (!finished || backToTitle(store, pick)) return;
   }
 }
@@ -293,6 +305,9 @@ async function slideReview() {
   }
 }
 
+/** The room behind each season's board on the case list: the one behind its title line-up. */
+const ROOMS = Object.fromEntries((Object.keys(SEASONS) as Case['season'][]).map((s) => [SEASONS[s], backgroundArt(TITLE_BACKDROP_NEXT[s] ?? '') ?? backgroundArt(TITLE_BACKDROP[s])]));
+
 function caseCards(): CaseCard[] {
   return [
     // Cases unlock in order: each one needs the previous verdict. An expansion is listed once the main story is closed.
@@ -307,6 +322,7 @@ function caseCards(): CaseCard[] {
       extras: extrasCount(c),
       fix: fixLabel(c),
       culprit: CULPRITS[c.id],
+      senior: store.isSenior(c.id),
       progress: !!store.gameOf(c.id),
       latest: store.checkpoint?.caseId === c.id,
       status: store.isCompleted(c.id) ? ('done' as const) : store.settings.unlockAll || caseOpen(store, c.id) ? ('new' as const) : ('locked' as const),
@@ -330,7 +346,7 @@ const plusOpen = () => plusEarned() || plusTest();
  * The New Game+ case list: every case study of the main story is open, in any order. An expansion's waits
  * until its own case is closed. The first visit starts with a short scene.
  */
-async function plusSelect() {
+async function plusSelect(at?: string): Promise<void> {
   if (!store.isCompleted(PLUS_INTRO.id)) {
     // New Game+ is switched on by refusing a fake "prove you are not a robot" pop-up. Nothing is pasted anywhere: it is only a screen.
     for (;;) {
@@ -364,9 +380,11 @@ async function plusSelect() {
   }));
   const pick = await view.caseSelect(cards, {
     title: PLUS_TITLE,
+    rooms: ROOMS,
+    at,
     note: 'Mika is turning every case into a case study, and Remi wants one label per case. Three bars of Credibility. Hints cost one bar. Two extra items in the drive. One more question before each verdict.',
   });
-  if (pick !== 'back' && (await openCase(pick)) === null) return plusSelect();
+  if (pick !== 'back' && (await openCase(pick)) === null) return plusSelect(pick);
 }
 
 /** Hunch's memory of the player: one per closed case, newest first, then a few about how they play. Open once Series AI Case I is closed, or when a season's recap can be watched again from it. */

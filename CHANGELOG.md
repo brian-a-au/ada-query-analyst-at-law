@@ -8,6 +8,22 @@ The version numbers follow [Semantic Versioning](https://semver.org/). In this g
 - The second number changes when a release adds cases or features.
 - The third number changes when a release only fixes bugs or wording.
 
+## 1.10.0 (2026-12-30)
+
+Your saved game still works, and no case starts again.
+
+- There is a harder way to play from the first case. The Senior analyst difficulty has three bars of Credibility, hints that cost a bar, and two more items in the Evidence Drive that prove nothing. You choose it on the case list or in Settings, and a case you have started stays as you started it.
+- On a wide screen, puzzles now lie over the room, and the person who asks stands beside them and reacts to what you do.
+- Evidence looks like what it is. A chat is drawn as a chat, a receipt as a receipt, and a query as code.
+- The case list is now a wall for each season, with the files pinned up. A red string joins the cases you have closed.
+- The pages behind the title use the whole window and have a room behind them. Back is at the top of each one, and the Escape key goes back too. Long pages now open at the top. Before, some opened at the bottom.
+- On a wide screen, the character you played stands beside the verdict, and the presenter stands beside each slide in the Monday Slide Review. A game over shows the Shame Mug.
+- The dialogue text is larger on a large window, in all three sizes.
+- The Log shows the face of each person who speaks, and its button no longer covers a line. Settings is in groups.
+- Tips and introduction cards no longer cover what somebody writes in a chat.
+- On a phone, the words "Log" and "Evidence Drive" fit inside their buttons again, and the logo no longer runs off the top of the screen.
+- The trailer shows the new screens.
+
 ## 1.9.0 (2026-12-28)
 
 Your saved game still works, and no case starts again.

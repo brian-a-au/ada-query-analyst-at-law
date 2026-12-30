@@ -12,6 +12,7 @@
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CASES, EXPANSIONS, PLUS_CASES, PLUS_INTRO } from '../src/data/cases';
+import { seniorCase } from '../src/data/senior';
 import { Game } from '../src/engine/game';
 import { partCheckpoint, partsOf } from '../src/engine/parts';
 import { readCopy, Store } from '../src/engine/save';
@@ -351,6 +352,44 @@ describe.each([...CASES, ...PLUS_CASES, ...FIXTURES].map((c) => [c.id, c] as con
     if (store.checkpoint) expect(store.checkpoint.part).toBe(true);
     const copy = readCopy(store.copy());
     expect(copy?.data.checkpoint?.part).toBe(store.checkpoint?.part);
+  });
+});
+
+describe.each(CASES.map((c) => [c.id, seniorCase(c)] as const))('%s on Senior', (_id, c) => {
+  it('is closed with the same answers, for the same grade, and is marked', async () => {
+    const { store, log } = await play(c, 'clean');
+    expect(store.isCompleted(c.id)).toBe(true);
+    expect(store.bestOf(c.id)).toBe(5);
+    expect(store.isSenior(c.id)).toBe(true);
+    expect(log).not.toContain('[lose]');
+  });
+
+  it('survives hints that cost a bar, wrong answers and game overs', async () => {
+    const { store } = await play(c, 'chaos');
+    expect(store.isCompleted(c.id)).toBe(true);
+    expect(store.bestOf(c.id)).toBeLessThanOrEqual(5);
+  });
+
+  it('stays on Senior through a quit, a saved copy and a part', async () => {
+    const store = new Store();
+    await new Game(player(c, 'clean', { quitAt: 6 }).view, c, store).play().catch((e) => { if (!(e instanceof Quit)) throw e; });
+    expect(store.checkpoint?.senior).toBe(true);
+    expect(readCopy(store.copy())?.data.checkpoint?.senior).toBe(true);
+    const part = partCheckpoint(c, partsOf(c)[1]!, store);
+    expect([part.senior, part.credibility]).toEqual([true, 3]);
+    blank();
+    const again = new Store();
+    await new Game(player(c, 'clean').view, c, again).play(part);
+    // A part is not the whole case.
+    expect(again.isSenior(c.id)).toBe(false);
+  });
+
+  it('never asks for either of the two extra items', () => {
+    const extra = Object.keys(c.evidence).filter((id) => id.startsWith('senior_'));
+    expect(extra.length).toBe(2);
+    expect(extra.every((id) => c.startingEvidence.includes(id))).toBe(true);
+    const asked = JSON.stringify([c.steps, c.rescue ?? null]);
+    for (const id of extra) expect(asked.includes(id)).toBe(false);
   });
 });
 
