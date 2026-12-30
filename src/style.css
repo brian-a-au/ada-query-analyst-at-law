@@ -980,7 +980,7 @@ body.no-shake #stage, body.no-shake #portrait.jolt { animation: none !important;
 .file-screen .parts .k { font-size: 13px; font-weight: 800; letter-spacing: .03em; color: #aebcf0; }
 .file-screen .parts .left { font-size: 14px; font-weight: 800; color: var(--gold); }
 .select-screen .note { max-width: 62ch; margin: -6px 0 6px; font-size: 16px; line-height: 1.45; color: #dbe4ff; }
-.title-screen .plate .duck { position: absolute; right: -14px; top: -18px; font-size: 40px; line-height: 1.25; transform: rotate(12deg); filter: drop-shadow(0 3px 0 var(--ink)); }
+.title-screen .plate .duck { position: absolute; right: -14px; top: -18px; display: grid; place-items: center; width: 50px; height: 50px; font-size: 40px; line-height: 1; transform: rotate(12deg); filter: drop-shadow(0 3px 0 var(--ink)); }
 @media (prefers-reduced-motion: reduce) { .credits section, .credits .sign, .credits .menu, .credits .fine { animation: none; } }
 
 /* ---- screen-reader-only text ---- */
@@ -2073,5 +2073,5 @@ body.loading::after { content: 'Pulling the case files…'; position: fixed; ins
   .title-screen:has(.seasons .season:nth-child(6)) .plate { padding-block: 8px 8px; }
   .title-screen:has(.seasons .season:nth-child(6)) .big { font-size: 42px; }
   .title-screen:has(.seasons .season:nth-child(6)) .law { font-size: 35px; }
-  .title-screen:has(.seasons .season:nth-child(6)) .plate .duck { top: -8px; }
+  .title-screen:has(.seasons .season:nth-child(6)) .plate .duck { top: -3px; }
 }

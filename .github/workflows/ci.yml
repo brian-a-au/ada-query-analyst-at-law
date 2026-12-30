@@ -42,9 +42,19 @@ jobs:
       - run: npm test
       - run: npm run build
 
+  # Each size is its own job, side by side: one after the other they came close to the time limit.
   browser:
+    name: browser (${{ matrix.size }})
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - size: laptop
+            flags: ''
+          - size: phone
+            flags: --phone
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -55,20 +65,24 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npm run play:browser
-      - run: npm run play:browser -- --phone
+      - run: npm run play:browser -- ${{ matrix.flags }}
       - name: Keep the report and screenshots when a case fails
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: play-report
+          name: play-report-${{ matrix.size }}
           path: play-report/
           retention-days: 7
           if-no-files-found: ignore
 
   more:
+    name: more (${{ matrix.part }})
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [webkit, others]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -80,17 +94,24 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium firefox webkit
       - run: npm run play:browser -- vanishing-signups three-reports --webkit
+        if: matrix.part == 'webkit'
       - run: npm run play:browser -- slop-join fixture-triage --webkit --phone
+        if: matrix.part == 'webkit'
       - run: npm run play:browser -- direct-traffic --firefox
+        if: matrix.part == 'others'
       - run: npm run play:browser -- backfill-twice --wide
+        if: matrix.part == 'others'
       - run: npm run build
+        if: matrix.part == 'others'
       - run: npm run play:offline
+        if: matrix.part == 'others'
       - run: npm run play:offline -- --webkit
+        if: matrix.part == 'others'
       - name: Keep the report and screenshots when a case fails
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: play-report-more
+          name: play-report-more-${{ matrix.part }}
           path: play-report/
           retention-days: 7
           if-no-files-found: ignore

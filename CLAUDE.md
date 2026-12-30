@@ -173,7 +173,7 @@ Before UI work, read the canvas in taste/ada-query: its :root values, header rul
 
 ## CI, releases and the live site
 
-- CI (`.github/workflows/ci.yml`) runs on every push and every pull request. The `check` job runs typecheck, the tests and the build. The `browser` job runs `npm run play:browser`, then the same with `--phone`. The `more` job plays a few cases in WebKit, in Firefox and in a large window. Still run the checks locally before saying work is done.
+- CI (`.github/workflows/ci.yml`) runs on every push and every pull request. The `check` job runs typecheck, the tests and the build. The `browser` job runs `npm run play:browser` twice, side by side: on the laptop size and with `--phone`. The `more` job plays a few cases in WebKit, and beside that in Firefox, in a large window and without a connection. Still run the checks locally before saying work is done.
 - The live site is https://brian-a-au.github.io/ada-query-analyst-at-law/. GitHub Pages serves it straight from the deploy workflow (Settings → Pages → Source: GitHub Actions). There is no `gh-pages` branch, and `main` is the only branch.
 - The site changes only when a release is made. A push to `main` does not change it.
 - To release, and only when the owner asks:
