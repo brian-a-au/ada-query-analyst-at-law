@@ -86,5 +86,5 @@ function heldAt(c: Case, step: number, fixOf: (caseId: string) => string | null)
 export function partCheckpoint(c: Case, part: Part, store: Pick<Store, 'fixOf'>): Checkpoint {
   const owned = heldAt(c, part.from, (id) => store.fixOf(id));
   const spot = c.steps.slice(0, part.from).reduce<Spot>((at, s) => (s.t === 'scene' ? s.spot : at), 'overview');
-  return { caseId: c.id, step: part.from, credibility: c.maxCredibility ?? MAX_CREDIBILITY, owned, seen: owned, spot, retry: { step: part.from, owned, spot }, script: scriptKey(c), part: true };
+  return { caseId: c.id, step: part.from, credibility: c.maxCredibility ?? MAX_CREDIBILITY, owned, seen: owned, spot, retry: { step: part.from, owned, spot }, script: scriptKey(c), part: true, ...(c.senior ? { senior: true } : {}) };
 }

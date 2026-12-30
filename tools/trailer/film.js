@@ -10,7 +10,7 @@ import { Store } from '/src/engine/save.ts';
 import { CASES, SEASONS } from '/src/data/cases/index.ts';
 import { aiCast, cast, cCast, dCast } from '/src/data/cast.ts';
 import { walkSteps, journeyTabs } from '/src/engine/walk.ts';
-import { artIn, backgroundArt, propArt, spriteArt } from '/src/ui/art.ts';
+import { artIn, backgroundArt, deskArt, propArt, spriteArt } from '/src/ui/art.ts';
 import { play, preloadVoices, setAmbience, unlockAudio } from '/src/ui/audio.ts';
 
 export const LENGTH = 73.5;
@@ -18,6 +18,7 @@ export const LENGTH = 73.5;
 const store = new Store();
 store.setSettings({ textSpeed: 'fast', sound: 1, shake: true, music: false });
 const view = new View(store);
+view.setCredibility(5, 5);
 view.inGame = true;
 view.beginCase('slack');
 
@@ -36,14 +37,14 @@ const at = (s, f) => list.push([s, f]);
 
 const say = (who, text, pose, spot) => { view.advanceHandler?.(); quiet(view.say(who, text, pose, spot)); };
 /** The caption: a slanted strip. Words between * are gold. */
-const caption = (text, cls = '') => { cap.innerHTML = text ? `<div class="strip ${cls}"><span>${text.replace(/\*(.+?)\*/g, '<b>$1</b>')}</span></div>` : ''; };
+const caption = (text, cls = '') => { cap.innerHTML = text ? `<div class="fstrip ${cls}"><span>${text.replace(/\*(.+?)\*/g, '<b>$1</b>')}</span></div>` : ''; };
 const card = (html, cls = '') => { cards.innerHTML = html ? `<div class="fcard ${cls}">${html}</div>` : ''; };
 const mode = (m) => { document.body.dataset.film = m; };
 /** Nothing said, nobody's name: the text box as it is before a line. */
 const hush = () => { view.text.textContent = ''; view.setName(null); };
 /** Ends whatever the last shot left waiting, so it cannot step into the next one. */
 const cut = () => { for (const stop of [...view.waits]) stop(); view.waits.clear(); view.shoutEl.classList.remove('show'); view.speedlines.classList.remove('show'); document.querySelector('#stage > .cutin')?.remove(); };
-const clearPuzzle = () => { document.getElementById('puzzle')?.remove(); document.querySelector('#box').hidden = false; };
+const clearPuzzle = () => { document.getElementById('puzzle')?.remove(); document.querySelector('#scene').classList.remove('puzzling'); document.querySelector('#box').hidden = false; };
 const point = (sel, ms = 500, dx = 0.5, dy = 0.5) => {
   const e = typeof sel === 'string' ? document.querySelector(sel) : sel;
   if (!e) return console.error(`film: nothing to point at: ${sel}`);
@@ -160,7 +161,7 @@ shoutIn(59.5, 'dataroom', all.bea ?? caseOf('pipeline-almost').cast.bea, 'prosec
 
 // ---- 61: the promise
 const WALL = [['priya', 'sweat'], ['dana', 'sweat'], ['mateo', 'sweat'], ['sade', 'sweat'], ['remi', 'sweat'], ['wren', 'sweat'], ['elliot', 'sweat'], ['ada', 'smug']];
-at(61, () => { cut(); card(`<div class="wall">${WALL.map(([id, p]) => `<div class="mug"><img src="${face(id, p)}"><i>Not guilty</i></div>`).join('')}</div>`, 'navy'); caption('The culprit is never a *person*', 'mid'); });
+at(61, () => { cut(); card(`<div class="fwall">${WALL.map(([id, p]) => `<div class="mug"><img src="${face(id, p)}"><i>Not guilty</i></div>`).join('')}</div>`, 'navy'); caption('The culprit is never a *person*', 'mid'); });
 WALL.forEach((_, i) => at(61.25 + i * 0.25, () => { cards.querySelectorAll('.mug')[i].classList.add('on'); play('stamp'); }));
 
 // ---- 64: a word from Hunch
@@ -191,7 +192,7 @@ async function ready() {
   for (const id of ['ada', 'ada_c', 'brad', 'priya', 'skyler', 'skyler_c', 'hunch', 'elliot', 'elliot_c', 'dana', 'mateo', 'sade', 'remi', 'wren', 'hunter14', 'bea', 'duck'])
     for (const p of ['normal', 'sweat', 'shock', 'smug', 'happy', 'think', 'point', 'broken']) { const a = spriteArt(id, p); add(a?.still); add(a?.talk); }
   for (const n of [...artIn('bg')]) if (/^(card_|judge|defense|witness|prosecution|analyst|overview|warroom_|potluckr_|dataroom|agentfloor_)/.test(n)) add(backgroundArt(n));
-  for (const n of artIn('desk')) add(n);
+  for (const n of artIn('desk')) add(deskArt(n));
   for (const c of [c1, c3]) for (const e of Object.values(c.evidence)) add(propArt(e.pic ?? e.id));
   const keep = (window.__keep = []);
   await Promise.all([...urls].filter((u) => /\//.test(u)).map(async (u) => { const i = new Image(); i.src = u; await i.decode().catch(() => {}); keep.push(i); }));

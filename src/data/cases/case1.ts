@@ -115,7 +115,7 @@ export const case1: Case = {
       t: 'tutorial',
       steps: [
         { t: 'say', who: 'hunch', pose: 'happy', text: 'Before Brad starts: a one-minute tutorial, with a practice round. After this I will mostly be wrong, so listen now.' },
-        { t: 'say', who: 'hunch', text: 'Top left: your Credibility. Five bars. Show the wrong evidence and you lose one. Lose all five and you start that testimony again.' },
+        { t: 'say', who: 'hunch', text: 'Top left: your Credibility. Show the wrong evidence and you lose a bar. Lose them all and you start that testimony again.' },
         { t: 'say', who: 'hunch', text: 'Top right: the Evidence Drive. Everything you hold is in there. Open it any time. Looking is always free.' },
         { t: 'say', who: 'hunch', text: 'A witness says everything once, in green. Then you get it back one statement at a time to pick apart. Step through with Next, or tap a number.' },
         { t: 'say', who: 'hunch', text: 'ONE statement is proven wrong by something in your Evidence Drive. Your whole job is to find which statement, and which evidence.' },

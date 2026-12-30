@@ -17,6 +17,8 @@ This page has three parts. The first part lists what the game does for players w
 - The left arrow does nothing on the first statement of a testimony, the same as its greyed-out button.
 - The arrow at the end of a waiting line is a button named "Next line", so Tab reaches it from the top bar.
 - A box that scrolls takes focus while it has more to show, so the arrow keys can scroll it. Examples are the tables of a join and the log of a poll.
+- On the case list, the seasons are a row of tabs. The left and right arrows, Home and End move between them, and Tab goes on to the cases of the season that is open. The list opens with focus on the case you are most likely to want next.
+- Every page behind the title starts with its **Back** button. Focus starts there, except on the case list, and the Escape key does the same as the button.
 - The shortcuts ignore a key that is held down, and they ignore a key pressed with Ctrl, Cmd or Alt.
 - In the recap that ends Series C, focus starts on **Next** on each card. On the last card, focus starts on the rerun button and not on the button that closes the recap. Enter pressed once too often then shows the correction and closes nothing.
 
@@ -33,13 +35,15 @@ This page has three parts. The first part lists what the game does for players w
 - In a triage (Series D Case II), the slider is a standard range control that the arrow keys move one day at a time, and it says which day is away. Each time it moves, one sentence says which cards fall over, e.g., "Without that day, card 3 falls over." Keep and Kill are a pair of choices named after their card.
 - In an intent (Series D Case III), the phrases for each gap are a group of choices. When you pick one, the goal is read out with the phrase in it, and so is what each person says about it.
 - The recap that ends Series C ("Your Series C, Unwrapped") is a set of cards. Each card has a heading, at most one more line or one numbered list, and one line that Hunch says. The last card lists who gets the credit as names with percentages. The same split is written as one sentence, e.g., "Last touch: 100% to Brad." The sentence is announced when you choose another model or press the rerun button, and so is the line that Hunch says about it. The models are a group of buttons that marks the one that is chosen, and the rerun button says whether it is pressed.
+- In a join, lines join the rows that match. They are decoration: the result table and the sentence under it say the same, e.g., how many rows there are and how many are repeated.
 - Buttons that show only a symbol have a name, e.g., "Next statement".
 - Pictures of people, rooms and evidence are decoration. The words next to them carry the information, so the pictures are hidden from a screen reader.
 
 ### Seeing
 
-- Settings has three sizes for the dialogue text, named Normal, Large and Larger. The setting is called **Dialogue size**. It changes the text in the dialogue box only. Evidence, puzzles, the Log and the menus keep their size.
+- Settings has three sizes for the dialogue text, named Normal, Large and Larger. The setting is called **Dialogue size**. It changes the text in the dialogue box only. Evidence, puzzles, the Log and the menus keep their size. On a large window, all three sizes are bigger than on a phone.
 - Charts do not rely on colour alone. From the second line on, each line has its own dash pattern and its own marker shape.
+- The lines between the rows of a join are dashed when a row matches more than one, so they do not depend on colour alone.
 - Evidence you already tried on a statement is marked with the words "TRIED HERE", not only with a colour.
 - In a customer journey, a card you already tried is marked with the word "tried", and a card that is struck out is marked with a stamp in words. A card that no model can see has a dashed border and the words "No model sees this".
 - In a triage, each card says "Stands" or "Falls over" in words, and each bar has its number beside it.
@@ -106,22 +110,24 @@ NVDA setup:
 
 ## Accessibility statement
 
-The aim is for Ada Query: Analyst at Law to meet the Web Content Accessibility Guidelines (WCAG) 2.1 at level AA. The game does not claim to meet them yet, because it has not been checked with a screen reader. This statement was last updated on December 7, 2026.
+The aim is for Ada Query: Analyst at Law to meet the Web Content Accessibility Guidelines (WCAG) 2.1 at level AA. The game does not claim to meet them yet, because it has not been checked with a screen reader. This statement was last updated on December 30, 2026.
 
 ### What was tested, and with which tools
 
 - The browser test (`npm run play:browser`, in `tools/play/play.mjs`) plays whole cases in Chromium by clicking the buttons a player would click. By default it plays one case from each season and one New Game+ copy.
-- The browser test runs axe-core 4.14, through @axe-core/playwright, on the first screen of each kind. It uses the WCAG 2.1 A and AA rules, and no rule is turned off. The test fails on any violation. On December 7, 2026 it played every case on the desktop size (1280 by 800) and on the phone size, and it found none.
+- The browser test runs axe-core 4.14, through @axe-core/playwright, on the first screen of each kind. It uses the WCAG 2.1 A and AA rules, and no rule is turned off. The test fails on any violation. On December 30, 2026 it played every case on the desktop size (1280 by 800) and on the phone size, and it found none.
 - Before each click, the browser test checks that the button is on screen, that nothing covers it, and that it is at least 24 pixels wide and tall.
 - On the first screen of each kind, the browser test also checks that the main boxes fit the window from side to side. On a Chart Crimes slide it checks that every part you can tap is at least 24 pixels wide and tall.
 - The customer journey screen is first used in Series C Case 1. The browser test plays it there and through a test case (`tests/fixtures/journey.ts`), on both sizes. On each journey it runs axe, checks that every card and every model button is at least 24 pixels wide and tall, checks that the model switcher and the buttons under the row are on screen, and checks that switching the model changes the credit and costs no Credibility. Each card has a number, the credit a model gives is written on each card and in one sentence under the row, and a card that was tried or struck out is marked with words, not only with a colour.
 - The triage and intent screens are played in Series D Cases II and III and through two test cases (`tests/fixtures/triage.ts` and `tests/fixtures/intent.ts`), on both sizes. On each, the browser test runs axe, checks that every control is at least 24 pixels wide and tall, and checks that the question and the buttons are on screen. It moves the slider to every day with the keyboard and checks that the cards that fall over are the ones the numbers say. It tries every phrase, and checks that neither the slider nor a phrase costs Credibility.
 - The recap that ends Series C is played by the browser test at the end of Series C Case 8, on both sizes. On every card it runs axe, checks that the card and the buttons under it are on screen without scrolling, and checks that every button is at least 24 pixels wide and tall. On the last card it chooses each model, checks that the split changes and is written as a sentence, presses the rerun button, and checks that the split changes again and that the stamp appears.
 - The browser test opens a closed case's file and starts one of its parts, on both sizes. It runs axe on the file, on the menu (phone size) and on a line while auto-play is on, checks that the buttons on the file are at least 40 pixels tall, and checks that auto-play waits while the Evidence Drive is open.
+- The browser test opens every season on the case list, on both sizes. It checks that nothing makes the page scroll sideways, that the arrow keys change the season and that focus follows, and it runs axe there.
+- The browser test opens every page behind the title, the bar at the top of a case, the Log, a results page and a game over, on both sizes. It runs axe on each. It checks that a page opens at its top with **Back** on screen, that the Escape key leaves it, that nothing scrolls sideways and that no words run out of a button.
 - The browser test moves the volume sliders in the Menu, on both sizes. It runs axe there, and it checks that a slider keeps focus when it moves, that its level is saved and that it fits the sheet.
 - The browser test plays one deck of the Monday Slide Review, on both sizes. It runs axe on a slide, on an answer and on the result. On every slide it checks that each part is at least 24 pixels wide and tall and that the buttons are on screen without scrolling.
 - With `--phone`, the browser test makes the same checks, axe included, at 360 by 640 with touch. This is the smallest phone that the layout is built for. It also turns the phone sideways and checks the notice.
-- With `--webkit` or `--firefox`, the browser test plays in WebKit or in Firefox. On December 7, 2026 it played every case in WebKit on the phone size and in Firefox on the desktop size. Every case closed, and no check failed.
+- With `--webkit` or `--firefox`, the browser test plays in WebKit or in Firefox. On December 30, 2026 it played every case in WebKit on the phone size and in Firefox on the desktop size. Every case closed, and no check failed.
 - An earlier audit checked keyboard focus and colour contrast on the title screen, the menus and the play screens. Its fixes are in the game. Examples are the "Next line" button, the focus that moves to **Next** or **Present**, and the scrolling boxes that take focus.
 
 ### What was not tested

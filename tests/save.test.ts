@@ -198,3 +198,17 @@ describe('Store', () => {
     expect(b.isCompleted('vanishing-signups')).toBe(false);
   });
 });
+
+it('keeps which cases were closed on Senior, in the save, in a copy, and not after a reset', async () => {
+  browser();
+  const { readCopy, Store } = await import('../src/engine/save');
+  const a = new Store();
+  a.addSenior('one');
+  a.addSenior('one');
+  expect(new Store().isSenior('one')).toBe(true);
+  const c = readCopy(a.copy())!;
+  expect(c.data.senior).toEqual(['one']);
+  expect(readCopy(JSON.stringify({ kind: 'ada-query-save', save: { version: 1, completed: [], senior: ['fine', '<b>'] } }))!.data.senior).toEqual(['fine']);
+  a.reset();
+  expect(a.isSenior('one')).toBe(false);
+});

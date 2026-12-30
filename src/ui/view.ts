@@ -1,14 +1,16 @@
 import type { Film } from '../data/films';
-import type { Case, Character, ChartView, Evidence, Insight, JoinTable, Journey, Pose, Presented, Slide, Spot, Touch, UpcomingCase } from '../engine/types';
+import type { Case, Character, ChartView, Evidence, Insight, JoinTable, Journey, Paper, Pose, Presented, Slide, Spot, Touch, UpcomingCase } from '../engine/types';
 import { answerKey, creditText, insightHolds, joinRows, pileKey, shoutKey, shoutsOf, trialTrack, voiceOf as callVoice, walkSteps, type ModelTab, type RecapShow } from '../engine/walk';
 import { levelsOf, readCopy, type AutoSpeed, type SaveCopy, type Store, type TextSpeed } from '../engine/save';
 import { portraitSVG } from './portraits';
 import { backgroundSVG, deskSVG, EMPTY, MIRRORED, ROOM_BASE, ROOM_DESK, ROOM_MOOD, ROOM_SEATS, ROOM_WHOLE, roomDrawn } from './scenes';
 import { chartSVG, defaultView, tableHTML } from './chart';
+import { paperHTML, paperIcon, paperOf } from './paper';
 import { slideParts, slideSVG } from './slide';
 import { lidsFor } from './blink';
 import { Camera } from './camera';
 import { fit, watchFit } from './fit';
+import { onNavy } from './ink';
 import { askInstall, forgetAll, installBy, offlineState, saveAll } from './offline';
 import { REACTION_GAP, REACTION_REST, cryFor, reactionFor, reactionKeys } from '../data/reactions';
 import { LEVELS, blip, cuesInText, play, playVoice, preloadVoices, setAmbience, preloadMusic, setHeartbeat, setHeat, setMusic, setLevel, setVolume, filmCue, stopFilmCue, unlockAudio, type Cue, type Track, type Voice } from './audio';
@@ -34,6 +36,14 @@ export type CrossAction =
 
 export type ChooseAction = { kind: 'hint' } | ({ kind: 'present' } & Presented);
 
+/** One side of a Reconcile. `name` is the evidence item's own name, which says what the document is drawn as. */
+interface DocSide {
+  title: string;
+  name: string;
+  text: string;
+  paper?: Paper;
+}
+
 export interface CaseCard {
   id: string;
   number: number;
@@ -50,6 +60,8 @@ export interface CaseCard {
   fix?: string;
   /** The real culprit, for the sticky note on a closed case's file. */
   culprit?: string;
+  /** Closed from start to finish on the Senior difficulty. */
+  senior?: boolean;
   /** A saved game is waiting in this case. */
   progress?: boolean;
   /** Of the cases with a saved game, the one played last. */
@@ -256,6 +268,8 @@ function bubblePath(): string {
 }
 
 interface LogLine {
+  /** Whose face goes beside the line. */
+  who?: Character | null;
   name: string;
   text: string;
   cls: string;
@@ -608,7 +622,11 @@ export class View {
       this.portrait.innerHTML = '';
       this.shown = null;
     }
-    this.scene.classList.toggle('screen', spot === 'slack' || spot === 'zoom' || spot === 'farmcall');
+    const call = spot === 'slack' || spot === 'zoom' || spot === 'farmcall';
+    this.scene.classList.toggle('screen', call);
+    const tip = document.querySelector<HTMLElement>('#stage > .case-tip');
+    if (call && tip) this.tip(tip.dataset.text!);
+    else if (!call && this.tipLater) this.tip(this.tipLater);
     this.camera.cut();
     this.scene.classList.remove('pan-l', 'pan-r', 'fade');
     void this.scene.offsetWidth;
@@ -681,6 +699,46 @@ export class View {
     el('#cross-controls .hint b').textContent = `Ask ${name.replace(/^Data /, '').split(' ')[0]}`;
   }
 
+  /** Lays a puzzle over the room. Whoever is there moves aside for it on a wide screen, and it takes the whole width when nobody is. */
+  private stagePuzzle(ov: HTMLElement) {
+    const alone = EMPTY.includes(this.currentSpot) || this.scene.classList.contains('screen') || this.scene.classList.contains('looking');
+    ov.classList.toggle('alone', alone);
+    this.scene.classList.toggle('puzzling', !alone);
+    el('#stage').appendChild(ov);
+    this.box.hidden = true;
+  }
+
+  /**
+   * Lines between things in two documents that lie side by side: the matching rows of a join, the two numbers of a
+   * Reconcile. A row matched more than once gets dashed lines, so it does not depend on the colour. Nothing is drawn
+   * where the documents are stacked (a phone).
+   */
+  private drawLinks(over: HTMLElement, pairs: { from: Element; to: Element; many?: boolean }[]) {
+    over.querySelector(':scope > .links')?.remove();
+    const box = over.getBoundingClientRect();
+    const k = box.width / (over.offsetWidth || 1);
+    // Something scrolled out of its own box has no line to it.
+    const seen = (e: Element, r: DOMRect) => {
+      const clip = e.closest('.scroll, .doc')?.getBoundingClientRect();
+      return !clip || (r.bottom > clip.top && r.top < clip.bottom);
+    };
+    const lines = pairs.flatMap(({ from, to, many }) => {
+      const a = from.getBoundingClientRect(), b = to.getBoundingClientRect();
+      if (b.left < a.right || !seen(from, a) || !seen(to, b)) return [];
+      const [x1, y1, x2, y2] = [a.right - box.left, a.top + a.height / 2 - box.top, b.left - box.left, b.top + b.height / 2 - box.top].map((v) => Math.round(v / k)) as [number, number, number, number];
+      const bend = Math.max(18, (x2 - x1) / 2);
+      return [`<path class="${many ? 'many' : ''}" d="M${x1} ${y1}C${x1 + bend} ${y1} ${x2 - bend} ${y2} ${x2} ${y2}"/>`];
+    });
+    if (lines.length) over.insertAdjacentHTML('beforeend', `<svg class="links" aria-hidden="true">${lines.join('')}</svg>`);
+  }
+
+  private clearPuzzle(ov: HTMLElement) {
+    ov.remove();
+    this.scene.classList.remove('puzzling');
+    this.box.hidden = false;
+    this.rejectCurrent = null;
+  }
+
   /**
    * A full-stage puzzle panel (Reconcile, Chart Crimes). `wire` gets the panel and a
    * `done` callback; whatever it passes to `done` resolves the promise.
@@ -689,7 +747,7 @@ export class View {
     this.checkQuit();
     this.show(who, 'think', spot);
     this.setGoal(null);
-    this.log.push({ name: who.name, text: prompt, cls: 'prompt' });
+    this.log.push({ who, name: who.name, text: prompt, cls: 'prompt' });
     this.clearAsides();
     document.getElementById('puzzle')?.remove();
     const ov = document.createElement('div');
@@ -697,18 +755,25 @@ export class View {
     ov.setAttribute('role', 'group');
     ov.setAttribute('aria-labelledby', 'puzzle-kicker');
     ov.setAttribute('aria-describedby', 'puzzle-prompt');
-    ov.innerHTML = `<div class="q"><span class="kicker" id="puzzle-kicker">${esc(kicker)}</span><b style="color:${who.color}">${esc(who.name)} asks:</b><p id="puzzle-prompt">${esc(prompt)}</p></div>${body}`;
-    el('#stage').appendChild(ov);
-    this.box.hidden = true;
+    ov.innerHTML = `<div class="q"><span class="kicker" id="puzzle-kicker">${esc(kicker)}</span><span class="asker" aria-hidden="true"></span><b style="color:${onNavy(who.color)}">${esc(who.name)} asks:</b><p id="puzzle-prompt">${esc(prompt)}</p></div>${body}`;
+    this.stagePuzzle(ov);
     // Tables and lists that scroll: reachable with the keyboard, named after their section.
     ov.querySelectorAll<HTMLElement>('.scroll, .record').forEach((b) => edgeHint(b, b.closest('[aria-label]')?.getAttribute('aria-label') ?? 'Scrolling table'));
     // Keyboard and screen-reader users land on the first thing they can pick.
     ov.querySelector<HTMLElement>('.num, .part, .col, .ans, .cnt, .ccard, .tcard, .day, .phrase')?.focus({ preventScroll: true });
+    // Whoever asked looks back at what the player does. Only what the player knows already may show on a face:
+    // something is picked, or this was tried before. Never whether it is right.
+    const look = (pose: Pose) => {
+      this.show(who, pose, spot);
+      const src = artFor(who, pose)?.still;
+      const face = ov.querySelector<HTMLElement>('.asker');
+      if (face) face.innerHTML = src ? `<img src="${src}" alt="">` : portraitSVG(who.look, pose);
+      face?.classList.toggle('robot', who.look.kind === 'robot');
+    };
+    look('think');
     return new Promise<T>((resolve, reject) => {
       const close = () => {
-        ov.remove();
-        this.box.hidden = false;
-        this.rejectCurrent = null;
+        this.clearPuzzle(ov);
       };
       this.rejectCurrent = (e) => {
         close();
@@ -718,6 +783,9 @@ export class View {
         close();
         resolve(v);
       });
+      ov.addEventListener('click', () => {
+        if (ov.isConnected) look(ov.querySelector('.go.tried') ? 'sweat' : ov.querySelector('[aria-pressed="true"], [aria-checked="true"]') ? 'normal' : 'think');
+      });
     });
   }
 
@@ -726,21 +794,24 @@ export class View {
     asker: Character;
     prompt: string;
     same: boolean;
-    docs: [{ title: string; icon: string; text: string }, { title: string; icon: string; text: string }];
+    docs: [DocSide, DocSide];
     spot: Spot;
     /** Pairs already tried here, as "left|right". */
     tried?: string[];
   }): Promise<{ kind: 'hint' } | { kind: 'pair'; left: string; right: string }> {
     // Times, money, percentages and plain counts. Digits inside names (Q47, v7, SKU-01) are not numbers.
     const NUM = /(?<![A-Za-z_+\-\d.,:])(?:\d{1,2}:\d{2}|[$€£]?\d+(?:,\d{3})*(?:\.\d+)?(?:%|[KMB](?![A-Za-z])|x(?![A-Za-z]))?)/g;
-    const doc = (d: { title: string; icon: string; text: string }, side: number) => {
-      let html = '';
-      let at = 0;
-      for (const m of d.text.matchAll(NUM)) {
-        html += `${esc(d.text.slice(at, m.index))}<button type="button" class="num" data-side="${side}" data-v="${esc(m[0])}" aria-pressed="false">${esc(m[0])}</button>`;
-        at = m.index + m[0].length;
-      }
-      return `<section class="rdoc" data-side="${side}" aria-label="Document ${side + 1} of 2: ${esc(d.title)}"><h3><span aria-hidden="true">${esc(d.icon)} </span>${esc(d.title)}</h3><p>${html}${esc(d.text.slice(at))}</p></section>`;
+    const doc = (d: DocSide, side: number) => {
+      const ink = (text: string) => {
+        let html = '';
+        let at = 0;
+        for (const m of text.matchAll(NUM)) {
+          html += `${esc(text.slice(at, m.index))}<button type="button" class="num" data-side="${side}" data-v="${esc(m[0])}" aria-pressed="false">${esc(m[0])}</button>`;
+          at = m.index + m[0].length;
+        }
+        return html + esc(text.slice(at));
+      };
+      return `<section class="rdoc" data-side="${side}" aria-label="Document ${side + 1} of 2: ${esc(d.title)}"><h3>${esc(d.title)}</h3>${paperHTML(paperOf({ name: d.name, detail: d.text, paper: d.paper }), d.text, ink)}</section>`;
     };
     const body = `<div class="docs">${doc(s.docs[0], 0)}${doc(s.docs[1], 1)}</div>
       <div class="foot"><span class="status" role="status" aria-live="polite"></span><button type="button" class="hintb">💡 Hint</button><button type="button" class="go" disabled>${s.same ? 'Present: the same number' : 'Present: these should match'} ▶</button></div>`;
@@ -749,11 +820,18 @@ export class View {
       const status = ov.querySelector('.status') as HTMLElement;
       const go = ov.querySelector('.go') as HTMLButtonElement;
       const label = go.textContent ?? '';
+      const docs = ov.querySelector('.docs') as HTMLElement;
+      const link = () => {
+        const [from, to] = [0, 1].map((side) => docs.querySelector(`.num.on[data-side="${side}"]`));
+        this.drawLinks(docs, from && to ? [{ from, to }] : []);
+      };
+      docs.addEventListener('scroll', link, true);
       const refresh = () => {
         go.disabled = !(picked[0] && picked[1]);
         const again = !!(picked[0] && picked[1] && s.tried?.includes(`${picked[0]}|${picked[1]}`));
         go.textContent = again ? 'Already tried this pair ▶' : label;
         go.classList.toggle('tried', again);
+        link();
         status.textContent = picked[0] && picked[1] ? `Picked ${picked[0]} in ${s.docs[0].title} and ${picked[1]} in ${s.docs[1].title}.${again ? ' You tried this pair already: it would cost nothing, and still be wrong.' : ''}` : picked[0] || picked[1] ? `Picked ${picked[0] ?? picked[1]}. Now pick one in the other document.` : 'Pick one number in each document.';
       };
       refresh();
@@ -820,9 +898,19 @@ export class View {
       const status = ov.querySelector('.status') as HTMLElement;
       const result = ov.querySelector('.jresult') as HTMLElement;
       const go = ov.querySelector('.go') as HTMLButtonElement;
+      const docs = ov.querySelector('.docs') as HTMLElement;
+      const link = () => {
+        const [l, r] = picked;
+        const li = t0.head.indexOf(l ?? ''), ri = t1.head.indexOf(r ?? '');
+        const rows = [0, 1].map((side) => [...docs.querySelectorAll(`.jtable[data-side="${side}"] tbody tr`)]);
+        const hits = li < 0 || ri < 0 ? [] : t0.rows.map((a) => t1.rows.flatMap((b, j) => (a[li] === b[ri] ? [j] : [])));
+        this.drawLinks(docs, hits.flatMap((to, i) => to.map((j) => ({ from: rows[0]![i]!, to: rows[1]![j]!, many: to.length > 1 }))));
+      };
+      docs.addEventListener('scroll', link, true);
       const refresh = () => {
         const [l, r] = picked;
         go.disabled = !(l && r);
+        link();
         if (!l || !r) {
           result.innerHTML = '';
           status.textContent = l || r ? `Joining on ${l ?? r}. Now pick a column in the other table.` : 'Pick one column in each table. The join runs as you pick.';
@@ -1082,16 +1170,13 @@ export class View {
     ov.innerHTML = `<div class="q"><span class="kicker">${s.struck == null ? 'The journey, as it should have been recorded' : 'Caught · the journey without that card'}</span><p>${esc(s.note ?? '')}</p></div>
       ${row.html}
       <div class="foot"><span class="status" role="status" aria-live="polite">Caught: ${esc(s.caught)}. See who gets the credit now.</span><button type="button" class="go">Continue ▶</button></div>`;
-    el('#stage').appendChild(ov);
-    this.box.hidden = true;
+    this.stagePuzzle(ov);
     row.wire(ov);
     ov.querySelectorAll<HTMLElement>('.scroll').forEach((b) => edgeHint(b));
     ov.querySelector<HTMLElement>('.go')?.focus({ preventScroll: true });
     return new Promise<void>((resolve, reject) => {
       const close = () => {
-        ov.remove();
-        this.box.hidden = false;
-        this.rejectCurrent = null;
+        this.clearPuzzle(ov);
       };
       this.rejectCurrent = (e) => {
         close();
@@ -1204,15 +1289,12 @@ export class View {
     ov.setAttribute('aria-label', label);
     play('stamp');
     ov.innerHTML = html;
-    el('#stage').appendChild(ov);
-    this.box.hidden = true;
+    this.stagePuzzle(ov);
     ov.querySelectorAll<HTMLElement>('.scroll').forEach((b) => edgeHint(b));
     ov.querySelector<HTMLElement>('.go')?.focus({ preventScroll: true });
     return new Promise<void>((resolve, reject) => {
       const close = () => {
-        ov.remove();
-        this.box.hidden = false;
-        this.rejectCurrent = null;
+        this.clearPuzzle(ov);
       };
       this.rejectCurrent = (e) => {
         close();
@@ -1256,7 +1338,7 @@ export class View {
     const parts = s.goal.split('___');
     const body = `<div class="goalpage scroll" aria-label="The goal">
         <p class="goal" role="status" aria-live="polite"></p>
-        <div class="said">${cast.map((c, i) => `<figure data-w="${i}" class="${i === 1 ? 'reader' : 'side'}"><span class="face" aria-hidden="true"></span><figcaption><b style="color:${c.color}">${esc(first(c))}</b> <span class="ln"></span></figcaption></figure>`).join('')}<p class="other"></p></div>
+        <div class="said">${cast.map((c, i) => `<figure data-w="${i}" class="${i === 1 ? 'reader' : 'side'}"><span class="face" aria-hidden="true"></span><figcaption><b style="color:${onNavy(c.color)}">${esc(first(c))}</b> <span class="ln"></span></figcaption></figure>`).join('')}<p class="other"></p></div>
         <div class="gaps">${s.gaps.map((g, i) => `<div class="gap" role="radiogroup" aria-label="Gap ${i + 1}: ${esc(g.label)}"><span class="lab" aria-hidden="true">${i + 1}. ${esc(g.label)}</span>${g.options.map((o, j) => `<button type="button" class="phrase" role="radio" data-g="${i}" data-o="${j}">${esc(o.text)}</button>`).join('')}</div>`).join('')}</div>
       </div>
       <div class="foot"><span class="status" role="status" aria-live="polite"></span><button type="button" class="hintb">💡 Hint</button><button type="button" class="go" disabled>${esc(s.give)} ▶</button></div>`;
@@ -1323,15 +1405,12 @@ export class View {
     ov.innerHTML = `<div class="q"><span class="kicker">Define “${esc(word)}”</span><p>One word. Two witnesses. Two answers.</p></div>
       <div class="vs-row">${card(a)}<span class="vs" aria-hidden="true">≠</span>${card(b)}<span class="stamp">${esc(stamp)}</span></div>
       <div class="foot"><span class="status" role="status" aria-live="polite">${esc(stamp)}</span><button type="button" class="go">Continue ▶</button></div>`;
-    el('#stage').appendChild(ov);
-    this.box.hidden = true;
+    this.stagePuzzle(ov);
     this.log.push({ name: 'Define', text: `${a.who.name}: ${a.text} / ${b.who.name}: ${b.text}`, cls: 'prompt' });
     ov.querySelector<HTMLElement>('.go')?.focus({ preventScroll: true });
     return new Promise<void>((resolve, reject) => {
       const close = () => {
-        ov.remove();
-        this.box.hidden = false;
-        this.rejectCurrent = null;
+        this.clearPuzzle(ov);
       };
       this.rejectCurrent = (e) => {
         close();
@@ -1352,7 +1431,7 @@ export class View {
         <div class="kicker">📎 Pre-read · sent 11:58 PM · estimated reading time: ${minutes} min</div>
         <h1>${esc(ev.name)}</h1>
         <div class="menu top"><button type="button" data-go="skip" class="primary">Skip it, like everyone</button></div>
-        <div class="doc" tabindex="0" aria-label="The pre-read">${esc(ev.detail)}</div>
+        <div class="sheet-of" tabindex="0" role="region" aria-label="The pre-read">${paperHTML(paperOf(ev), ev.detail)}</div>
         <p class="median">Median time spent on this pre-read across the company: 0 min. It stays in your Evidence Drive either way.</p>
         <div class="menu"><button type="button" data-go="read">I read it ✓</button></div>
       </div>`);
@@ -1586,11 +1665,10 @@ export class View {
     };
     return this.screenWith(`
       <div class="select-screen gallery-screen">
-        <h2>Gallery</h2>
-        <div class="kicker">${all.length} pictures unlocked. Close more cases to find the rest.</div>
+        ${this.behind(backgroundArt('party'))}
+        ${this.pageHead('Gallery', `${all.length} pictures${sections.some((s) => s.locked) ? '. Close more cases to find the rest.' : '. That is all of them.'}`)}
         ${films.length ? `<h3>Scenes <small>${films.length}</small></h3><div class="thumbs">${films.map((f) => `<button type="button" class="thumb scene" data-go="film:${f.id}" aria-label="Watch: ${esc(f.label)}"><img src="${filmArt(`${f.id}1`) ?? ''}" alt="" loading="lazy"><span>▶ ${esc(f.label)}</span></button>`).join('')}</div>` : ''}
         ${sections.map((s) => `<h3>${esc(s.title)} <small>${s.items.length} of ${s.items.length + s.locked}</small></h3><div class="thumbs">${s.items.map((it) => `<button type="button" class="thumb" data-i="${all.indexOf(it)}" aria-label="${esc(it.caption)}"><img src="${it.src}" alt="" loading="lazy"><span>${esc(it.caption).replace(/_/g, '_<wbr>')}</span></button>`).join('')}${s.locked ? `<span class="thumb locked" aria-hidden="true">🔒 ${s.locked} more</span>` : ''}</div>`).join('')}
-        <button type="button" data-go="back" class="back">← Back</button>
         <div class="viewer" hidden role="dialog" aria-label="Picture"><img alt=""><p class="cap"></p><div class="row"><button type="button" class="prev" aria-label="Previous">◀</button><button type="button" class="close">Close</button><button type="button" class="next" aria-label="Next">▶</button></div></div>
       </div>`, (screen) => {
       // Listen on the Gallery's own content: #screen outlives it, and a listener there would pile up with every
@@ -1623,14 +1701,24 @@ export class View {
    * needs the whole stage (on a phone they sat on the prompt, the poll log and the room's name), so they go.
    */
   private clearAsides() {
+    this.tipLater = null;
     document.querySelectorAll('#stage > .case-tip, #stage > .intro-card').forEach((n) => n.remove());
   }
 
+  /** A tip that waits until the room is back: over a chat or a call it would cover what somebody wrote. */
+  private tipLater: string | null = null;
+
   tip(text: string) {
     document.querySelector('#stage > .case-tip')?.remove();
+    this.tipLater = null;
+    if (this.scene.classList.contains('screen')) {
+      this.tipLater = text;
+      return;
+    }
     const t = document.createElement('div');
     t.className = 'case-tip';
     t.setAttribute('role', 'note');
+    t.dataset.text = text;
     t.innerHTML = `<b>Tip</b> ${esc(text)}`;
     el('#stage').appendChild(t);
     window.setTimeout(() => t.remove(), 7000);
@@ -1645,8 +1733,8 @@ export class View {
     };
     await this.screenWith(`
       <div class="select-screen endorse-screen">
-        <h2>Endorsements</h2>
-        <div class="kicker">${got} of ${list.length} skills endorsed. None of them were asked for.</div>
+        ${this.behind(backgroundArt('glassoffice'))}
+        ${this.pageHead('Endorsements', `${got} of ${list.length} skills endorsed. None of them were asked for.`)}
         <ul class="endorse">${list
           .map((e) =>
             e.earned
@@ -1654,7 +1742,6 @@ export class View {
               : `<li class="pending"><span class="face lock" aria-hidden="true">🔒</span><span class="txt"><b>Pending endorsement</b><span class="note">${esc(e.hint)}</span></span></li>`,
           )
           .join('')}</ul>
-        <button type="button" data-go="back" class="back">← Back</button>
       </div>`);
   }
 
@@ -1668,12 +1755,12 @@ export class View {
     const again = recaps.map((t, i) => `<button type="button" data-go="recap:${i}" class="recap">✨ ${esc(t)}</button>`).join('');
     return this.screenWith(`
       <div class="select-screen memory-screen">
-        <h2>What Hunch remembers about you</h2>
-        <div class="kicker">Memory updated. Hunch can make mistakes about you, too.</div>
+        ${this.behind(backgroundArt('mldesk'))}
+        ${this.pageHead('What Hunch remembers about you', 'Memory updated. Hunch can make mistakes about you, too.', true)}
         ${again ? `<div class="recaps">${again}</div>` : ''}
         <ul class="memories">${items.map((m) => `<li class="${m.true ? 'true' : ''}"><span class="txt">${esc(m.text)}</span><small>${esc(m.when)}${m.true ? ' · checked ✓' : ''}</small></li>`).join('')}</ul>
         <p class="forget-msg" role="status" aria-live="polite"></p>
-        <div class="row"><button type="button" class="back forget">🗑️ Forget everything</button><button type="button" data-go="back" class="back">← Back</button></div>
+        <div class="row"><button type="button" class="back forget">🗑️ Forget everything</button></div>
       </div>`, (root) => {
       root.querySelector('.forget')?.addEventListener('click', () => {
         play('static');
@@ -1775,6 +1862,12 @@ export class View {
       const a = artFor(c, pose);
       return `<div class="face">${a ? `<img src="${a.still}" alt="">` : portraitSVG(c.look, pose)}</div>`;
     };
+    // On a wide screen the presenter stands beside their slide, in the meeting room.
+    const room = this.behind(backgroundArt('prosecution'));
+    const stands = (who: string, pose: Pose) => {
+      const a = artFor(people[who]!, pose);
+      return a ? `<img class="stands" src="${a.still}" alt="">` : '';
+    };
     for (const [i, c] of cards.entries()) {
       const parts = slideParts(c.slide);
       const who = people[c.who]!;
@@ -1782,6 +1875,7 @@ export class View {
       play(i ? 'page' : 'open');
       const go = await this.screenWith(`
         <div class="review">
+          ${room}${stands(c.who, 'happy')}
           <div class="top"><span class="kicker">${esc(name)}</span>${row(i)}</div>
           <div class="by">${face(c.who, 'happy')}<p><b>${esc(who.name)}</b> ${esc(c.line)}</p></div>
           <div class="slide"><div class="frame">${slideSVG(c.slide)}${parts.map((p) => `<button type="button" class="part" data-part="${esc(p.id)}" aria-pressed="false" aria-label="${esc(p.label)}" style="left:${p.box[0]}%;top:${p.box[1]}%;width:${p.box[2]}%;height:${p.box[3]}%"></button>`).join('')}</div></div>
@@ -1813,6 +1907,7 @@ export class View {
       const box = c.answer.length && !c.fixed ? parts.find((p) => p.id === c.answer[0])!.box : null;
       const on = await this.screenWith(`
         <div class="review ${right ? 'right' : 'missed'}">
+          ${room}${stands(c.who, c.answer.length ? 'sweat' : 'smug')}
           <div class="top"><span class="kicker">${c.fixed ? 'The same data, drawn honestly' : c.answer.length ? 'The part that misleads' : 'An honest slide'}</span>${row(i + 1)}</div>
           <div class="by">${face(c.who, c.answer.length ? 'sweat' : 'smug')}<p><b>${right ? 'Sustained!' : 'Overruled.'}</b> ${esc(missed)}</p></div>
           <div class="slide"><div class="frame">${slideSVG(c.fixed ?? c.slide)}${box ? `<span class="found" style="left:${box[0]}%;top:${box[1]}%;width:${box[2]}%;height:${box[3]}%"></span>` : ''}</div></div>
@@ -1834,6 +1929,7 @@ export class View {
     const a = artFor(r.who, score >= 5 ? 'happy' : 'smug');
     const go = await this.screenWith(`
       <div class="review end">
+        ${this.behind(backgroundArt('judge'))}${a ? `<img class="stands" src="${a.still}" alt="">` : ''}
         <span class="kicker">${esc(r.name)}</span>
         <h1 tabindex="-1">${score}<small>/${r.marks.length}</small></h1>
         <div class="marks" role="img" aria-label="${score} of ${r.marks.length} right">${r.marks.map((m) => `<i class="${m ? 'yes' : 'no'}">${m ? '✓' : '✗'}</i>`).join('')}</div>
@@ -1867,14 +1963,11 @@ export class View {
     ov.innerHTML = `<div class="q"><span class="kicker">${redrawn ? 'The same data, drawn honestly' : 'Caught'}</span><p>${esc(note ?? '')}</p></div>
       <div class="slide"><div class="frame">${slideSVG(slide)}<span class="stamp">${esc(crime)}</span></div><ul class="sr-only">${slide.x.map((x, i) => `<li>${esc(x)}: ${slide.y[i]}${esc(slide.unit ?? '')}</li>`).join('')}</ul></div>
       <div class="foot"><span class="status" role="status" aria-live="polite">Chart crime: ${esc(crime)}.</span><button type="button" class="go">Continue ▶</button></div>`;
-    el('#stage').appendChild(ov);
-    this.box.hidden = true;
+    this.stagePuzzle(ov);
     ov.querySelector<HTMLElement>('.go')?.focus({ preventScroll: true });
     return new Promise<void>((resolve, reject) => {
       const close = () => {
-        ov.remove();
-        this.box.hidden = false;
-        this.rejectCurrent = null;
+        this.clearPuzzle(ov);
       };
       this.rejectCurrent = (e) => {
         close();
@@ -1918,8 +2011,7 @@ export class View {
           ${s.leave ? `<button type="button" class="leave" data-kind="leave" data-id="leave">${esc(s.leave)} ▶</button>` : ''}
         </div>
       </div>`;
-    el('#stage').appendChild(ov);
-    this.box.hidden = true;
+    this.stagePuzzle(ov);
     ov.querySelector<HTMLElement>('button:not(.done)')?.focus({ preventScroll: true });
     // Pin x/y are percentages of the background picture, which is cropped to cover the
     // stage. Map them through the same crop, and keep any that fall off-screen at the edge.
@@ -1976,9 +2068,7 @@ export class View {
           drawn.setAttribute('preserveAspectRatio', 'xMidYMax slice');
           drawn.style.top = '';
         }
-        ov.remove();
-        this.box.hidden = false;
-        this.rejectCurrent = null;
+        this.clearPuzzle(ov);
       };
       this.rejectCurrent = (e) => {
         close();
@@ -2115,8 +2205,21 @@ export class View {
     card.setAttribute('role', 'note');
     card.style.setProperty('--who', who.color);
     card.innerHTML = `<span class="face" aria-hidden="true">${a ? `<img src="${a.still}" alt="">` : portraitSVG(who.look, 'normal')}</span><span class="txt"><b>${esc(who.name)}</b><span class="ti">${esc(who.title)}</span><span class="ln">${esc(info.line)}</span></span>`;
+    card.dataset.who = who.id;
+    card.dataset.since = String(performance.now());
     el('#stage').appendChild(card);
     window.setTimeout(() => card.remove(), 5200);
+  }
+
+  /** Somebody else is speaking now: a card about the last person goes, once there has been time to read it. */
+  private leaveIntro(who: Character | null) {
+    const card = document.querySelector<HTMLElement>('#stage > .intro-card:not(.leaving)');
+    if (!card || card.dataset.who === who?.id) return;
+    card.classList.add('leaving');
+    window.setTimeout(() => {
+      card.classList.add('out');
+      window.setTimeout(() => card.remove(), 300);
+    }, Math.max(0, 1800 - (performance.now() - Number(card.dataset.since))));
   }
 
   /** The right evidence is on the desk, and nobody has said a word yet: the camera closes in and the room goes quiet. */
@@ -2250,7 +2353,7 @@ export class View {
     }
     this.doFlash();
     this.shake();
-    this.log.push({ name: who.name, text: text, cls: 'shout' });
+    this.log.push({ who, name: who.name, text: text, cls: 'shout' });
     // A long line holds the bubble until it has been said. Skipping keeps it short.
     await this.wait(this.skipping ? 550 : Math.min(Math.max(1050, (voiced || 0) * 1000 + 150), 2600));
     this.shoutEl.classList.remove('show');
@@ -2357,6 +2460,7 @@ export class View {
     this.checkQuit();
     if (who && spot) this.show(who, pose, spot);
     if (who) this.introduce(who);
+    this.leaveIntro(who);
     this.setName(who);
     if (error) {
       // A failed AI request: no typing, no voice. Just the grey chip and the red line.
@@ -2364,7 +2468,7 @@ export class View {
       this.text.className = 'failed';
       this.text.innerHTML = `<span class="fail-chip"><i aria-hidden="true"></i>${esc(error)}</span><span class="fail-msg">${esc(text)}</span>`;
       play('static');
-      this.log.push({ name: who?.name ?? '', text: `[${error}] ${text}`, cls: 'failed' });
+      this.log.push({ who, name: who?.name ?? '', text: `[${error}] ${text}`, cls: 'failed' });
       if (this.skipping) this.setSkip(false);
       await this.waitAdvance();
       return;
@@ -2376,7 +2480,7 @@ export class View {
     if (this.skipping && !read) this.setSkip(false, 'Skip stopped: a line you have not read.');
     if (this.skipping) {
       await this.type(text, this.textClass(who, text), false, null, true);
-      this.log.push({ name: who?.name ?? '', text, cls: this.textClass(who, text) });
+      this.log.push({ who, name: who?.name ?? '', text, cls: this.textClass(who, text) });
       await this.wait(90);
       this.checkQuit();
       return;
@@ -2386,7 +2490,7 @@ export class View {
     if (who && (spot ?? who.spot) === 'judge' && /^(Order|Overruled|Sustained)\b/.test(text)) play('gavel');
     this.reactAloud(who, text, pose, spot);
     await this.type(text, this.textClass(who, text), !!who, voiceOf(who));
-    this.log.push({ name: who?.name ?? '', text, cls: this.textClass(who, text) });
+    this.log.push({ who, name: who?.name ?? '', text, cls: this.textClass(who, text) });
     // Skip switched on while this line was typing: it goes too, like a line already waiting.
     if (this.skipping) {
       await this.wait(90);
@@ -2671,7 +2775,7 @@ export class View {
     this.speaking = witness;
     this.setName(witness, `  ·  Statement ${index + 1} of ${total}${pressed.has(index) ? '  ·  Pressed' : ''}`);
     this.challenge = text;
-    this.log.push({ name: witness.name, text, cls: 'testimony' });
+    this.log.push({ who: witness, name: witness.name, text, cls: 'testimony' });
     this.dots.innerHTML = '';
     for (let i = 0; i < total; i++) {
       const d = document.createElement('button');
@@ -2722,9 +2826,9 @@ export class View {
     const b = document.createElement('div');
     b.className = 'idle-aside';
     b.setAttribute('role', 'status');
-    b.innerHTML = `<b style="color:${i.who.color}">${esc(i.who.name)}</b> ${esc(i.line)}`;
+    b.innerHTML = `<b style="--who:${i.who.color}">${esc(i.who.name)}</b> ${esc(i.line)}`;
     this.box.appendChild(b);
-    this.log.push({ name: i.who.name, text: i.line, cls: 'aside' });
+    this.log.push({ who: i.who, name: i.who.name, text: i.line, cls: 'aside' });
     play('pop');
     window.setTimeout(() => b.remove(), 7000);
   }
@@ -2768,7 +2872,7 @@ export class View {
     this.speaking = asker;
     this.setName(asker);
     this.challenge = prompt;
-    this.log.push({ name: asker.name, text: prompt, cls: 'prompt' });
+    this.log.push({ who: asker, name: asker.name, text: prompt, cls: 'prompt' });
     return this.awaitAction<ChooseAction>(prompt, 'prompt', 'present', () => this.act('present'));
   }
 
@@ -2831,6 +2935,8 @@ export class View {
     this.tabs.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.tab === this.driveTab));
     (this.tabs.querySelector('[data-tab=people]') as HTMLElement).textContent = `People (${this.met.size})`;
     if (this.driveTab === 'people') return this.renderPeople();
+    // When everything is new, a tag on every line says nothing.
+    const fresh = this.evidence.some((e) => this.seen.has(e.id));
     for (const ev of this.evidence) {
       const li = document.createElement('li');
       li.dataset.id = ev.id;
@@ -2838,7 +2944,8 @@ export class View {
       const thumb = propArt(ev.pic ?? ev.id);
       const icon = li.querySelector('.icon') as HTMLElement;
       if (thumb) icon.innerHTML = `<img src="${thumb}" alt="" loading="lazy">`;
-      else icon.textContent = ev.icon;
+      else if (ev.card) icon.textContent = ev.icon;
+      else icon.innerHTML = paperIcon(paperOf(ev));
       const nm = li.querySelector('.nm') as HTMLElement;
       nm.textContent = ev.name;
       if (ev.chart) nm.insertAdjacentHTML('beforeend', `<span class="tag chart">${ev.chart.table ? 'TABLE' : 'CHART'}</span>`);
@@ -2846,7 +2953,7 @@ export class View {
         li.classList.add('generated');
         nm.insertAdjacentHTML('beforeend', '<span class="tag gen">AI-GENERATED · NO SOURCE</span>');
       }
-      if (!this.seen.has(ev.id)) nm.insertAdjacentHTML('beforeend', '<span class="tag new">NEW</span>');
+      if (fresh && !this.seen.has(ev.id)) nm.insertAdjacentHTML('beforeend', '<span class="tag new">NEW</span>');
       if (presenting) {
         // Marked so nobody pays twice for the same miss. A chart can still be right with another cut.
         const cuts = [...this.triedHere].filter((k) => k.startsWith(`${ev.id}?`)).length;
@@ -2905,7 +3012,7 @@ export class View {
     this.detail.innerHTML = '';
     if (!ev) return;
     const h = document.createElement('h3');
-    h.textContent = `${ev.icon}  ${ev.name}`;
+    h.textContent = ev.name;
     this.detail.append(h);
     const pic = propArt(ev.pic ?? ev.id);
     if (pic) {
@@ -2924,10 +3031,7 @@ export class View {
       card.innerHTML = `<span class="corner" aria-hidden="true">🗝️</span><span class="role">${esc(ev.card.role)}</span><span class="by">played by ${esc(ev.card.player)}</span><p>${esc(ev.detail)}</p><span class="corner end" aria-hidden="true">🗝️</span>`;
       this.detail.append(card);
     } else {
-      const p = document.createElement('p');
-      p.className = 'doc';
-      p.textContent = ev.detail;
-      this.detail.append(p);
+      this.detail.insertAdjacentHTML('beforeend', paperHTML(paperOf(ev), ev.detail));
     }
     const tried = this.triedHere.has(answerKey({ evidence: ev.id, view: this.views.get(ev.id) }));
     this.presentBtn.textContent = (ev.chart ? (ev.chart.table ? 'Present this view' : 'Present this cut') : `Present ${ev.name}`) + (tried ? ' (tried here)' : '');
@@ -3053,23 +3157,35 @@ export class View {
       const box = document.createElement('div');
       box.innerHTML = this.hunchSummary();
       const summary = (box.firstElementChild ?? box) as HTMLElement;
-      sum.replaceWith(summary);
+      sum.remove();
+      wrap.prepend(summary);
       wrap.scrollTop = 0;
       // The button that had focus is gone: focus goes to the summary, so it is read out and the keys still scroll the log.
       summary.tabIndex = -1;
       summary.focus({ preventScroll: true });
     });
-    wrap.appendChild(sum);
     if (!this.log.length) wrap.insertAdjacentHTML('beforeend', '<p class="empty">Nothing said yet.</p>');
+    let last = '';
+    let run = 0;
     for (const l of this.log.slice(-150)) {
       const row = document.createElement('div');
-      row.className = `line ${l.cls}`;
-      row.innerHTML = '<b></b><span></span>';
+      // One face and one name for what somebody says in a row, and again after every five lines of it.
+      const more = !!l.name && l.name === last && ++run % 5 > 0;
+      if (l.name !== last) run = 0;
+      last = l.name;
+      row.className = `line ${l.cls}${more ? ' more' : ''}`;
+      const a = l.who && !more ? artFor(l.who, 'normal') : null;
+      if (l.who) row.style.setProperty('--who', onNavy(l.who.color));
+      row.innerHTML = `${a ? `<i class="av${l.who!.look.kind ? ` ${l.who!.look.kind}` : ''}" aria-hidden="true"><img src="${a.still}" alt="" loading="lazy"></i>` : ''}<b></b><span></span>`;
       (row.querySelector('b') as HTMLElement).textContent = l.name;
       (row.querySelector('span') as HTMLElement).textContent = l.text;
       wrap.appendChild(row);
     }
-    this.openSheet('Log', wrap);
+    // The button stands over the lines, not among them, so it never covers one.
+    const sheet = document.createElement('div');
+    sheet.className = 'log-sheet';
+    sheet.append(sum, wrap);
+    this.openSheet('Log', sheet);
     edgeHint(wrap, 'Dialogue log');
     wrap.scrollTop = wrap.scrollHeight;
   }
@@ -3083,12 +3199,17 @@ export class View {
     const speeds: TextSpeed[] = ['slow', 'normal', 'fast', 'instant'];
     wrap.innerHTML = `
       ${this.inGame ? '<button type="button" class="resume">Resume</button><button type="button" class="quit">Return to Title Screen</button><p class="small">Your progress is saved as you go. Continue picks up at this scene, or at the start of this testimony.</p>' : ''}
+      <h3>Reading</h3>
       <div class="ctl"><span class="lab">Text speed</span><span class="seg">${speeds.map((v) => `<button type="button" data-speed="${v}" class="${s.textSpeed === v ? 'on' : ''}">${v[0]!.toUpperCase() + v.slice(1)}</button>`).join('')}</span></div>
       <div class="ctl"><span class="lab">Auto-play lines</span><span class="seg">${([['', 'Off'], ['slow', 'Slow'], ['normal', 'Normal'], ['fast', 'Fast']] as const).map(([v, l]) => `<button type="button" data-auto="${v}" class="${(s.auto ?? '') === v ? 'on' : ''}">${l}</button>`).join('')}</span></div>
       <div class="ctl"><span class="lab">Dialogue size</span><span class="seg">${(['normal', 'large', 'larger'] as const).map((v) => `<button type="button" data-size="${v}" class="${(s.textSize ?? 'normal') === v ? 'on' : ''}">${v[0]!.toUpperCase() + v.slice(1)}</button>`).join('')}</span></div>
       <div class="ctl"><span class="lab">Shake &amp; vibration</span><span class="seg"><button type="button" data-shake="1" class="${s.shake ? 'on' : ''}">On</button><button type="button" data-shake="0" class="${!s.shake ? 'on' : ''}">Off</button></span></div>
       <fieldset class="vols"><legend>Volume</legend>${([['all', 'Everything'], ['music', 'Music & room tone'], ['voices', 'Voices'], ['effects', 'Effects']] as const).map(([k, l]) => { const v = Math.round(levelsOf(s)[k] * 100); return `<label class="vol"><span class="lab">${esc(l)}</span><input type="range" data-vol="${k}" min="0" max="100" step="5" value="${v}" aria-valuetext="${volText(v)}"><output aria-hidden="true">${volText(v)}</output></label>`; }).join('')}</fieldset>
+      <h3>The game</h3>
       <div class="ctl"><span class="lab">Case order</span><span class="seg"><button type="button" data-unlock="0" class="${!s.unlockAll ? 'on' : ''}">One at a time</button><button type="button" data-unlock="1" class="${s.unlockAll ? 'on' : ''}">All unlocked</button></span></div>
+      <div class="ctl"><span class="lab">Difficulty</span><span class="seg"><button type="button" data-level="" class="${s.difficulty !== 'senior' ? 'on' : ''}">Standard</button><button type="button" data-level="senior" class="${s.difficulty === 'senior' ? 'on' : ''}">Senior analyst</button></span></div>
+      <p class="fine saved">Senior analyst: three bars, hints cost one, two more items that prove nothing. It counts from the next case you start.</p>
+      <h3>Your progress</h3>
       <p class="fine saved">Progress is saved in this browser only. A browser can clear it, and Safari may after seven days away. Save a copy to keep it, or to carry on somewhere else.</p>
       <div class="copies"><button type="button" class="save-copy">Save a copy</button><button type="button" class="load-copy">Load a copy</button></div>
       <input type="file" class="copy-file" accept=".json,application/json" hidden>
@@ -3132,11 +3253,12 @@ export class View {
       if (b.dataset.auto !== undefined) this.setAuto((b.dataset.auto || undefined) as AutoSpeed | undefined);
       if (b.dataset.shake) this.store.setSettings({ shake: b.dataset.shake === '1' });
       if (b.dataset.unlock) this.store.setSettings({ unlockAll: b.dataset.unlock === '1' });
+      if (b.dataset.level !== undefined) this.store.setSettings({ difficulty: b.dataset.level === 'senior' ? 'senior' : undefined });
       if (b.dataset.size) this.store.setSettings({ textSize: b.dataset.size as 'normal' | 'large' | 'larger' });
       this.applySettings();
       this.openSettings();
       // The sheet was redrawn: put the keyboard back on the option that was just chosen.
-      const key = (['speed', 'auto', 'size', 'shake', 'unlock'] as const).find((k) => b.dataset[k] !== undefined);
+      const key = (['speed', 'auto', 'size', 'shake', 'unlock', 'level'] as const).find((k) => b.dataset[k] !== undefined);
       if (key) this.sheet.querySelector<HTMLElement>(`[data-${key}="${b.dataset[key]}"]`)?.focus();
     });
     // The volumes change as they are dragged, so the sheet is not drawn again under the finger.
@@ -3255,6 +3377,20 @@ export class View {
 
   /** When the last full screen closed (`performance.now()`), to tell a screen that follows another from one that arrives over the game. */
   private screenClosed = -Infinity;
+
+  /** The room behind a full screen, dark and out of focus. */
+  private behind = (url: string | null | undefined) => (url ? `<img class="room-behind" src="${url}" alt="">` : '');
+
+  /**
+   * The head of a menu page: Back, the title and one line. It stays at the top while the page scrolls. Back comes first
+   * on the page, so focus starts there and a long page opens at its top. `kicker` may hold markup.
+   */
+  private pageHead = (title: string, kicker = '', long = false) => `
+    <div class="page-head">
+      ${this.backBtn}
+      <div><h2${long ? ' class="long"' : ''}>${esc(title)}</h2>${kicker ? `<div class="kicker">${kicker}</div>` : ''}</div>
+    </div>`;
+  private backBtn = '<button type="button" data-go="back" class="back">← Back</button>';
 
   private async screenWith(html: string, setup?: (root: HTMLElement) => void): Promise<string> {
     // The menu or the drive can still be open when a full screen arrives (a Game Over after the last wrong
@@ -3416,7 +3552,7 @@ export class View {
           <p class="tagline">${esc(tagline)}</p>
           <div class="menu${(canContinue ? 1 : 0) + (plus ? 1 : 0) + (orgCount ? 1 : 0) + (memory ? 1 : 0) + (endorsed ? 1 : 0) + (galleryCount ? 1 : 0) + 3 > 3 ? ' many' : ''}">
             ${canContinue ? '<button type="button" data-go="continue" class="primary" data-autofocus>Continue</button>' : ''}
-            <button type="button" data-go="select" class="${canContinue ? '' : 'primary'}"${canContinue ? '' : ' data-autofocus'}>${canContinue ? 'Case select' : 'Start'}</button>
+            <button type="button" data-go="select" class="${canContinue ? '' : 'primary'}"${canContinue ? '' : ' data-autofocus'}>${canContinue || this.store.mainCompleted ? 'Case select' : 'Start'}</button>
             ${plus ? `<button type="button" data-go="plus" class="plus">New Game+ <small>${plus.test ? 'test · ' : ''}${plus.done}/${plus.total}</small></button>` : ''}
             <button type="button" data-go="plustest" hidden tabindex="-1" aria-hidden="true"></button>
             ${dictButton(dictCount)}
@@ -3806,62 +3942,156 @@ export class View {
     if (go === 'appendix') await run([appendix], () => `A-1 / A-${pages - deck.length}`, 'appendix');
   }
 
-  caseSelect(cards: CaseCard[], head: { title: string; note?: string; /** The Monday Slide Review, once it is open: one line about it. */ review?: string } = { title: 'Case select' }): Promise<string> {
+  /**
+   * The case list: a wall of case files for each season, one season at a time, with the season's room behind it. The
+   * files are pinned up in order and a string runs from each to the next, solid as far as the player has closed them.
+   */
+  caseSelect(
+    cards: CaseCard[],
+    head: {
+      title: string;
+      note?: string;
+      /** The Monday Slide Review, once it is open: one line about it. */
+      review?: string;
+      /** The picture of the room behind each season's wall, by the season's name. */
+      rooms?: Record<string, string | null | undefined>;
+      /** The case to open the wall at, in place of the one the player is most likely to want. */
+      at?: string;
+      /** Offer the difficulty here. */
+      difficulty?: boolean;
+    } = { title: 'Case select' },
+  ): Promise<string> {
     // A case that ends without a verdict screen (the New Game+ opening scene) comes straight here: its room tone and Skip stop too.
     setAmbience(null);
     setMusic('title');
     this.setSkip(false);
     // Focus (and so scroll to) the case the player is most likely to want next: an open one in progress (the one played last first), else the first unplayed one, else a replay.
     const going = cards.filter((c) => c.progress).sort((a, b) => Number(!!b.latest) - Number(!!a.latest));
-    const next = (going.find((c) => c.status === 'new') ?? cards.find((c) => c.status === 'new') ?? going[0])?.id;
-    const card = (c: CaseCard) => `
+    const next = (cards.find((c) => c.id === head.at) ?? going.find((c) => c.status === 'new') ?? cards.find((c) => c.status === 'new') ?? going[0])?.id;
+    const card = (c: CaseCard) => {
+      const truth = c.status === 'done' ? revealArt(c.id.replace(/\+$/, '')) : null;
+      return `
       <button type="button" class="case ${c.status}${c.progress ? ' going' : ''}" data-go="${c.status === 'locked' ? '' : c.id}" ${c.status === 'locked' ? 'disabled' : ''}${c.id === next ? ' data-autofocus' : ''}>
+        <span class="pin" aria-hidden="true"></span>
         ${coverImg(c.id)}
+        ${truth ? `<img class="snap" src="${truth}" alt="" loading="lazy">` : ''}
         <span class="num">Case ${esc(c.label)}</span>
         <span class="t">${esc(c.title)}</span>
         <span class="tag">${esc(c.tagline)}</span>
-        ${c.status === 'done' && (c.extras || c.fix) ? `<span class="more">${c.extras ? `<b class="${c.extras[0] === c.extras[1] ? 'all' : ''}">★ ${c.extras[0]}/${c.extras[1]} extras</b>` : ''}${c.fix ? `<i>Shipped: ${esc(c.fix)}</i>` : ''}</span>` : ''}
+        ${c.status === 'done' && (c.extras || c.fix || c.senior) ? `<span class="more">${c.senior ? '<b class="senior">Closed on Senior</b>' : ''}${c.extras ? `<b class="${c.extras[0] === c.extras[1] ? 'all' : ''}">★ ${c.extras[0]}/${c.extras[1]} extras</b>` : ''}${c.fix ? `<i>Shipped: ${esc(c.fix)}</i>` : ''}</span>` : ''}
         ${c.status === 'done' && c.best ? `<span class="graded" aria-hidden="true">${esc(RATINGS[c.best] ?? '')}</span>` : ''}
         ${c.status === 'done' && c.culprit ? `<span class="culprit"><small>Culprit:</small> ${esc(c.culprit)}</span>` : ''}
-        <span class="st">${c.status === 'done' ? `Case closed ✓${c.best ? ` · ${esc(RATINGS[c.best] ?? '')}` : ''}` : c.status === 'locked' ? (c.id.startsWith('upcoming') ? 'Coming soon' : 'Close the previous case to unlock') : c.progress ? '▶ In progress' : 'New case'}</span>
+        <span class="st">${c.status === 'done' ? `Case closed ✓${c.best ? `<span class="sr-only"> · ${esc(RATINGS[c.best] ?? '')}</span>` : ''}` : c.status === 'locked' ? (c.id.startsWith('upcoming') ? 'Coming soon' : 'Close the previous case to unlock') : c.progress ? '▶ In progress' : 'New case'}</span>
         ${c.progress && c.status === 'done' ? '<span class="st again">▶ Replay in progress</span>' : ''}
       </button>`;
-    const seasons = [...new Set(cards.map((c) => c.season))];
+    };
+    const seasons = [...new Set(cards.map((c) => c.season))].map((name) => {
+      const list = cards.filter((c) => c.season === name);
+      const closed = list.filter((c) => c.status === 'done').length;
+      const [short, line] = name.split(' · ');
+      return { name, short: short!, line, list, closed, whole: closed === list.length };
+    });
+    const open = Math.max(0, seasons.findIndex((s) => s.list.some((c) => c.id === next)));
+    const senior = this.store.settings.difficulty === 'senior';
+    const about = (on: boolean) => (on ? 'Three bars of Credibility, hints cost one, and two more items in the drive that prove nothing.' : 'Five bars of Credibility, and hints are free.');
     return this.screenWith(`
-      <div class="select-screen">
-        <h2${head.note ? ' class="long"' : ''}>${esc(head.title)}</h2>
+      <div class="select-screen wall-screen">
+        ${seasons.map((s, i) => (head.rooms?.[s.name] ? `<img class="room" data-wall="${i}" src="${head.rooms[s.name]}" alt=""${i === open ? '' : ' hidden'}>` : '')).join('')}
+        <div class="wall-head page-head">
+          ${this.backBtn}
+          <h2${head.note ? ' class="long"' : ''}>${esc(head.title)}</h2>
+          ${head.difficulty ? `<div class="level"><div class="ctl"><span class="lab" id="level-lab">Difficulty</span><span class="seg" role="radiogroup" aria-labelledby="level-lab">${([['', 'Standard'], ['senior', 'Senior analyst']] as const).map(([v, l]) => `<button type="button" role="radio" data-level="${v}" aria-checked="${senior === !!v}" class="${senior === !!v ? 'on' : ''}">${l}</button>`).join('')}</span></div><p role="status">${about(senior)}</p></div>` : ''}
+        </div>
         ${head.note ? `<p class="note">${esc(head.note)}</p>` : ''}
         ${head.review ? `<button type="button" data-go="review" class="review-card"><span class="ic" aria-hidden="true">📊</span><span class="t">The Monday Slide Review</span><span class="d">${esc(head.review)}</span></button>` : ''}
-        ${seasons.map((sn) => `<div class="kicker">${esc(sn)} <span class="prog">${cards.filter((c) => c.season === sn && c.status === 'done').length} of ${cards.filter((c) => c.season === sn).length} closed</span></div><div class="cases">${cards.filter((c) => c.season === sn).map(card).join('')}</div>`).join('')}
-        <button type="button" data-go="back" class="back">← Back</button>
-      </div>`);
+        <div class="wall-tabs" role="tablist" aria-label="Seasons">${seasons.map((s, i) => `<button type="button" role="tab" id="tab-${i}" data-wall="${i}" aria-controls="wall-${i}" aria-selected="${i === open}" tabindex="${i === open ? 0 : -1}">${esc(s.short)} <small>${s.closed}/${s.list.length}<span class="sr-only"> closed</span></small></button>`).join('')}</div>
+        ${seasons.map((s, i) => `<section class="wall" role="tabpanel" id="wall-${i}" data-wall="${i}" aria-labelledby="tab-${i}"${i === open ? '' : ' hidden'}>
+          <div class="kicker">${esc(s.line ?? s.short)}${s.whole ? ' <span class="shut">Season closed</span>' : ''}</div>
+          <div class="cases">${s.list.map(card).join('')}</div>
+        </section>`).join('')}
+      </div>`, (root) => this.wireWall(root, about));
+  }
+
+  private wireWall(root: HTMLElement, about: (senior: boolean) => string) {
+    const screen = root.querySelector<HTMLElement>('.wall-screen')!;
+    const tabs = [...screen.querySelectorAll<HTMLElement>('[role=tab]')];
+    // The string is drawn from where the files hang, so it is drawn again whenever they move.
+    const string = (board: HTMLElement) => {
+      board.querySelectorAll('.string').forEach((x) => x.remove());
+      const files = [...board.querySelectorAll<HTMLElement>('.case')];
+      const at = files.map((f) => [f.offsetLeft + f.offsetWidth / 2, f.offsetTop + 4] as const);
+      let front = '', behind = '';
+      files.slice(1).forEach((f, i) => {
+        const [x1, y1] = at[i]!, [x2, y2] = at[i + 1]!;
+        const row = Math.abs(y1 - y2) < 8;
+        const path = `<path class="${files[i]!.classList.contains('done') && !f.classList.contains('locked') ? '' : 'loose'}" d="M${x1} ${y1}Q${(x1 + x2) / 2} ${(y1 + y2) / 2 + (row ? 20 : 0)} ${x2} ${y2}"/>`;
+        // Along a row the string hangs in front of the files. To the next row it goes behind them.
+        if (row) front += path;
+        else behind += path;
+      });
+      const svg = (cls: string, d: string) => (d ? `<svg class="string ${cls}" aria-hidden="true">${d}</svg>` : '');
+      board.insertAdjacentHTML('beforeend', svg('behind', behind) + svg('front', front));
+    };
+    const watch = new ResizeObserver((all) => all.forEach((x) => string(x.target as HTMLElement)));
+    screen.querySelectorAll<HTMLElement>('.cases').forEach((b) => watch.observe(b));
+    const show = (n: number) => {
+      tabs.forEach((t, i) => {
+        t.setAttribute('aria-selected', String(i === n));
+        t.tabIndex = i === n ? 0 : -1;
+      });
+      screen.querySelectorAll<HTMLElement>('.wall, .room').forEach((x) => (x.hidden = x.dataset.wall !== String(n)));
+      tabs[n]!.scrollIntoView({ block: 'nearest', inline: 'center' });
+    };
+    screen.addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLElement>('[role=tab], [data-level]');
+      if (!b) return;
+      play('tick');
+      if (b.dataset.level === undefined) return show(tabs.indexOf(b));
+      this.store.setSettings({ difficulty: b.dataset.level === 'senior' ? 'senior' : undefined });
+      screen.querySelectorAll<HTMLElement>('[data-level]').forEach((x) => {
+        x.classList.toggle('on', x === b);
+        x.setAttribute('aria-checked', String(x === b));
+      });
+      screen.querySelector('.level p')!.textContent = about(b.dataset.level === 'senior');
+    });
+    screen.querySelector('.wall-tabs')!.addEventListener('keydown', (ev) => {
+      const e = ev as KeyboardEvent;
+      const i = tabs.indexOf(e.target as HTMLElement);
+      const to = { ArrowRight: (i + 1) % tabs.length, ArrowLeft: (i + tabs.length - 1) % tabs.length, Home: 0, End: tabs.length - 1 }[e.key];
+      if (i < 0 || to === undefined) return;
+      e.preventDefault();
+      show(to);
+      tabs[to]!.focus();
+    });
   }
 
   /**
    * A closed case's file: how it went, and its parts, so a player can go back to one scene (or to where the extras they
    * missed are) without playing the rest. Resolves with "start", "part:N" or "back".
    */
-  caseFile(f: { id: string; label: string; title: string; tagline: string; best: number; max: number; culprit?: string; fix?: string; extras?: [number, number]; parts: { kind: string; text: string; missing: number }[]; /** This case has a saved game, which a new run replaces. */ saved?: boolean }): Promise<string> {
+  caseFile(f: { id: string; label: string; title: string; tagline: string; best: number; max: number; culprit?: string; senior?: boolean; fix?: string; extras?: [number, number]; parts: { kind: string; text: string; missing: number }[]; /** This case has a saved game, which a new run replaces. */ saved?: boolean }): Promise<string> {
     const grade = f.best ? RATINGS[Math.round((f.best / f.max) * 5)] : undefined;
     const facts = [
-      grade ? `<div><dt>Verdict</dt><dd>${esc(grade)} · Credibility ${f.best} of ${f.max}</dd></div>` : '',
+      grade ? `<div><dt>Verdict</dt><dd>${esc(grade)} · Credibility ${f.best} of ${f.max}${f.senior ? ' · closed on Senior' : ''}</dd></div>` : '',
       f.culprit ? `<div><dt>Culprit</dt><dd>${esc(f.culprit)}</dd></div>` : '',
       f.fix ? `<div><dt>Shipped</dt><dd>${esc(f.fix)}</dd></div>` : '',
       f.extras ? `<div><dt>Extras</dt><dd>${f.extras[0]} of ${f.extras[1]} found</dd></div>` : '',
     ].join('');
     return this.screenWith(`
       <div class="select-screen file-screen">
+        ${this.behind(coverArt(f.id))}
+        ${this.pageHead(f.title, `Case ${esc(f.label)} · closed`, true)}
+        <div class="cols"><div class="sum">
         ${coverImg(f.id)}
-        <div class="kicker">Case ${esc(f.label)} · closed</div>
-        <h2 class="long">${esc(f.title)}</h2>
         <p class="note">${esc(f.tagline)}</p>
         ${facts ? `<dl class="facts">${facts}</dl>` : ''}
         ${f.saved ? '<p class="fine">You have a saved game in this case. Playing from here replaces it.</p>' : ''}
         <button type="button" data-go="start" class="again" data-autofocus>Play from the start</button>
+        </div><div class="go">
         <h3 id="parts-h">Or go to a part</h3>
         <p class="fine">Full Credibility, and everything you would hold by then. Your grade stays as it is.</p>
         <ol class="parts" aria-labelledby="parts-h">${f.parts.map((p, i) => `<li><button type="button" data-go="part:${i}"><span class="n" aria-hidden="true">${i + 1}</span><span class="k">${esc(p.kind)}</span><span class="x">${esc(p.text)}</span>${p.missing ? `<span class="left">★ ${p.missing} extra${p.missing === 1 ? '' : 's'} to find</span>` : ''}</button></li>`).join('')}</ol>
-        <button type="button" data-go="back" class="back">← Back</button>
+        </div></div>
       </div>`);
   }
 
@@ -3886,8 +4116,8 @@ export class View {
     const heard = overheard?.heard ?? [];
     await this.screenWith(`
       <div class="select-screen dict-screen">
-        <h2>Data Dictionary</h2>
-        <div class="kicker">Close a case to define its term</div>
+        ${this.behind(backgroundArt('finance'))}
+        ${this.pageHead('Data Dictionary', `${entries.filter((e) => e.entry).length} of ${entries.length} terms defined.${entries.some((e) => !e.entry) ? ' Close a case to define its term.' : ''}`)}
         <dl class="dict">
           ${entries.map((e) => (e.entry ? `<div class="entry"><dt>${esc(e.entry.term)} <small>${esc(e.label)}</small></dt><dd>${esc(e.entry.def)}</dd></div>` : `<div class="entry locked"><dt>? ? ? <small>${esc(e.label)}</small></dt><dd>Undefined. Like most of the metrics.</dd></div>`)).join('')}
         </dl>
@@ -3895,7 +4125,6 @@ export class View {
         <h3 class="overheard-h">Overheard <span class="prog">${heard.length} of ${overheard.total}</span></h3>
         <p class="note">Definitions witnesses gave on the stand, when you made them. Tap an underlined word in a statement to hear one.</p>
         <ul class="overheard">${heard.length ? heard.map((h) => `<li><q>${esc(h.text)}</q><span>${esc(h.who)}, defining “${esc(h.word)}” · ${esc(h.label)}</span></li>`).join('') : '<li class="none">Nothing overheard yet. Witnesses start defining things in Series AI.</li>'}</ul>` : ''}
-        <button type="button" data-go="back" class="back">← Back</button>
       </div>`);
   }
 
@@ -3937,11 +4166,10 @@ export class View {
     const teams = org.map((t) => `<section class="team"><div class="kicker">${esc(t.team)}</div><p class="tnote">${esc(t.note)}</p><div class="people">${t.people.map(card).join('')}</div></section>`).join('');
     await this.screenWith(`
       <div class="select-screen org-screen">
-        <h2>Org Chart</h2>
-        <div class="kicker">Everyone you have met <span class="prog">${known} of ${total}</span></div>
-        <p class="note">Close cases to meet more people. Tap an outfit to see it.</p>
+        ${this.behind(backgroundArt('bullpen'))}
+        ${this.pageHead('Org Chart', `Everyone you have met <span class="prog">${known} of ${total}</span>`)}
+        <p class="note">${known < total ? 'Close cases to meet more people. ' : ''}Tap an outfit to see it.</p>
         ${teams}
-        <button type="button" data-go="back" class="back">← Back</button>
       </div>`, (root) => {
       // Outfits swap the picture, title and bio in place. The listener goes on this screen's content, not on
       // #screen itself, which outlives it: one there would pile up with every visit.
@@ -4089,8 +4317,13 @@ export class View {
       : '<div class="menu"><button type="button" data-go="ok" class="primary">Back to title</button></div>';
     // "Action items: A (owner). B (owner)." becomes a checklist. The last item is never anybody's.
     const items = text.replace(/^Action items:\s*/i, '').split(/(?<=\))\.\s*/).map((s) => s.trim().replace(/\.$/, '')).filter(Boolean);
+    // Whoever the player was stands beside the result, and looks as it went.
+    const hero = more.share?.who;
+    const cheer = hero && artFor(hero, credibility / max >= 0.6 ? 'happy' : 'normal')?.still;
     const go = await this.screenWith(`
       <div class="msg-screen win closed">
+        ${this.behind(this.roomArt('overview')[0] ?? backgroundArt('overview'))}
+        ${cheer ? `<img class="stands" src="${cheer}" alt="">` : ''}
         <div class="ruling">
         <div class="kicker">Case closed</div>
         <h1 tabindex="-1" data-autofocus>${esc(main)}${aside ? ` <small>${esc(aside)}</small>` : ''}</h1>
@@ -4264,7 +4497,8 @@ export class View {
     setHeartbeat(false);
     setMusic(music);
     return this.screenWith(`
-      <div class="msg-screen ${tone}">
+      <div class="msg-screen ${tone}${music === 'gameover' ? ' over' : ''}">
+        ${music === 'gameover' ? `${this.behind(this.roomArt('judge')[0] ?? backgroundArt('judge'))}${propArt('mug') ? `<img class="mug" src="${propArt('mug')}" alt="">` : ''}` : ''}
         <div class="kicker">${esc(kicker)}</div>
         <h1>${esc(title)}</h1>
         <p>${esc(body)}</p>
@@ -4398,6 +4632,7 @@ export class View {
     setMusic(null);
     this.setSkip(false);
     this.log = [];
+    this.tipLater = null;
     this.spot = null;
     this.shown = null;
     this.portrait.innerHTML = '';
@@ -4423,7 +4658,10 @@ export class View {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     // A held-down letter is one press, not a string of hints or presses.
     if (e.repeat && k.length === 1 && k !== ' ') return;
-    if (!this.screen.hidden) return;
+    if (!this.screen.hidden) {
+      if (e.key === 'Escape') this.screen.querySelector<HTMLElement>('.back[data-go=back]')?.click();
+      return;
+    }
     if (!this.sheet.hidden) {
       if (e.key === 'Escape') this.closeSheet();
       return;

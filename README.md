@@ -50,6 +50,8 @@ Close a case and you get a grade for the Credibility you kept, from "Vibes-based
 
 Progress saves as you go, in your browser, with no account. [Saved games](docs/SAVED-GAMES.md) says how that works and when your progress does not carry over.
 
+The case list and the menu have two difficulties. **Senior analyst** gives you three bars of Credibility instead of five, makes each hint cost a bar, and adds two items to the Evidence Drive that prove nothing. You can choose it from the first case.
+
 Once Series A is closed, the case list also has **the Monday Slide Review**. It is ten slides at a time, and some of them are honest. Tap the part that misleads, or say that the slide is fine. There is a new deck every day.
 
 ### After the story
