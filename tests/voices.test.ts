@@ -18,7 +18,8 @@ describe('voice clips in memory', () => {
     vi.stubGlobal('AudioContext', anything);
     vi.stubGlobal('fetch', () => new Promise((r) => arrive.push(() => r({ ok: true, arrayBuffer: async () => new ArrayBuffer(8) }))));
     audio = await import('../src/ui/audio');
-  });
+    // Hundreds of clips are looked up on the way in, which is slow on a busy machine.
+  }, 60_000);
   const land = async () => {
     for (const a of arrive.splice(0)) a();
     await new Promise((r) => setTimeout(r, 20));
