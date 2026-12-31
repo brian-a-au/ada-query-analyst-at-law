@@ -309,6 +309,7 @@ Series A Case 1 teaches the game outright. Before Brad testifies, Hunch names th
 - **Nothing covers what somebody says.** A tip waits until a chat is over, and an intro card leaves when the next person speaks. The dialogue is larger on a large screen, and its lines stay short enough to read.
 - **Every case has a cover.** One wide illustration tops its card on the case list and its case file. Players see it before they play, so it shows the problem and never the answer. There are no words or numbers in it, because the title is beside it.
 - **Auto-play.** Lines move on after a time that depends on their length, at three speeds. It is in the menu and on the A key, and an AUTO tag on the text box shows that it is on and stops it. There is no button in the top bar, because the bar is full on a phone. It never moves past a statement or a question, and the clock stops while the drive, a panel or another tab is open.
+- **Phones read one thing at a time.** The Evidence Drive on a phone is a list, and then the item that was tapped with the screen to itself. With both on screen, a small phone showed about a line of the item. In a puzzle the face stands for the name, so the documents get the room.
 - **Phones see the whole room while looking around.** Cropping the room picture on a tall screen hid the pins' props, so on a narrow screen the full picture sits between the HUD and the panel.
 
 ## Pre-Seed in four parts

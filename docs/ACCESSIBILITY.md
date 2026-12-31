@@ -42,6 +42,7 @@ This page has three parts. The first part lists what the game does for players w
 ### Seeing
 
 - Settings has three sizes for the dialogue text, named Normal, Large and Larger. The setting is called **Dialogue size**. It changes the text in the dialogue box only. Evidence, puzzles, the Log and the menus keep their size. On a large window, all three sizes are bigger than on a phone.
+- On a phone, the Evidence Drive shows its list or one item, so an item has the whole screen. When an item opens, focus moves to its name. Escape or **All evidence** goes back to the list, and focus returns to the same item.
 - Charts do not rely on colour alone. From the second line on, each line has its own dash pattern and its own marker shape.
 - The lines between the rows of a join are dashed when a row matches more than one, so they do not depend on colour alone.
 - Evidence you already tried on a statement is marked with the words "TRIED HERE", not only with a colour.
@@ -127,7 +128,7 @@ The aim is for Ada Query: Analyst at Law to meet the Web Content Accessibility G
 - The browser test opens every page behind the title, the bar at the top of a case, the Log, a results page and a game over, on both sizes. It runs axe on each. It checks that a page opens at its top with **Back** on screen, that the Escape key leaves it, that nothing scrolls sideways and that no words run out of a button.
 - The browser test moves the volume sliders in the Menu, on both sizes. It runs axe there, and it checks that a slider keeps focus when it moves, that its level is saved and that it fits the sheet.
 - The browser test plays one deck of the Monday Slide Review, on both sizes. It runs axe on a slide, on an answer and on the result. On every slide it checks that each part is at least 24 pixels wide and tall and that the buttons are on screen without scrolling.
-- With `--phone`, the browser test makes the same checks, axe included, at 360 by 640 with touch. This is the smallest phone that the layout is built for. It also turns the phone sideways and checks the notice.
+- With `--phone`, the browser test makes the same checks, axe included, at 360 by 640 with touch. This is the smallest phone that the layout is built for. It also turns the phone sideways and checks the notice. It checks that an item of evidence gets at least 60% of the screen height, that its buttons are at least 40 pixels wide and tall, and that no button's words in a puzzle run to a second line.
 - With `--webkit` or `--firefox`, the browser test plays in WebKit or in Firefox. On December 30, 2026 it played every case in WebKit on the phone size and in Firefox on the desktop size. Every case closed, and no check failed.
 - An earlier audit checked keyboard focus and colour contrast on the title screen, the menus and the play screens. Its fixes are in the game. Examples are the "Next line" button, the focus that moves to **Next** or **Present**, and the scrolling boxes that take focus.
 

@@ -280,6 +280,13 @@ async function playCase(id) {
         const body = document.querySelector('#puzzle .pile, #puzzle .goalpage').getBoundingClientRect();
         if (body.height < 150) bad.push(`#puzzle → only ${Math.round(body.height)}px of it shows`);
       }
+      // On a phone, the documents of a Reconcile get room to be read, and no button's words run to a second line.
+      if (vw <= 640) {
+        for (const e of document.querySelectorAll('#puzzle .rdoc')) if (e.clientHeight < 140) bad.push(`#puzzle .rdoc → only ${e.clientHeight}px of a document shows`);
+        for (const e of document.querySelectorAll('#puzzle .foot button')) if (e.checkVisibility() && e.clientHeight > 52) bad.push(`#puzzle "${e.textContent.trim()}" → its words take more than one line`);
+        const tip = document.querySelector('#stage > .case-tip'), goal = document.querySelector('#goal:not([hidden])');
+        if (tip && goal && tip.getBoundingClientRect().bottom > goal.getBoundingClientRect().top && tip.getBoundingClientRect().top < goal.getBoundingClientRect().bottom) bad.push('the tip covers the goal');
+      }
       // A journey: every card big enough to tap, and the switcher and the buttons under the row inside the window,
       // however many cards there are (the row scrolls; they must not).
       if (document.querySelector('#puzzle .jny')) {
@@ -341,6 +348,25 @@ async function playCase(id) {
     });
     await snap('drive');
     await click(`#modal li[data-id="${answer.evidence}"] button`, why);
+    // On a phone the item takes the list's place. The first time, there and back again.
+    if (phone && !seenKinds.has('drive-item')) {
+      await snap('drive-item');
+      for (const x of await page.evaluate(() => {
+        const bad = [], shown = (s) => !!document.querySelector(s)?.getClientRects().length;
+        if (shown('#modal .list')) bad.push('the list still shows beside an item');
+        const h = document.querySelector('#modal .body').clientHeight;
+        if (h < innerHeight * 0.6) bad.push(`an item of evidence gets only ${h}px of ${innerHeight}`);
+        for (const e of document.querySelectorAll('#modal header button, #modal .present-btn')) {
+          const r = e.getBoundingClientRect();
+          if (r.width < 40 || r.height < 40 || r.left < 0 || r.right > innerWidth || r.bottom > innerHeight) bad.push(`"${e.getAttribute('aria-label') ?? e.textContent}" is ${Math.round(r.width)}x${Math.round(r.height)} at ${Math.round(r.left)},${Math.round(r.top)}`);
+        }
+        return bad;
+      })) layout.push(`drive-item: ${x}`);
+      await page.keyboard.press('Escape');
+      if (!(await page.locator('#modal .list').isVisible())) layout.push('drive-item: Escape does not go back to the list');
+      if (await page.locator('#modal .present-btn').isVisible()) layout.push('drive-item: Present shows on the list, where nothing is open');
+      await click(`#modal li[data-id="${answer.evidence}"] button`, why);
+    }
     for (const [ctl, opt] of Object.entries(answer.view ?? {})) {
       const b = `#modal .recut button[data-ctl="${ctl}"][data-opt="${opt}"]`;
       if ((await page.getAttribute(b, 'aria-checked')) !== 'true') await click(b, `${why} (cut)`);
