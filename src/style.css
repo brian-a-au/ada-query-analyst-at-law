@@ -2190,3 +2190,53 @@ body:not(.no-shake) #scene.brk-C { animation: brkWhip .42s cubic-bezier(.3, 0, .
   #scene.brk::before { animation: none; opacity: 1; background-color: transparent; }
   #scene.brk #portrait :is(img.sprite, svg) { animation: none; }
 }
+
+/* ---- phones: one thing at a time ---- */
+#modal .to-list, #modal .turn { display: none; }
+.wall-screen > .level { margin-top: 18px; }
+@media (max-width: 680px) {
+  /* The Evidence Drive is the list, or the item that was tapped with the whole panel to itself. The panel keeps one height, so nothing moves under a thumb. */
+  #modal { padding: 6px; }
+  #modal .panel { height: 100%; max-height: none; }
+  #modal .panel header { padding: 4px 6px 4px 14px; }
+  #modal .panel footer { padding: 8px 12px 12px; gap: 8px; }
+  #modal .body { flex: 1; align-content: start; }
+  #modal .list { border-bottom: 0; }
+  #modal:not(.reading) :is(.detail, .present-btn) { display: none; }
+  #modal.reading :is(.list, .drive-tabs, header h2) { display: none; }
+  #modal.reading header { padding-left: 6px; }
+  #modal.reading .to-list { display: block; min-height: 44px; padding: 4px 10px; background: none; border: 0; font-weight: 800; font-size: 15px; color: #fff; }
+  #modal.reading .turn { display: flex; align-items: center; margin-left: auto; font-weight: 800; font-size: 14px; }
+  #modal.reading .turn button { width: 44px; min-height: 44px; background: none; border: 0; color: #fff; font-size: 26px; line-height: 1; }
+  #modal.reading .close { margin-left: 0; }
+  #modal .detail { padding: 12px; }
+  #modal .detail h3 { font-size: 18px; margin-bottom: 8px; }
+  #modal .detail h3:focus { outline: none; }
+  #modal .pic { max-height: 96px; margin: 0 auto 8px; }
+  #modal.reading .hint { flex-basis: 100%; font-size: 13px; line-height: 1.3; }
+  #modal.reading:not(.presenting) footer { display: none; }
+  #modal .present-btn { flex: 1; margin: 0; }
+}
+@media (max-width: 640px) {
+  #stage > .case-tip { bottom: calc(14px + var(--goal-h, 0px)); }
+  /* A puzzle: a short question, one row of buttons, and the rest of the screen for what has to be read. The face says who asks. */
+  #puzzle .q .kicker { font-size: 15px; line-height: 1.15; }
+  #puzzle .q:has(.asker) b, #puzzle .rdoc:has(.hd) h3 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  #puzzle .q p { line-height: 1.3; }
+  #puzzle .foot { gap: 6px 8px; }
+  #puzzle .foot .status { flex: 1 1 100%; font-size: 13px; line-height: 1.3; }
+  #puzzle .foot .go { flex: 1 1 170px; padding: 9px 6px; font-size: 16px; }
+  #puzzle .foot .stand { flex: 1 1 auto; }
+  #puzzle .rdoc .doc { line-height: 1.7; }
+  #puzzle .rdoc .hd { padding: 6px 10px; font-size: 12.5px; }
+  #puzzle .rdoc .bd { padding: 8px 10px 10px; }
+  #puzzle .record { padding: 8px 12px; }
+  #puzzle .record li { font-size: 13.5px; }
+  #puzzle .answers { gap: 7px; }
+  #puzzle .ans { padding: 9px 12px; font-size: 15px; }
+  /* The cards of an accusation stand side by side where their words allow. */
+  #puzzle .clue { gap: 10px; align-content: start; }
+  #puzzle .slot h3 { font-size: 18px; margin-bottom: 5px; }
+  #puzzle .slot .cards { display: flex; flex-wrap: wrap; gap: 6px; }
+  #puzzle .ccard { flex: 1 1 auto; padding: 7px 10px; font-size: 14px; }
+}

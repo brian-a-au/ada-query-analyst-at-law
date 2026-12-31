@@ -8,6 +8,15 @@ The version numbers follow [Semantic Versioning](https://semver.org/). In this g
 - The second number changes when a release adds cases or features.
 - The third number changes when a release only fixes bugs or wording.
 
+## 1.12.0
+
+The game is easier to read on a phone.
+
+- On a phone, the Evidence Drive now opens as a list. Tap an item to read it with the whole screen to itself, then go to the next one, back to the list, or present it.
+- Puzzles leave more room on a phone for the documents, the tables and the answers.
+- The tip at the start of a case no longer covers the goal on a phone.
+- A new player sees the first cases before the choice of difficulty.
+
 ## 1.11.0 (2026-12-30)
 
 Your saved game still works, and no case starts again.

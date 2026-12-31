@@ -285,6 +285,8 @@ interface LogLine {
 const WHOLE_TOP = 64;
 /** How long a full screen that arrives over the game takes no tap or click, in milliseconds. */
 const SCREEN_TAP_GUARD = 350;
+/** Where the Evidence Drive shows its list or one item, not both. The same width is in `style.css`. */
+const NARROW_DRIVE = '(max-width: 680px)';
 
 /** How long auto-play leaves a finished line up, in milliseconds: a breath, and then time for every character. */
 export const readingTime = (text: string, speed: AutoSpeed): number => (700 + text.length * 42) * { slow: 1.5, normal: 1, fast: 0.6 }[speed];
@@ -420,6 +422,15 @@ export class View {
     el('#modal .close').addEventListener('click', () => this.closeDrive());
     el('#sheet .close').addEventListener('click', () => this.closeSheet());
     this.modal.addEventListener('click', (e) => e.target === this.modal && this.closeDrive());
+    el('#modal .to-list').addEventListener('click', () => this.read(false));
+    this.modal.querySelectorAll<HTMLElement>('[data-turn]').forEach((b) =>
+      b.addEventListener('click', () => {
+        const items = [...this.list.querySelectorAll<HTMLElement>('li')];
+        const at = items.findIndex((li) => li.classList.contains('sel'));
+        items[(at + Number(b.dataset.turn) + items.length) % items.length]?.querySelector('button')?.click();
+        b.focus({ preventScroll: true });
+      }),
+    );
     this.sheet.addEventListener('click', (e) => e.target === this.sheet && this.closeSheet());
     this.presentBtn.addEventListener('click', () => {
       if (!this.selected || !this.presentHandler) return;
@@ -2160,6 +2171,8 @@ export class View {
   setGoal(text: string | null) {
     this.goal.hidden = !text;
     this.goal.textContent = text ?? '';
+    // On a phone the tip at the start of a case sits over the goal, however many lines the goal takes.
+    el('#stage').style.setProperty('--goal-h', `${text ? this.goal.offsetHeight + 8 : 0}px`);
   }
 
   setCredibility(n: number, max: number) {
@@ -3024,6 +3037,7 @@ export class View {
     this.modal.classList.toggle('presenting', presenting);
     this.hint.textContent = presenting ? `Presenting against: “${this.challenge}”` : 'Browse freely. Charts and tables can be re-cut. To use evidence, choose Present during testimony.';
     this.presentBtn.hidden = !presenting;
+    if (this.modal.classList.contains('reading')) this.read(false);
     this.list.innerHTML = '';
     this.tabs.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.tab === this.driveTab));
     (this.tabs.querySelector('[data-tab=people]') as HTMLElement).textContent = `People (${this.met.size})`;
@@ -3056,7 +3070,10 @@ export class View {
         } else if (cuts) nm.insertAdjacentHTML('beforeend', `<span class="tag tried">${cuts} ${cuts === 1 ? 'CUT' : 'CUTS'} TRIED</span>`);
       }
       (li.querySelector('.sm') as HTMLElement).textContent = ev.summary;
-      li.querySelector('button')!.addEventListener('click', () => this.select(ev.id));
+      li.querySelector('button')!.addEventListener('click', () => {
+        this.select(ev.id);
+        this.read(true);
+      });
       this.list.appendChild(li);
     }
     for (const ev of this.evidence) this.seen.add(ev.id);
@@ -3064,6 +3081,28 @@ export class View {
     this.select(this.selected && this.evidence.some((e) => e.id === this.selected) ? this.selected : this.evidence[0]?.id ?? null);
     this.syncInert();
     this.list.querySelector<HTMLElement>('li.sel button')?.focus();
+  }
+
+  /**
+   * On a phone the drive shows its list or one item, each with the whole panel to itself: `reading` is the item.
+   * A wide screen shows both side by side and has no use for the class.
+   */
+  private read(on: boolean) {
+    this.modal.classList.toggle('reading', on);
+    el('#modal .to-list span').textContent = this.driveTab === 'people' ? 'Everyone' : 'All evidence';
+    const items = [...this.list.querySelectorAll('li')];
+    el('#modal .turn .at').textContent = `${items.findIndex((li) => li.classList.contains('sel')) + 1}/${items.length}`;
+    if (!matchMedia(NARROW_DRIVE).matches) return;
+    const body = el('#modal .body');
+    body.scrollTop = 0;
+    // An item has nothing in it to focus, so the box that scrolls takes focus itself, for the arrow keys.
+    for (const [k, v] of [['tabindex', '0'], ['role', 'region'], ['aria-label', 'Evidence']] as const) on ? body.setAttribute(k, v) : body.removeAttribute(k);
+    if (on) {
+      // The name of the item, so a screen reader says what has opened.
+      const name = this.detail.querySelector<HTMLElement>('h3');
+      name?.setAttribute('tabindex', '-1');
+      name?.focus({ preventScroll: true });
+    } else this.list.querySelector<HTMLElement>('li.sel button')?.focus();
   }
 
   /** While the drive, a sheet, a full screen or a season's scene is open, nothing behind it can be reached with the keyboard. */
@@ -3089,7 +3128,10 @@ export class View {
       li.dataset.id = c.id;
       const src = face(c);
       li.innerHTML = `<button type="button"><span class="icon">${src ? `<span class="face" style="background-image:url('${src}');filter:${c.filter ?? 'none'}"></span>` : '👤'}</span><span class="nm">${esc(c.name)}</span><span class="sm">${esc(c.title)}</span></button>`;
-      li.querySelector('button')!.addEventListener('click', () => pick(c));
+      li.querySelector('button')!.addEventListener('click', () => {
+        pick(c);
+        this.read(true);
+      });
       this.list.appendChild(li);
     }
     if (people[0]) pick(people[0]);
@@ -4087,13 +4129,16 @@ export class View {
     const open = Math.max(0, seasons.findIndex((s) => s.list.some((c) => c.id === next)));
     const senior = this.store.settings.difficulty === 'senior';
     const about = (on: boolean) => (on ? 'Three bars of Credibility, hints cost one, and two more items in the drive that prove nothing.' : 'Five bars of Credibility, and hints are free.');
+    const level = head.difficulty ? `<div class="level"><div class="ctl"><span class="lab" id="level-lab">Difficulty</span><span class="seg" role="radiogroup" aria-labelledby="level-lab">${([['', 'Standard'], ['senior', 'Senior analyst']] as const).map(([v, l]) => `<button type="button" role="radio" data-level="${v}" aria-checked="${senior === !!v}" class="${senior === !!v ? 'on' : ''}">${l}</button>`).join('')}</span></div><p role="status">${about(senior)}</p></div>` : '';
+    // Before the first case is closed the choice of difficulty means nothing yet, so it waits under the files.
+    const closedAny = seasons.some((s) => s.closed > 0);
     return this.screenWith(`
       <div class="select-screen wall-screen">
         ${seasons.map((s, i) => (head.rooms?.[s.name] ? `<img class="room" data-wall="${i}" src="${head.rooms[s.name]}" alt=""${i === open ? '' : ' hidden'}>` : '')).join('')}
         <div class="wall-head page-head">
           ${this.backBtn}
           <h2${head.note ? ' class="long"' : ''}>${esc(head.title)}</h2>
-          ${head.difficulty ? `<div class="level"><div class="ctl"><span class="lab" id="level-lab">Difficulty</span><span class="seg" role="radiogroup" aria-labelledby="level-lab">${([['', 'Standard'], ['senior', 'Senior analyst']] as const).map(([v, l]) => `<button type="button" role="radio" data-level="${v}" aria-checked="${senior === !!v}" class="${senior === !!v ? 'on' : ''}">${l}</button>`).join('')}</span></div><p role="status">${about(senior)}</p></div>` : ''}
+          ${closedAny ? level : ''}
         </div>
         ${head.note ? `<p class="note">${esc(head.note)}</p>` : ''}
         ${head.review ? `<button type="button" data-go="review" class="review-card"><span class="ic" aria-hidden="true">📊</span><span class="t">The Monday Slide Review</span><span class="d">${esc(head.review)}</span></button>` : ''}
@@ -4102,6 +4147,7 @@ export class View {
           <div class="kicker">${esc(s.line ?? s.short)}${s.whole ? ' <span class="shut">Season closed</span>' : ''}</div>
           <div class="cases">${s.list.map(card).join('')}</div>
         </section>`).join('')}
+        ${closedAny ? '' : level}
       </div>`, (root) => this.wireWall(root, about));
   }
 
@@ -4774,7 +4820,11 @@ export class View {
       return;
     }
     if (!this.modal.hidden) {
-      if (e.key === 'Escape') this.closeDrive();
+      if (e.key === 'Escape') {
+        if (this.modal.classList.contains('reading') && matchMedia(NARROW_DRIVE).matches) this.read(false);
+        else this.closeDrive();
+        return;
+      }
       if (this.driveTab === 'people') return;
       if (e.key === 'Enter' && this.presentHandler) {
         // Enter presents only from the selected item (or with nothing focused). On any other button it just
@@ -4787,6 +4837,7 @@ export class View {
         }
         return;
       }
+      if (this.modal.classList.contains('reading') && matchMedia(NARROW_DRIVE).matches) return;
       // Inside an item's detail the arrow keys belong to the detail: a table that scrolls, a chart control.
       if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && !this.detail.contains(document.activeElement)) {
         const i = this.evidence.findIndex((x) => x.id === this.selected);
