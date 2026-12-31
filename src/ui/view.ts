@@ -15,7 +15,7 @@ import { onNavy } from './ink';
 import { askInstall, forgetAll, installBy, offlineState, saveAll } from './offline';
 import { BREAKS } from './breaks';
 import { REACTION_GAP, REACTION_REST, cryFor, heard, reactionFor, reactionKeys } from '../data/reactions';
-import { LEVELS, blip, canSpeak, lineSeconds, speak, type Speech, cuesInText, play, playVoice, preloadVoices, setAmbience, preloadMusic, setHeartbeat, setHeat, setMusic, setLevel, setVolume, filmCue, stopFilmCue, unlockAudio, type Cue, type Track, type Voice } from './audio';
+import { LEVELS, blip, canSpeak, lineSeconds, speak, type Speech, cuesInText, play, playVoice, caseVoices, preloadVoices, setAmbience, preloadMusic, setHeartbeat, setHeat, setMusic, setLevel, setVolume, filmCue, stopFilmCue, unlockAudio, type Cue, type Track, type Voice } from './audio';
 import type { ReviewSlide } from '../data/review';
 import { breath, pieces } from './delivery';
 import { backgroundArt, coverArt, filmArt, deskArt, exactPose, propArt, revealArt, spriteArt, titleArt } from './art';
@@ -4674,7 +4674,7 @@ export class View {
    * backgrounds ahead of time, four at a time, in the order the script uses them.
    */
   preload(c: Case, spoken: string[] = []) {
-    preloadVoices([...spoken, ...shoutsOf(c).map((s) => s.key), ...reactionKeys(new Set(Object.values(c.cast).map(callVoice)))]);
+    caseVoices([...spoken, ...shoutsOf(c).map((s) => s.key), ...reactionKeys(new Set(Object.values(c.cast).map(callVoice)))]);
     preloadMusic([trialTrack(c), 'reveal', 'puzzle']);
     const urls = new Set<string>();
     const place = (spot: Spot) => {

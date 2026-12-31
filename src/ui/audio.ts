@@ -651,17 +651,35 @@ function loadVoice(key: string): Promise<AudioBuffer | null> {
       })
       .then((a) => c.decodeAudioData(a))
       .then((buf) => {
-        voiceBuf.set(key, buf);
+        // Its case may have been left while it was on its way.
+        if (voiceLoading.get(key) === p) voiceBuf.set(key, buf);
         return buf;
       })
       .catch(() => {
         // The sting plays this time. A flaky connection gets another try the next time the line comes up.
-        voiceLoading.delete(key);
+        if (voiceLoading.get(key) === p) voiceLoading.delete(key);
         return null;
       });
     voiceLoading.set(key, p);
   }
   return p;
+}
+
+/** The clips that are decoded and in memory, for the tests. */
+export const voicesHeld = (): string[] => [...voiceBuf.keys()];
+
+/**
+ * A case is starting: fetches the clips it can use, and lets go of every other one. Decoded sound is large (about 7 MB of
+ * spoken lines a case), and an evening of cases would add up to more than a phone gives a page.
+ */
+export function caseVoices(keys: string[]) {
+  const wanted = new Set(keys.flatMap((line) => takesOf.get(line) ?? []));
+  for (const k of [...voiceLoading.keys()])
+    if (!wanted.has(k)) {
+      voiceLoading.delete(k);
+      voiceBuf.delete(k);
+    }
+  preloadVoices(keys);
 }
 
 /** Fetches the voiced callouts a case can use, so the first shout is not late. Keys are "<who>/<line>". */
