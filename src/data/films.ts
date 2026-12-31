@@ -85,3 +85,28 @@ export const FILMS: Record<Case['season'], { open: Film; close: Film }> = {
     ] },
   },
 };
+
+/** Before a caption is read, and after it, in milliseconds. */
+export const CAPTION_IN = 450;
+export const CAPTION_OUT = 350;
+
+/**
+ * How long each picture stays, in milliseconds. Together they always last until the hit in the music. A caption that
+ * takes longer to say gets more of it, and what is left over is shared out evenly.
+ */
+export function shotTimes(hit: number, said: number[]): number[] {
+  const need = said.map((s) => (s ? CAPTION_IN + s * 1000 + CAPTION_OUT : 0));
+  const total = hit * 1000;
+  const spare = total - need.reduce((a, b) => a + b, 0);
+  return spare < 0 ? need.map((n) => (total * n) / (total - spare)) : need.map((n) => n + spare / said.length);
+}
+
+/** One line under each season's name on its title card. */
+export const SEASON_LINES: Record<Case['season'], string> = {
+  A: 'Colleagues blame colleagues. The numbers are innocent.',
+  AI: 'Hunch is promoted to AI Analyst. Then it takes the stand.',
+  B: 'The investors audit every number. One dollar, from a promise to cash in the bank.',
+  X: 'Potluckr, 2013 to 2014. Four stories, told at the closing party.',
+  C: 'Everyone blames attribution. The model is innocent.',
+  D: 'The agents know everything. Nobody told them.',
+};

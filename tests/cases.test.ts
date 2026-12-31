@@ -20,13 +20,18 @@ import { PLUS } from '../src/data/plus';
 import { ALL_HANDS, APPENDIX } from '../src/data/allhands';
 import { TITLE_CAST, TITLE_CAST_NEXT, TITLE_QUIPS } from '../src/data/titles';
 import type { Answer, Case, Character, Pose, Reply, Statement, Step } from '../src/engine/types';
-import { intentProblems, joinRows, journeyProblems, pollCounts, recapProblems, shoutsOf, trialTrack, triageProblems, voiceOf, walkSteps } from '../src/engine/walk';
+import { intentProblems, joinRows, journeyProblems, pollCounts, recapProblems, shoutsOf, trialTrack, triageProblems, utterance, voiceOf, walkSteps } from '../src/engine/walk';
 import intentFixture from './fixtures/intent';
 import journeyFixture from './fixtures/journey';
 import triageFixture from './fixtures/triage';
 import { REACTIONS, cryFor, reactionFor } from '../src/data/reactions';
+import { CAPTION_IN, CAPTION_OUT, FILMS, shotTimes } from '../src/data/films';
+import { isFinale, openingLines, presiding, spokenIn, type Spoken } from '../src/data/spoken';
+import { BREAKS } from '../src/ui/breaks';
 // @ts-expect-error a plain script
-import { loudness } from '../tools/audio/gen.mjs';
+import { loudness, readable } from '../tools/audio/gen.mjs';
+// @ts-expect-error a plain script
+import { VOICES } from '../tools/audio/config.mjs';
 // @ts-expect-error a plain script
 import { PACK } from '../tools/audio/config.mjs';
 import loops from '../src/assets/audio/music/loops.json';
@@ -701,6 +706,70 @@ describe('voiced callouts', () => {
         if (takes(s.key) < need) bad.push(`${c.id}: "${s.text}" can play ${s.times} times and has ${takes(s.key)} of the ${need} recordings it needs (TAKES in tools/audio/config.mjs, then npm run voice:make)`);
       }
     expect(bad, bad.join('\n')).toEqual([]);
+  });
+});
+
+describe('lines that are said word for word', () => {
+  const dir = joinPath(ROOT, 'src/assets/audio/voice');
+  const clips = readdirSync(dir, { recursive: true }).map((f) => String(f).replaceAll('\\', '/')).filter((f) => /\/say-.*\.mp3$/.test(f));
+  const seasons = Object.keys(FILMS) as Case['season'][];
+  const all = new Map<string, Spoken>([...seasons.flatMap(openingLines), ...CASES.flatMap(spokenIn)].map((l) => [l.key, l]));
+
+  it('finds an opening for every season, an exchange for every lie and a verdict for every case', () => {
+    for (const s of seasons) expect(openingLines(s).length, s).toBe(FILMS[s].open.shots.length + 1);
+    for (const c of CASES) {
+      expect(presiding(c), `${c.id}: nobody sits in the judge's seat`).not.toBeNull();
+      const parts = spokenIn(c).map((l) => l.part);
+      expect(parts, c.id).toContain('verdict');
+      expect(parts, c.id).toContain('proof');
+      expect(parts, c.id).toContain('answer');
+    }
+  });
+  it('has a voice for whoever says one, and words that can be read aloud', () => {
+    const bad = [...all.values()].flatMap((l) => {
+      const say: string = readable(utterance(l.text));
+      return [...(VOICES[l.who] ? [] : [`${l.who} has no voice in tools/audio/config.mjs`]), ...(!say || /[*_#@]|[A-Z]{2,}\d|\d{3}-\d{4}/.test(say) ? [`${l.key}: "${say}" needs a line in READ (tools/audio/config.mjs)`] : [])];
+    });
+    expect(bad, bad.join('\n')).toEqual([]);
+  });
+  // All or nothing: a game where only some of these lines speak sounds broken. With none recorded they are all text.
+  it.skipIf(!clips.length)('has a recording of every one of them, and none of a line that has gone', () => {
+    const have = new Set(clips.map((f) => f.replace(/(\.\d+)?\.mp3$/, '')));
+    expect([...all.keys()].filter((k) => !have.has(k)), 'npm run voice:make').toEqual([]);
+    expect([...have].filter((k) => !all.has(k)), 'delete these').toEqual([]);
+  });
+  it('gives a caption that takes longer to say more of the scene, which still ends on its music', () => {
+    expect(shotTimes(15, [0, 0, 0])).toEqual([5000, 5000, 5000]);
+    const t = shotTimes(16, [6, 2, 4]);
+    expect(t.reduce((a, b) => a + b, 0)).toBeCloseTo(16000);
+    expect(t[0]).toBeGreaterThanOrEqual(6000 + CAPTION_IN + CAPTION_OUT);
+  });
+  it.skipIf(!clips.length)('has captions that can all be said before the music lands', () => {
+    const late = seasons.flatMap((s) => {
+      const said = openingLines(s).slice(0, -1).reduce((n, l) => n + statSync(joinPath(dir, `${l.key}.mp3`)).size / 8000 + (CAPTION_IN + CAPTION_OUT) / 1000, 0);
+      return said > FILMS[s].open.hit ? [`${s}: ${said.toFixed(1)}s of captions before a hit at ${FILMS[s].open.hit}s`] : [];
+    });
+    expect(late).toEqual([]);
+  });
+  it.skipIf(!clips.length)('has no recording that runs on or stops short', () => {
+    // 64 kbit a second is 8,000 bytes. A lively reader says 8 to 24 characters in that time.
+    const off = clips.flatMap((f) => {
+      const l = all.get(f.replace(/(\.\d+)?\.mp3$/, ''));
+      const s = statSync(joinPath(dir, f)).size / 8000;
+      const n = l ? readable(utterance(l.text)).length : 0;
+      return l && (s > 1.6 + n / 8 || s < n / 24) ? [`${f}: ${s.toFixed(1)}s for ${n} characters`] : [];
+    });
+    expect(off, off.join('\n')).toEqual([]);
+  });
+  it('breaks a lie in a way of its own in every season, and in a bigger one in the case that closes it', () => {
+    expect(new Set(seasons.map((s) => BREAKS[s].camera)).size).toBe(seasons.length);
+    expect(new Set(seasons.map((s) => BREAKS[s].sound)).size).toBe(seasons.length);
+    const css = readFileSync(joinPath(ROOT, 'src/style.css'), 'utf8');
+    for (const s of seasons) {
+      expect(css, s).toContain(`#scene.brk-${s}::before`);
+      expect(css, s).toContain(`.lie-${s} `);
+      expect(CASES.filter((c) => c.season === s && isFinale(c)).length, s).toBe(1);
+    }
   });
 });
 

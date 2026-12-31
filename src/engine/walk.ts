@@ -257,6 +257,26 @@ export const shoutSlug = (text: string): string =>
 /** Where a voice clip lives under `src/assets/audio/voice/`, without its extension. */
 export const shoutKey = (ch: Character, text: string): string => `${voiceOf(ch)}/${shoutSlug(text)}`;
 
+/** The words of a line that are said aloud: no stage directions and no sound cues. A line that is all in brackets is a thought, and is said whole. */
+export const utterance = (text: string): string =>
+  (/^\([^()]*\)$/.test(text.trim()) ? text.trim().slice(1, -1) : text.replace(/(^|\s)\([^()]*\)/g, ' '))
+    .replace(/\*[^*]+\*/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+/** The clip of a line that is said word for word: its first words, to know it by, and a hash of all of them, so a rewritten line never plays its old recording. */
+export const spokenKey = (voice: string, text: string): string => {
+  let h = 2166136261;
+  for (const ch of text) h = Math.imul(h ^ ch.codePointAt(0)!, 16777619) >>> 0;
+  return `${voice}/say-${shoutSlug(text).split('-').slice(0, 5).join('-').slice(0, 32)}-${h.toString(36)}`;
+};
+
+/** A verdict's title in two: the ruling, and the remark in brackets after it. */
+export const ruling = (title: string): [main: string, aside: string] => {
+  const m = /^([^(]*?)\s*(\(.*\))?$/.exec(title);
+  return [m?.[1] || title, m?.[2] ?? ''];
+};
+
 /**
  * The shape of a case script: how many top-level steps it has and what kind each is. A saved game points at a
  * step by its position, so a save only fits a script with the same shape. Changing the words of a line keeps it.

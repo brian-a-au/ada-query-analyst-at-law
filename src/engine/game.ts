@@ -1,4 +1,4 @@
-import { FILMS } from '../data/films';
+import { FILMS, SEASON_LINES } from '../data/films';
 import type { Accuse, Case, Character, ChartCrime, CrossExam, Investigate, Intent, Join, Journey, Locks, Present, Presented, Reconcile, Reply, Spot, Statement, Step, Testify, Triage, Vote } from './types';
 import { DICTIONARY } from '../data/dictionary';
 import type { Checkpoint, Store } from './save';
@@ -7,6 +7,7 @@ import { asks } from './parts';
 import { seasonRecap } from './progress';
 import { idleLine } from '../data/idle';
 import { tipsFor } from '../data/tips';
+import { isFinale, openingLines, presiding, spokenIn } from '../data/spoken';
 import { CASES, MAIN_CASES, SEASONS } from '../data/cases';
 import { Quit, type View } from '../ui/view';
 import type { Track } from '../ui/audio';
@@ -15,16 +16,6 @@ import type { Track } from '../ui/audio';
 class GameOver extends Error {}
 
 export { MAX_CREDIBILITY };
-
-/** One line under each season's name on its title card. */
-const SEASON_LINES: Record<Case['season'], string> = {
-  A: 'Colleagues blame colleagues. The numbers are innocent.',
-  AI: 'Hunch is promoted to AI Analyst. Then it takes the stand.',
-  B: 'The investors audit every number. One dollar, from a promise to cash in the bank.',
-  X: 'Potluckr, 2013 to 2014. Four stories, told at the closing party.',
-  C: 'Everyone blames attribution. The model is innocent.',
-  D: 'The agents know everything. Nobody told them.',
-};
 
 /** Runs a case script step by step. All pacing comes from awaiting the view. */
 export class Game {
@@ -119,11 +110,12 @@ export class Game {
     /** The saved game no longer fits this case: it starts over, and says why. */
     let restarted = !!saved && !from;
     let start = from;
-    this.view.preload(this.c);
+    const opens = !from && !this.c.plusOf && CASES.find((c) => c.season === this.c.season)?.id === this.c.id;
+    this.view.preload(this.c, [...spokenIn(this.c), ...(opens ? openingLines(this.c.season) : [])].map((l) => l.key));
     let resuming = !!from && from.step > 0;
     // The first case of a season opens on the season's title card.
     // The first time, a short scene leads into it.
-    if (!from && !this.c.plusOf && CASES.find((c) => c.season === this.c.season)?.id === this.c.id) {
+    if (opens) {
       const scored = await this.film('open');
       await this.view.seasonCard(this.c.season, SEASONS[this.c.season], SEASON_LINES[this.c.season], scored);
       this.view.endFilm();
@@ -278,7 +270,7 @@ export class Game {
   /** The beat before the shout that breaks a testimony: the music stops. */
   private async quiet(witness: Character) {
     this.setTrack(null);
-    await this.view.tension(witness);
+    await this.view.tension(witness, isFinale(this.c));
   }
   private async scored(track: Track, play: () => Promise<void>): Promise<void> {
     const before = this.track;
@@ -393,7 +385,7 @@ export class Game {
         this.view.setGoal(null);
         const found = this.store.foundOf(this.baseId);
         const missed = this.extras.list.filter((e) => !found.includes(e.id)).map((e) => e.label);
-        await this.view.verdict(s.title);
+        await this.view.verdict(s.title, presiding(this.c));
         // Already-closed cases have their dictionary entry, so only a first verdict announces one.
         const pick = await this.view.caseClosed(s.title, s.text, this.credibility, this.max, this.c.plusOf || this.store.isCompleted(this.baseId) ? null : (DICTIONARY[this.baseId] ?? null), {
           extras: this.extras.list.length ? { found: this.extras.list.length - missed.length, total: this.extras.list.length, missed } : null,
@@ -548,7 +540,7 @@ export class Game {
               await this.slam(a.evidence, true);
               await this.quiet(speaker);
               await this.view.shout(player, st.define.objection ?? st.objection ?? SHOUTS.objection, this.spotOf(player.id));
-              await this.view.breakdown(speaker);
+              await this.view.breakdown(speaker, text, isFinale(this.c));
               this.setTrack('reveal');
               await this.run(st.define.onCorrect ?? st.onCorrect ?? []);
               return;
@@ -578,7 +570,7 @@ export class Game {
               await this.slam(a.evidence, true);
               await this.quiet(speaker);
               await this.view.shout(player, st.objection ?? SHOUTS.objection, this.spotOf(player.id));
-              await this.view.breakdown(speaker);
+              await this.view.breakdown(speaker, text, isFinale(this.c));
               this.setTrack('reveal');
               await this.run(st.onCorrect ?? []);
               return;

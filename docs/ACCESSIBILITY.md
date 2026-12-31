@@ -55,6 +55,7 @@ This page has three parts. The first part lists what the game does for players w
 ### Motion, sound and timing
 
 - When the system asks for reduced motion, the game turns its movement down. This covers the screen shake, the idle movement of the characters, the animation of the credits, the camera in the season scenes and the way a recap card and its stamp arrive. The characters do not blink, one pose changes to the next without a fade, and the camera does not move. It also turns off phone vibration.
+- When a lie breaks, the light in the room changes and the false sentence falls apart on the screen. Nothing flashes more than three times in one second. With reduced motion, the sentence is struck out and nothing moves. The **Shake & vibration** setting also stops the camera at this moment. The sentence is hidden from screen readers, because they have already read it as testimony.
 - Settings has a switch for screen shake. The same switch covers phone vibration.
 - Settings has four volume sliders: everything, music and room tone, voices, and effects. Each is a standard range control that the arrow keys move, and it says its level as a percentage, or "Off". You can turn the music off and keep the voices. The music gets quieter while a character shouts. No sound plays before your first tap or key press.
 - In every case, a painted picture shows what really happened once the case is broken. It has a caption and a text description. It stays until you tap, press a key or press **Continue**. If Auto-play is on, it moves on after at least five seconds.
@@ -151,7 +152,7 @@ The aim is for Ada Query: Analyst at Law to meet the Web Content Accessibility G
 - A small window with a high browser zoom has the same problems as a phone held sideways, e.g., 200% zoom on a 1280 by 720 laptop. It gets no notice.
 - No setting changes the size of text outside the dialogue box. In a window larger than a laptop's, all text and all buttons grow with the window.
 - The game needs JavaScript. Without it, the page shows a short notice and nothing else.
-- Sound effects, music and voices have no captions of their own. Every shout and every spoken ruling is also shown as text. Most characters also make a short sound when their mood changes, e.g., a chuckle or a "Hmm". When a lie breaks, the witness cries out, the gallery gasps and the music changes. These sounds are not written on the screen. The picture shows the same moment with a new face, a flash and the next line, and no puzzle depends on a sound.
+- Sound effects, music and voices have no captions of their own. Every shout and every spoken ruling is also shown as text. Most characters also make a short sound when their mood changes, e.g., a chuckle or a "Hmm". When a lie breaks, the witness cries out, the gallery gasps and the music changes. These sounds are not written on the screen. The picture shows the same moment with a new face, a change of light and the next line, and no puzzle depends on a sound.
 
 ### How to report a problem
 

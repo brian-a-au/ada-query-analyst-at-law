@@ -68,6 +68,8 @@ export const VOICES = {
   sudo: { voice: 'Rasalgethi', style: 'An extremely polite robot butler, refined and smooth. Only the word or words given, nothing before or after.' },
   echo: { voice: 'Aoede', style: 'A smooth, flattering robot with a soft, glassy voice. Only the word or words given, nothing before or after.' },
   hunchlet: { voice: 'Leda', style: 'A minuscule robot, higher and squeakier than any person. Only the word or words given, nothing before or after.' },
+  // The scenes that open a season, and nothing else: somebody outside the story.
+  narrator: { voice: 'Alnilam', style: 'A dry, warm storyteller opening an episode of a courtroom comedy. Low, unhurried and deadpan, with a small smile.' },
   hunter14: {
     voice: 'Puck',
     style:
@@ -118,8 +120,62 @@ export const TAKES = {
   'ada/sample-size': [AGAIN],
   'ada/it-was-already-chosen': ['This time slower, landing hard on the word already.'],
   'hunter14/recount': [AGAIN],
+  // The verdicts that several cases share ("Not guilty!"). Their clips are named by their words too, so these are matched by who and what.
+  'skyler: Not guilty!': ['This time quicker and brighter, pleased with it.', 'This time slow and grand, enjoying each word.', 'This time matter-of-fact, already thinking about lunch.', 'This time warm, truly glad.'],
+  'skyler: Case closed!': ['This time slower, and relieved.'],
+  'observer: Reconciled!': ['This time surprised, against his own expectations.', 'This time slow and satisfied, syllable by syllable.', 'This time brisk, closing a folder.'],
+  'marge: Not guilty!': ['This time amused, like telling children that dinner is ready.'],
   'ada/chart-crime': ['This time scandalised, as if reporting a real crime.'],
 };
+
+/**
+ * The lines that are said word for word (`src/data/spoken.ts`): how each kind is said, added to who is saying it. A pose
+ * says what the face is doing, so the voice does the same.
+ */
+export const LINE = {
+  opening: 'Reading one caption over a slow picture. Clear, at a brisk talking pace with no long pauses, and a dry landing on the last words.',
+  proof: 'In a mock courtroom, laying out the piece of evidence that proves the witness wrong. Quick, crisp and sure, enjoying it, at a lively talking pace. Not shouted.',
+  answer: 'In a mock courtroom, one second after their own testimony fell apart. A comic performance, big but believable, at a lively talking pace.',
+  verdict: 'Giving the verdict from the bench to a full room. Loud, clear and final, with weight on every word.',
+  aside: 'A dry remark after the verdict, quieter, with a perfectly straight face.',
+};
+export const FACE = {
+  shock: 'Aghast, the voice jumping up.',
+  sweat: 'Nervous, caught out and talking fast.',
+  happy: 'Bright and pleased.',
+  smug: 'Dry and a little pleased with themselves.',
+  think: 'Slower, working it out.',
+  glitch: 'Glitching, flat and too fast, like a machine that is failing.',
+  sorry: 'Small and sheepish.',
+};
+
+/** What the speech model reads in place of something a person would not say letter by letter. Tried in order. */
+export const READ = [
+  ['FINAL_v7_REAL_USE_THIS.xlsx', 'Final, version seven, real, use this, dot X L S X'],
+  ['customers_final_v2_USE_THIS', 'customers, final, version two, use this'],
+  ['coalesce(service_start_date, signed_date)', 'coalesce: service start date, signed, date'],
+  [/#([a-z]+)-([a-z]+)/g, 'the $1 $2 channel'],
+  [/#([a-z]+)/g, 'the $1 channel'],
+  ['@potluckr.com', 'at potlucker dot com'],
+  ['Potluckr', 'Potlucker'],
+  [/\bSade\b/g, 'Shah-day'],
+  [/\bHalden\b/g, 'Hallden'],
+  [/\bRemi\b/g, 'Remy'],
+  ["Brightwell's scanner", "Brightwell's, scanner"],
+  ['at asdf.com', 'at A S D F dot com'],
+  [/\basdfs\b/g, 'A S D Fs'],
+  [/\basdf\b/g, 'A S D F'],
+  ['555-0142', 'five five five, oh one four two'],
+  ['LinkGuard/3.1', 'Link Guard, three point one'],
+  ['$12.0M', 'twelve million dollars'],
+  ['SETUP-FEE-01', 'setup fee oh one'],
+  [/ACC-0(\d)(\d\d)/g, 'account $1 $2'],
+  ['a7f3', 'A seven F three'],
+  ['HUSTLE100', 'Hustle one hundred'],
+  ['TODO: prepayments??', 'To do: prepayments?'],
+  ['NULL', 'null'],
+  [/!!+/g, '!'],
+];
 
 /** Added to the style for a callout that is a question ("SAMPLE SIZE?!"). */
 export const QUESTION_STYLE = 'Incredulous, rising sharply at the end.';
@@ -138,6 +194,6 @@ export const SAY = {
 
 /**
  * Packing: how loud a callout and a spoken reaction are (LUFS, the loudest 400 milliseconds), the highest a sample may go
- * (1 is full scale), how much quiet is kept around the sound, and the longest pause left inside a cry. `npm run sound:levels` measures them in the game's mix.
+ * (1 is full scale), how much quiet is kept around the sound, and the longest pause left inside a cry and inside a caption. `npm run sound:levels` measures them in the game's mix.
  */
-export const PACK = { callout: -11.5, reaction: -16, peak: 0.92, headMs: 15, tailMs: 70, pauseMs: 120, maxSeconds: 4 };
+export const PACK = { callout: -11.5, reaction: -16, line: -15, peak: 0.92, headMs: 15, tailMs: 70, pauseMs: 120, captionPauseMs: 400, maxSeconds: 4 };

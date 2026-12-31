@@ -1,6 +1,7 @@
 import type { Film } from '../data/films';
+import { CAPTION_IN, shotTimes } from '../data/films';
 import type { Case, Character, ChartView, Evidence, Insight, JoinTable, Journey, Paper, Pose, Presented, Slide, Spot, Touch, UpcomingCase } from '../engine/types';
-import { answerKey, creditText, insightHolds, joinRows, pileKey, shoutKey, shoutsOf, trialTrack, voiceOf as callVoice, walkSteps, type ModelTab, type RecapShow } from '../engine/walk';
+import { answerKey, creditText, insightHolds, joinRows, pileKey, shoutKey, shoutsOf, spokenKey, ruling, trialTrack, voiceOf as callVoice, walkSteps, type ModelTab, type RecapShow } from '../engine/walk';
 import { levelsOf, readCopy, type AutoSpeed, type SaveCopy, type Store, type TextSpeed } from '../engine/save';
 import { portraitSVG } from './portraits';
 import { backgroundSVG, deskSVG, EMPTY, MIRRORED, ROOM_BASE, ROOM_DESK, ROOM_MOOD, ROOM_SEATS, ROOM_WHOLE, roomDrawn } from './scenes';
@@ -12,8 +13,9 @@ import { Camera } from './camera';
 import { fit, watchFit } from './fit';
 import { onNavy } from './ink';
 import { askInstall, forgetAll, installBy, offlineState, saveAll } from './offline';
-import { REACTION_GAP, REACTION_REST, cryFor, reactionFor, reactionKeys } from '../data/reactions';
-import { LEVELS, blip, cuesInText, play, playVoice, preloadVoices, setAmbience, preloadMusic, setHeartbeat, setHeat, setMusic, setLevel, setVolume, filmCue, stopFilmCue, unlockAudio, type Cue, type Track, type Voice } from './audio';
+import { BREAKS } from './breaks';
+import { REACTION_GAP, REACTION_REST, cryFor, heard, reactionFor, reactionKeys } from '../data/reactions';
+import { LEVELS, blip, canSpeak, lineSeconds, speak, type Speech, cuesInText, play, playVoice, caseVoices, preloadVoices, setAmbience, preloadMusic, setHeartbeat, setHeat, setMusic, setLevel, setVolume, filmCue, stopFilmCue, unlockAudio, type Cue, type Track, type Voice } from './audio';
 import type { ReviewSlide } from '../data/review';
 import { breath, pieces } from './delivery';
 import { backgroundArt, coverArt, filmArt, deskArt, exactPose, propArt, revealArt, spriteArt, titleArt } from './art';
@@ -286,12 +288,6 @@ const SCREEN_TAP_GUARD = 350;
 
 /** How long auto-play leaves a finished line up, in milliseconds: a breath, and then time for every character. */
 export const readingTime = (text: string, speed: AutoSpeed): number => (700 + text.length * 42) * { slow: 1.5, normal: 1, fast: 0.6 }[speed];
-
-/** A verdict's title in two: the ruling, and the remark in brackets after it. */
-const ruling = (title: string): [string, string] => {
-  const m = /^([^(]*?)\s*(\(.*\))?$/.exec(title);
-  return [m?.[1] || title, m?.[2] ?? ''];
-};
 
 /** Falling paper for a verdict, always the same. */
 const confetti = (n: number) => Array.from({ length: n }, (_, i) => `<i style="left:${(i * 37) % 100}%;animation-delay:${(i % 7) * 0.18}s;background:${['#ffd43b', '#ff6b6b', '#69f08b', '#22b8cf', '#da77f2'][i % 5]}"></i>`).join('');
@@ -1460,6 +1456,14 @@ export class View {
     el('#app').appendChild(card); // over the stage and the dialogue box, so on a phone it fills the screen
     // After an opening scene the card lands on its music, which needs no sting, and stays while it rings.
     if (!scored) play('season');
+    // The narrator says the line under the name, once the name has landed, and the card stays until they are done.
+    let ends = 0;
+    const saying = window.setTimeout(() => void speak(spokenKey('narrator', line)).then((s) => {
+      if (!s) return;
+      if (!card.isConnected || card.classList.contains('out')) return s.stop();
+      this.voice(s);
+      ends = performance.now() + s.seconds * 1000 + 700;
+    }), this.skipping ? 1e6 : 1100);
     await new Promise<void>((r, reject) => {
       const off = () => {
         clearTimeout(t);
@@ -1484,10 +1488,17 @@ export class View {
         card.remove();
         reject(new Quit());
       };
-      const t = window.setTimeout(done, this.skipping ? 900 : scored ? 4800 : 3400);
+      let t = window.setTimeout(function over() {
+        const left = ends - performance.now();
+        if (left > 0) t = window.setTimeout(over, left);
+        else done();
+      }, this.skipping ? 900 : scored ? 4800 : 3400);
       card.addEventListener('click', done);
       window.addEventListener('keydown', key, true);
       this.waits.add(stop);
+    }).finally(() => {
+      clearTimeout(saying);
+      this.hush();
     });
     card.classList.add('out');
     window.setTimeout(() => card.remove(), 450);
@@ -1522,16 +1533,19 @@ export class View {
       return img.decode().then(() => img);
     };
     let left = false;
+    const line = (text: string) => spokenKey('narrator', text);
+    preloadVoices(film.shots.map((s) => line(s.caption)));
     try {
       const late = <T>(p: Promise<T>, ms: number) => Promise.race([p, new Promise<null>((r) => window.setTimeout(() => r(null), ms))]);
-      const [images, start] = await Promise.all([late(Promise.all(pics.map((p) => load(p!))).catch(() => null), 6000), late(filmCue(film.music), 6000)]);
+      const [images, start, said] = await Promise.all([late(Promise.all(pics.map((p) => load(p!))).catch(() => null), 6000), late(filmCue(film.music), 6000), Promise.all(film.shots.map((s) => lineSeconds(line(s.caption))))]);
       if (!images) return false;
       this.checkQuit();
       start?.();
-      const each = (film.hit * 1000) / film.shots.length;
+      const times = shotTimes(film.hit, said);
       const caption = box.querySelector<HTMLElement>('.caption')!;
       for (const [i, shot] of film.shots.entries()) {
         const img = images[i]!;
+        const each = times[i]!;
         img.className = `shot ${shot.move}`;
         img.style.setProperty('--at', `${shot.focus[0]}% ${shot.focus[1]}%`);
         img.style.setProperty('--to', `${shot.to ?? shot.focus[0]}% ${shot.focus[1]}%`);
@@ -1544,7 +1558,13 @@ export class View {
         caption.style.animation = 'none';
         void caption.offsetWidth;
         caption.style.animation = '';
-        if ((await this.filmBeat(box, each)) === 'skip') {
+        // The narrator reads the caption once the picture has had a moment. The next shot, or Skip, stops them.
+        const at = window.setTimeout(() => void speak(line(shot.caption)).then((s) => (box.isConnected && !left && caption.textContent === shot.caption ? this.voice(s) : s?.stop())), CAPTION_IN);
+        const how = await this.filmBeat(box, each).finally(() => {
+          clearTimeout(at);
+          this.hush();
+        });
+        if (how === 'skip') {
           left = true;
           return false;
         }
@@ -2223,33 +2243,62 @@ export class View {
   }
 
   /** The right evidence is on the desk, and nobody has said a word yet: the camera closes in and the room goes quiet. */
-  async tension(who: Character) {
+  async tension(who: Character, finale = false) {
     this.checkQuit();
     if (this.skipping) return;
     this.setSpot('witness');
     if (this.shown?.id !== who.id) this.show(who, 'normal', 'witness');
     play('tension');
     this.scene.classList.add('tense');
-    this.camera.move(1, 0.95);
+    // The case that closes a season holds its breath longer.
+    const ms = finale ? 1600 : 950;
+    this.camera.move(finale ? 1.15 : 1, ms / 1000);
+    if (finale) window.setTimeout(() => this.scene.classList.contains('tense') && play('tension'), 700);
     try {
-      await this.wait(950);
+      await this.wait(ms);
     } finally {
       this.scene.classList.remove('tense');
     }
   }
 
-  /** A lie breaks: the witness reels, the room flashes, something falls over in the sound. */
-  async breakdown(who: Character) {
+  /** The sentence that has just been proved false, over the desk, about to come apart. */
+  private lie(text: string, stamp: string | undefined, finale: boolean) {
+    document.querySelector('#stage > .lie')?.remove();
+    const box = document.createElement('div');
+    box.className = `lie lie-${this.season}${finale ? ' finale' : ''}`;
+    // It was read out as testimony a moment ago.
+    box.setAttribute('aria-hidden', 'true');
+    // Each half is the whole sentence with the other half cut away, so the two fit together until they part.
+    const half = `<p>${esc(text)}</p>`;
+    box.innerHTML = `<div class="half a">${half}</div><div class="half b">${half}</div>${finale ? `<div class="half c">${half}</div><div class="half d">${half}</div>` : ''}${stamp ? `<b class="stamp">${esc(stamp)}</b>` : ''}`;
+    el('#stage').appendChild(box);
+    window.setTimeout(() => box.remove(), finale ? 2600 : 1900);
+  }
+
+  /** A lie breaks, in its season's way (`breaks.ts`): the light, the camera, the sound, the sentence, and the witness reeling. */
+  async breakdown(who: Character, text = '', finale = false) {
     this.checkQuit();
     // A witness's own picture of falling apart, if it exists. Never a wearer's: a costume would lose its costume.
     this.show(who, exactPose(who.art ?? who.id, 'broken') ? 'broken' : 'shock', 'witness');
-    play('breakdown');
-    if (this.store.settings.shake) this.camera.hit();
+    const how = BREAKS[this.season];
+    if (finale && !this.skipping) play('breakFinale');
+    play(how.sound);
+    if (this.store.settings.shake) this.camera[how.camera]();
+    if (text && !this.skipping) this.lie(text, how.stamp, finale);
+    // How long it lasts follows the witness's cry. The light and the sway are timed to it (`--brk`).
+    const cry = this.skipping ? null : cryFor(callVoice(who));
+    const lasts = (long: number) => Math.min(Math.max(finale ? 1700 : 900, long * 1000), finale ? 1900 : 1500);
+    this.scene.style.setProperty('--brk', `${this.skipping ? 300 : 220 + lasts(0)}ms`);
+    // The room's own cut and the witness's fade-in are over. Left on, they would play again when this one is taken off.
+    this.scene.classList.remove('pan-l', 'pan-r', 'fade', ...[...this.scene.classList].filter((c) => c.startsWith('brk')));
+    this.portrait.classList.remove('enter', 'jolt');
+    void this.scene.offsetWidth;
+    this.scene.classList.add('brk', `brk-${this.season}`, ...(finale ? ['brk-finale'] : []));
     this.buzz([60, 40, 60, 40, 180]);
     this.speedlines.classList.remove('show');
     void this.speedlines.offsetWidth;
-    this.speedlines.classList.add('show');
-    this.doFlash('white');
+    if (how.flash || finale) this.speedlines.classList.add('show');
+    if (how.flash) this.doFlash('white');
     this.portrait.classList.remove('breakdown');
     void this.portrait.offsetWidth;
     this.portrait.classList.add('breakdown');
@@ -2260,14 +2309,15 @@ export class View {
       if (this.skipping) await this.wait(300);
       else {
         await this.wait(220);
-        const cry = cryFor(callVoice(who));
         const long = cry ? playVoice(cry, LEVELS.cry, 0.5) : 0;
-        await this.wait(Math.min(Math.max(780, (long || 0) * 1000), 1500));
+        await this.wait(lasts(long || 0));
         play('uproar');
       }
     } finally {
       this.portrait.classList.remove('breakdown');
       this.speedlines.classList.remove('show');
+      this.scene.classList.remove('brk', `brk-${this.season}`, 'brk-finale');
+      document.querySelector('#stage > .lie')?.classList.add('gone');
     }
   }
 
@@ -2488,16 +2538,50 @@ export class View {
     for (const cue of cuesInText(text)) play(cue);
     // A ruling from the bench knocks the gavel: "Order!", "Overruled", "Sustained", said from the judge's seat.
     if (who && (spot ?? who.spot) === 'judge' && /^(Order|Overruled|Sustained)\b/.test(text)) play('gavel');
-    this.reactAloud(who, text, pose, spot);
-    await this.type(text, this.textClass(who, text), !!who, voiceOf(who));
+    const speech = await this.sayAloud(who, text, spot);
+    if (!speech) this.reactAloud(who, text, pose, spot);
+    await this.type(text, this.textClass(who, text), !!who, voiceOf(who), false, speech?.seconds);
     this.log.push({ who, name: who?.name ?? '', text, cls: this.textClass(who, text) });
     // Skip switched on while this line was typing: it goes too, like a line already waiting.
     if (this.skipping) {
+      this.hush();
       await this.wait(90);
       this.checkQuit();
       return;
     }
-    await this.waitAdvance();
+    try {
+      await this.waitAdvance();
+    } finally {
+      this.hush();
+    }
+  }
+
+  /** The line being said aloud, and when it will be over. */
+  private speech: (Speech & { until: number }) | null = null;
+
+  /** Says a line that has a recording of its own (`src/data/spoken.ts`). Nobody is heard in Slack. */
+  private async sayAloud(who: Character | null, text: string, spot?: Spot): Promise<Speech | null> {
+    this.hush();
+    if (!who || (spot ?? this.spot) === 'slack') return null;
+    const key = spokenKey(heard(callVoice(who)), text);
+    if (!canSpeak(key)) return null;
+    return this.voice(await speak(key, SIDE[spot ?? this.spot ?? 'witness'] ?? 0));
+  }
+
+  private voice(s: Speech | null): Speech | null {
+    this.hush();
+    // The player may have left while the clip was on its way.
+    if (s && this.quitRequested) s.stop();
+    else if (s) this.speech = { ...s, until: performance.now() + s.seconds * 1000 };
+    return s;
+  }
+
+  /** The player has moved on: whoever is speaking stops, and their mouth closes. */
+  private hush() {
+    if (!this.speech) return;
+    this.speech.stop();
+    this.speech = null;
+    this.portrait.classList.remove('talking');
   }
 
   /** A small note while the cases are still on their way, for a player quicker than their connection. */
@@ -2603,11 +2687,14 @@ export class View {
     return text.startsWith('(') ? 'thought' : '';
   }
 
-  private type(text: string, cls: string, talking: boolean, voice: Voice | null = null, instant = false): Promise<void> {
+  private type(text: string, cls: string, talking: boolean, voice: Voice | null = null, instant = false, said = 0): Promise<void> {
     this.text.className = cls;
     this.text.textContent = '';
     this.box.classList.remove('waiting');
-    const ms = instant ? 0 : SPEED_MS[this.store.settings.textSpeed];
+    const speed = this.store.settings.textSpeed;
+    // A line that is said aloud is typed as it is said, unless the player likes their text faster than that.
+    const paced = said && (speed === 'slow' || speed === 'normal') ? Math.min(70, Math.max(14, (said * 940) / [...text].reduce((n, _, i) => n + breath(text, i), 0))) : 0;
+    const ms = instant ? 0 : paced || SPEED_MS[speed];
     if (talking && cls !== 'thought') this.portrait.classList.add('talking');
     return new Promise((resolve, reject) => {
       let i = 0;
@@ -2619,7 +2706,13 @@ export class View {
         clearTimeout(timer);
         // Shouted words keep their look once the line is out, however it got there.
         this.text.replaceChildren(...(cls === 'testimony' ? [text] : pieces(text).map((p) => (p.loud ? Object.assign(document.createElement('em'), { className: 'loud said', textContent: p.text }) : p.text))));
-        this.portrait.classList.remove('talking');
+        // All of the words are out. Whoever is still saying them goes on moving their mouth.
+        const left = this.speech ? this.speech.until - performance.now() : 0;
+        const now = this.speech;
+        if (left > 80 && talking && cls !== 'thought') {
+          this.portrait.classList.add('talking');
+          window.setTimeout(() => this.speech === now && this.portrait.classList.remove('talking'), left);
+        } else this.portrait.classList.remove('talking');
         this.advanceHandler = null;
         this.finishTyping = null;
         this.rejectCurrent = null;
@@ -2662,7 +2755,7 @@ export class View {
         if (p.loud && !p.said.data) p.box.className = 'loud';
         p.said.data = p.text.slice(0, i - from);
         p.ahead.textContent = p.text.slice(i - from);
-        if (voice && /[\p{L}\p{N}]/u.test(text[i - 1] ?? '')) blip(voice, p.loud);
+        if (voice && !said && /[\p{L}\p{N}]/u.test(text[i - 1] ?? '')) blip(voice, p.loud);
         if (i >= text.length) return finish();
         const rest = breath(text, i);
         // The mouth closes while the speaker takes a breath.
@@ -2694,7 +2787,7 @@ export class View {
    */
   private autoAdvance(line: () => void) {
     if (!this.store.settings.auto) return;
-    let left = readingTime(this.text.textContent ?? '', this.store.settings.auto);
+    let left = Math.max(readingTime(this.text.textContent ?? '', this.store.settings.auto), this.speech ? this.speech.until - performance.now() + 450 : 0);
     let last = performance.now();
     const tick = () => {
       const speed = this.store.settings.auto;
@@ -4216,7 +4309,7 @@ export class View {
    * The verdict, said out loud in the room: the words land one at a time with the gavel, and then the gallery is on its
    * feet. A tap goes straight on. The results page comes next (`caseClosed`).
    */
-  async verdict(title: string) {
+  async verdict(title: string, judge: Character | null = null) {
     this.checkQuit();
     if (this.skipping) return;
     const [main, aside] = ruling(title);
@@ -4262,7 +4355,12 @@ export class View {
     try {
       setMusic(null);
       this.camera.move(0.9, 0.8);
+      const mouth = judge ? heard(callVoice(judge)) : '';
+      preloadVoices([spokenKey(mouth, main), spokenKey(mouth, aside.slice(1, -1))]);
       await pause(650);
+      // Whoever presides says it, and the words land as they are said.
+      const said = !over && mouth ? this.voice(await speak(spokenKey(mouth, main))) : null;
+      const beat = said ? Math.min(620, Math.max(300, (said.seconds * 1000) / words.length)) : 460;
       for (const [i, b] of [...box.querySelectorAll('b')].entries()) {
         if (over) break;
         b.classList.add('on');
@@ -4273,14 +4371,23 @@ export class View {
           this.doFlash('white');
           play('verdict');
         }
-        await pause(i === words.length - 1 ? 420 : 460);
+        await pause(i === words.length - 1 ? Math.max(420, this.speech ? this.speech.until - performance.now() + 120 : 0) : beat);
       }
       if (over) return;
+      // The remark after it, before anybody claps.
+      const dry = aside && mouth ? await speak(spokenKey(mouth, aside.slice(1, -1))) : null;
+      if (dry) {
+        box.classList.add('aside-on');
+        this.voice(dry);
+        await pause(dry.seconds * 1000 + 200);
+        if (over) return;
+      }
       play('applause');
       box.classList.add('cheer');
       box.querySelector('.confetti')!.innerHTML = confetti(44);
       await pause(1700);
     } finally {
+      this.hush();
       box.remove();
     }
   }
@@ -4566,8 +4673,8 @@ export class View {
    * mid-sentence. This walks a case's script and fetches just that case's sprites and
    * backgrounds ahead of time, four at a time, in the order the script uses them.
    */
-  preload(c: Case) {
-    preloadVoices([...shoutsOf(c).map((s) => s.key), ...reactionKeys(new Set(Object.values(c.cast).map(callVoice)))]);
+  preload(c: Case, spoken: string[] = []) {
+    caseVoices([...spoken, ...shoutsOf(c).map((s) => s.key), ...reactionKeys(new Set(Object.values(c.cast).map(callVoice)))]);
     preloadMusic([trialTrack(c), 'reveal', 'puzzle']);
     const urls = new Set<string>();
     const place = (spot: Spot) => {
