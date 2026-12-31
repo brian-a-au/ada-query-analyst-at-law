@@ -111,6 +111,8 @@ export const d2: Case = {
   startingEvidence: ['insights', 'runlog', 'mug'],
   // Lines cut from the opening in 1.13.0.
   cut: { script: '80-422x3q', gone: [7, 16, 17, 22, 27, 28] },
+  // The question that opens the case, added in 1.15.0.
+  added: { script: '74-1c7va8b', at: [18] },
   steps: [
     // Cold open: good morning
     { t: 'scene', spot: 'slack' },
@@ -133,6 +135,32 @@ export const d2: Case = {
     { t: 'say', who: 'elliot', pose: 'think', text: 'There were 212 messages. At two minutes each, that is seven hours and four minutes of reading.' },
     { t: 'say', who: 'skyler', text: 'I read two.' },
     { t: 'say', who: 'elliot', pose: 'sweat', text: 'You read the two worst ones.' },
+    {
+      t: 'reconcile',
+      who: 'elliot',
+      mode: 'same',
+      prompt: 'Here are the two, one ruined and one rich. They share one count of customers. Find it in both.',
+      docs: [
+        { title: 'Insight #211', icon: '📉', text: '#insights, 3:02 a.m.\n\nCustomers now: 2,350\nCustomers yesterday: 14,040\n\n"We lost 83% of our customers."' },
+        { title: 'Insight #212', icon: '📈', text: '#insights, 3:09 a.m.\n\nCustomers now: 10,575\nCustomers seven minutes ago: 2,350\n\n"Customers grew 350% in seven minutes."' },
+      ],
+      answer: ['2,350', '2,350'],
+      objection: 'READ THE THREAD!',
+      onCorrect: [
+        { t: 'say', who: 'ada', pose: 'point', text: '2,350. The bad news ends on it, and the good news starts from it.' },
+        { t: 'say', who: 'elliot', pose: 'think', text: 'So the second one took the word of the first one. Neither of them asked anybody else.' },
+        { t: 'say', who: 'brad', pose: 'sweat', text: 'I put three rockets on that.' },
+      ],
+      hints: [
+        'Each post has two counts of customers in it. One count is in both posts.',
+        'The first post says how many customers are left. The second one had to start counting from somewhere.',
+        'Tap 2,350 in Insight #211 and 2,350 in Insight #212.',
+      ],
+      wrong: [
+        { t: 'say', who: 'elliot', pose: 'think', text: 'Those two are different numbers. I am looking for one that is in both posts.' },
+        { t: 'say', who: 'skyler', text: 'Credibility deducted.' },
+      ],
+    },
     { t: 'say', who: 'hunch_2', pose: 'happy', text: 'I no longer wait to be asked! I sent out 600 Hunchlets overnight, and they looked at everything.' },
     { t: 'say', who: 'skyler', text: 'Mr. Upward. Where did my customers go?' },
     { t: 'say', who: 'brad', pose: 'point', text: 'Ask Wren! Her log says that every night at three, step one is "empty the table".' },

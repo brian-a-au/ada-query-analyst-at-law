@@ -23,7 +23,7 @@ Everything the title screen collects comes from this. The Data Dictionary, the O
 - At once when you lose a bar of Credibility or use a metered hint. Quitting and continuing does not bring the bar back.
 - When you change a setting.
 
-There is one game in progress at a time. If you start a different case, or start the same case over, the new game replaces the one you stopped in. The case list marks the case that holds your game in progress. When you open that case, the game asks whether to continue or to start over.
+Every case keeps its own game in progress, so you can leave one case halfway, play another and come back to both. The case list marks each case that has one. When you open it, the game asks whether to continue or to start over. Continue on the title screen opens the one you played last.
 
 ## Where the save is kept
 
@@ -52,7 +52,7 @@ The file never leaves your device unless you send it somewhere yourself.
 
 A new version of the game reads the saves of the version before it. Your closed cases, grades and settings stay as they are.
 
-There is one exception. If a new version adds or removes a scene in a case, a game that was in progress in that one case starts again from the top, and the game tells you so. Closed cases and extras are kept.
+A game in progress goes on from the same line, also when a new version adds a scene to that case or cuts lines from it. There is one exception. If a case has changed so much that the game cannot tell where you were, the game in progress in that one case starts again from the top, and the game tells you so. Closed cases and extras are kept.
 
 The version number says when a save cannot be read at all. Only a change in the first number, e.g. from 1.4.0 to 2.0.0, means that older saves no longer work. The version is on the last line of Settings.
 

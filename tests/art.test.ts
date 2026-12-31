@@ -4,8 +4,9 @@
  * sure each of those has a prompt waiting in `tools/art/config.mjs`, under the name the game will look for, and
  * that a background's sight gags are where a character never covers them.
  */
-import { existsSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
 import { join as joinPath } from 'node:path';
+import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
 import { CASES, PLUS_CASES } from '../src/data/cases';
 import { cast as CAST } from '../src/data/cast';
@@ -229,5 +230,28 @@ describe('sight gags in a background', () => {
       });
     }
     expect([...bad]).toEqual([]);
+  });
+});
+
+describe('desks', () => {
+  // A phone shows the whole height of the desk and about the middle half of its width.
+  it('hides whoever sits behind it, down to the bottom of the picture', async () => {
+    const dir = joinPath(import.meta.dirname, '../src/assets/art/desk');
+    const gaps: string[] = [];
+    for (const f of readdirSync(dir)) {
+      const { data, info: { width: w, height: h } } = await sharp(joinPath(dir, f)).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+      const closed = (y: number) => {
+        let shut = 0, all = 0;
+        for (let x = Math.round(w * 0.22); x < w * 0.78; x += 4, all++) if (data[(y * w + x) * 4 + 3]! > 200) shut++;
+        return shut / all > 0.98;
+      };
+      let top = 0;
+      while (top < h && !closed(top)) top++;
+      let open = 0;
+      // The last few rows are the soft edge of the cut-out.
+      for (let y = top; y < h - 10; y++) if (!closed(y)) open++;
+      if (top === h || open) gaps.push(`${f}: ${open} rows are see-through under the table top (see tools/art/fronts.mjs)`);
+    }
+    expect(gaps).toEqual([]);
   });
 });

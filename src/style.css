@@ -2231,6 +2231,15 @@ body:not(.no-shake) #scene.brk-C { animation: brkWhip .42s cubic-bezier(.3, 0, .
   #puzzle .foot .status { flex: 1 1 100%; font-size: 13px; line-height: 1.3; }
   #puzzle .foot .go { flex: 1 1 170px; padding: 9px 6px; font-size: 16px; }
   #puzzle .foot .stand { flex: 1 1 auto; }
+  /* A poll: small bars, so that the log under them is on screen as well. */
+  #puzzle .vwrap { gap: 8px; }
+  #puzzle .tv { gap: 4px; padding: 6px 10px; border-width: 3px; }
+  #puzzle .tv h3 { font-size: 18px; }
+  #puzzle .bars { gap: 3px; }
+  #puzzle .bars .track { height: 14px; }
+  #puzzle .tv .cnt { padding: 1px 8px; font-size: 15px; min-height: 26px; }
+  #puzzle .ballots h3 { padding: 3px 10px; font-size: 13px; }
+  #puzzle .ballots th, #puzzle .ballots td { padding: 1px 10px; }
   #puzzle .rdoc .doc { line-height: 1.7; }
   #puzzle .rdoc .hd { padding: 6px 10px; font-size: 12.5px; }
   #puzzle .rdoc .bd { padding: 8px 10px 10px; }

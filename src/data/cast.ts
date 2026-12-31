@@ -98,7 +98,7 @@ export const cast = {
     look: { skin: '#f0d5c0', hair: '#2b2622', eyes: '#3b2314', outfit: '#495057', accent: '#ffd43b', hairStyle: 'messy', outfitStyle: 'hoodie' },
   },
   topher: {
-    id: 'topher', name: 'Topher Blaze', title: 'Founder and Chief Vision Officer, Potluckr', color: '#f76707', spot: 'prosecution',
+    id: 'topher', oneWay: true, name: 'Topher Blaze', title: 'Founder and Chief Vision Officer, Potluckr', color: '#f76707', spot: 'prosecution',
     look: { skin: '#f0c9a8', hair: '#e8c170', eyes: '#2b6cb0', outfit: '#f76707', accent: '#ffffff', hairStyle: 'slick', outfitStyle: 'blazer' },
   },
   marge: {
@@ -116,7 +116,7 @@ export const cast = {
     look: { skin: '#f0d5c0', hair: '#2b2622', eyes: '#3b2314', outfit: '#212529', accent: '#ffffff', hairStyle: 'messy', outfitStyle: 'suit' },
   },
   topher_mm: {
-    id: 'topher_mm', name: 'Topher Blaze', title: 'Founder, Potluckr (as the Inspector)', color: '#f76707', spot: 'prosecution', art: 'topher_mm', fallbackArt: 'topher_lodge',
+    id: 'topher_mm', oneWay: true, name: 'Topher Blaze', title: 'Founder, Potluckr (as the Inspector)', color: '#f76707', spot: 'prosecution', art: 'topher_mm', fallbackArt: 'topher_lodge',
     look: { skin: '#f0c9a8', hair: '#e8c170', eyes: '#2b6cb0', outfit: '#8c6d46', accent: '#f76707', hairStyle: 'slick', outfitStyle: 'blazer' },
   },
   marge_mm: {
@@ -154,7 +154,7 @@ export const cast = {
   },
   // The offsite, January 2014 (Pre-Seed Case -1): two months before the gong, so no mallet.
   topher_lodge: {
-    id: 'topher_lodge', name: 'Topher Blaze', title: 'Founder and Chief Vision Officer, Potluckr', color: '#f76707', spot: 'prosecution', art: 'topher_lodge', fallbackArt: 'topher',
+    id: 'topher_lodge', oneWay: true, name: 'Topher Blaze', title: 'Founder and Chief Vision Officer, Potluckr', color: '#f76707', spot: 'prosecution', art: 'topher_lodge', fallbackArt: 'topher',
     look: { skin: '#f0c9a8', hair: '#e8c170', eyes: '#2b6cb0', outfit: '#f76707', accent: '#1c3d6e', hairStyle: 'slick', outfitStyle: 'blazer' },
   },
   // The rest of the offsite, dressed for a frozen lake.
@@ -192,7 +192,7 @@ export const cast = {
     look: { skin: '#c98f66', hair: '#3b2416', eyes: '#3b2314', outfit: '#ff6b5e', accent: '#ffd43b', hairStyle: 'messy', outfitStyle: 'blazer', prop: 'headphones' },
   },
   lena: {
-    id: 'lena', name: 'Lena Marchetti', title: 'Chief Financial Officer', color: '#c69a5b', spot: 'witness',
+    id: 'lena', oneWay: true, name: 'Lena Marchetti', title: 'Chief Financial Officer', color: '#c69a5b', spot: 'witness',
     look: { skin: '#a8754f', hair: '#2a2326', eyes: '#3b2314', outfit: '#c69a5b', accent: '#f5efe0', hairStyle: 'messy', outfitStyle: 'blazer' },
   },
   omar: {
@@ -271,7 +271,7 @@ export const cast = {
   },
   // Series C Case 3: studio headphones and a podcast microphone on a boom arm.
   brad_pod: {
-    id: 'brad_pod', name: 'Brad Upward', title: 'VP of Growth & AI (podcasting)', color: '#f94144', spot: 'prosecution', art: 'brad_pod', fallbackArt: 'brad', poses: ['happy', 'smug', 'sweat'],
+    id: 'brad_pod', oneWay: true, name: 'Brad Upward', title: 'VP of Growth & AI (podcasting)', color: '#f94144', spot: 'prosecution', art: 'brad_pod', fallbackArt: 'brad', poses: ['happy', 'smug', 'sweat'],
     look: { skin: '#f0c09a', hair: '#f2c14e', eyes: '#4a90e2', outfit: '#f1e9da', accent: '#e03131', hairStyle: 'quiff', outfitStyle: 'cardigan', prop: 'headphones' },
   },
   // Series C Case 4: party hat, carrying the sheet cake with 79% in icing.
@@ -310,7 +310,7 @@ export const cast = {
   },
   // The Series C finale, December 2028. Hunch's own attribution model: Hunch with a tiny tie and a ™ badge.
   hunch_attr: {
-    id: 'hunch_attr', name: 'Hunch Attribution™', title: 'Attribution model (credits itself)', color: '#fab005', spot: 'prosecution', art: 'hunch_attr', fallbackArt: 'hunch', poses: ['smug', 'happy', 'shock'],
+    id: 'hunch_attr', oneWay: true, name: 'Hunch Attribution™', title: 'Attribution model (credits itself)', color: '#fab005', spot: 'prosecution', art: 'hunch_attr', fallbackArt: 'hunch', poses: ['smug', 'happy', 'shock'],
     look: { kind: 'robot', skin: '#e9ecef', hair: '#000000', eyes: '#000000', outfit: '#ced4da', accent: '#fab005', hairStyle: 'bob', outfitStyle: 'blazer' },
   },
   // The holiday party that ends Series C: sweaters, seen in the ending scene only, so normal and happy are all they have.
@@ -365,7 +365,7 @@ export const cast = {
     look: { skin: '#f0c09a', hair: '#f2c14e', eyes: '#4a90e2', outfit: '#f1e9da', accent: '#e03131', hairStyle: 'quiff', outfitStyle: 'cardigan' },
   },
   ingrid_c: {
-    id: 'ingrid_c', name: 'Ingrid Halvorsen', title: 'Head of Marketing', color: '#e03131', spot: 'witness', art: 'ingrid_c', fallbackArt: 'ingrid',
+    id: 'ingrid_c', oneWay: true, name: 'Ingrid Halvorsen', title: 'Head of Marketing', color: '#e03131', spot: 'witness', art: 'ingrid_c', fallbackArt: 'ingrid',
     look: { skin: '#f3d5c0', hair: '#d0d4da', eyes: '#4c6ef5', outfit: '#17171c', accent: '#e03131', hairStyle: 'slick', outfitStyle: 'blazer', glasses: true },
   },
   hunch_slack: {
@@ -395,7 +395,7 @@ export const cast = {
     look: { skin: '#a86b45', hair: '#241a17', eyes: '#3b2314', outfit: '#6a1f33', accent: '#e03131', hairStyle: 'bun', outfitStyle: 'cardigan' },
   },
   hunch_2: {
-    id: 'hunch_2', name: 'Hunch 2.0', title: 'AI Platform (formerly Analyst)', color: '#15aabf', spot: 'prosecution', poses: ['happy', 'shock', 'sweat'],
+    id: 'hunch_2', oneWay: true, name: 'Hunch 2.0', title: 'AI Platform (formerly Analyst)', color: '#15aabf', spot: 'prosecution', poses: ['happy', 'shock', 'sweat'],
     look: { kind: 'robot', skin: '#e9ecef', hair: '#000000', eyes: '#000000', outfit: '#ced4da', accent: '#15aabf', hairStyle: 'bob', outfitStyle: 'blazer' },
   },
   dispo: {

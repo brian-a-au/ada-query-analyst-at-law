@@ -1,5 +1,6 @@
 import type { Case, CrossExam, Evidence, Pose, Statement, Step } from '../engine/types';
 import { aiCast } from './cast';
+import { scriptKey } from '../engine/walk';
 
 /**
  * New Game+, "The Case Studies". It opens once the main story is closed, Case 0
@@ -1338,8 +1339,13 @@ export function plusCase(c: Case, index: number, total: number): Case | null {
   const steps = c.steps.map((s) => (s.t === 'cross' && !s.practice && twists[nth] ? remix(c, s, twists[nth]!, nth++) : s)).filter((s) => s.t !== 'tutorial' && s.t !== 'wrap');
   const end = steps.findIndex((s) => s.t === 'end');
   const at = end < 0 ? steps.length : end;
+  const script = [...open, ...steps.slice(0, at), ...followUp, ...steps.slice(at)];
+  // Steps added to the case since a release (`Case.added`) are in the copy too, at places of their own.
+  const grown = (c.added?.at ?? []).map((i) => script.indexOf(c.steps[i]!));
   return {
     ...c,
+    cut: undefined,
+    added: c.added && { script: scriptKey({ ...c, steps: script.filter((_, i) => !grown.includes(i)) }), at: grown },
     id: plusId(c.id),
     plusOf: c.id,
     tagline: `Case study: "${n.study}"`,
@@ -1347,7 +1353,7 @@ export function plusCase(c: Case, index: number, total: number): Case | null {
     hintCost: 1,
     evidence: { ...c.evidence, ...Object.fromEntries(extra.map((e) => [e.id, e])) },
     startingEvidence: [...c.startingEvidence, ...(n.starts ?? []).filter((id) => !c.startingEvidence.includes(id)), ...extra.map((e) => e.id)],
-    steps: [...open, ...steps.slice(0, at), ...followUp, ...steps.slice(at)],
+    steps: script,
   };
 }
 

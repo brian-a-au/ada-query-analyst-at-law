@@ -291,6 +291,19 @@ export function scriptKey(c: Case): string {
 /** Where a step of the script before a cut (`Case.cut`) is now. A line that was cut gives way to the one after it. */
 export const afterCut = (gone: number[], step: number): number => step - gone.filter((g) => g < step).length;
 
+/** Where a step of the script before it grew (`Case.added`) is now: `at` lists the added steps by where they are now. */
+export const afterAdded = (at: number[], step: number): number => [...at].sort((a, b) => a - b).reduce((s, a) => (a <= s ? s + 1 : s), step);
+
+/** A saved game moved to where its lines are in the case as it is now, if it was saved in a script the case knows. */
+export function moved<T extends { script?: string; step: number; retry: { step: number } }>(c: Case, saved: T): T {
+  let cp = saved;
+  const go = (script: string, to: (step: number) => number) => (cp = { ...cp, script, step: to(cp.step), retry: { ...cp.retry, step: to(cp.retry.step) } });
+  const { cut, added } = c;
+  if (cut && cp.script === cut.script) go(added?.script ?? scriptKey(c), (s) => afterCut(cut.gone, s));
+  if (added && cp.script === added.script) go(scriptKey(c), (s) => afterAdded(added.at, s));
+  return cp;
+}
+
 /** Visits every step of a script, including the ones nested inside testimony, puzzles and branches. */
 export function walkSteps(steps: Step[], onStep: (s: Step) => void, onStatement?: (st: Statement) => void) {
   const statement = (st: Statement) => {

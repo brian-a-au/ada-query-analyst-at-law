@@ -120,6 +120,8 @@ export const ai2: Case = {
     },
   },
   startingEvidence: ['chatlog', 'dashboard', 'dictionary', 'notes', 'transcript', 'mug'],
+  // The question that opens the case, added in 1.15.0.
+  added: { script: '44-1dyizjr', at: [12, 13] },
   steps: [
     { t: 'narrate', text: 'Monday, 9:03 AM.' },
     { t: 'slack', who: 'skyler', channel: 'exec-channel', text: 'hunch told me conversion is 3.1% on monday and 4.7% on friday. i quoted BOTH to the board' },
@@ -134,6 +136,30 @@ export const ai2: Case = {
     { t: 'say', who: 'skyler', text: 'Order! I asked the same question twice and got two numbers. The board noticed. The board always notices the second number.' },
     { t: 'say', who: 'brad', pose: 'smug', text: "Hunch can't be wrong twice, Skyler. It's AI. So the broken thing is the dashboard it reads from. Ada's dashboard." },
     { t: 'say', who: 'skyler', pose: 'think', text: 'Then the accused is Ada Query. Again. Ada, you may defend yourself. Again.' },
+    { t: 'say', who: 'skyler', pose: 'sweat', text: 'Here is my note to the board. Put it next to your dashboard, and tell me how bad it is.' },
+    {
+      t: 'reconcile',
+      who: 'skyler',
+      prompt: 'One number in my note is not what the dashboard says for that day. Tap it in the note, and tap the number it should have been.',
+      docs: [
+        { title: "Skyler's Note to the Board", icon: '✉️', text: 'TO: The board\nFROM: Skyler\n\nMonday, conversion: 3.1%\nFriday, conversion: 4.7%\n\nSource: Hunch, twice.\nI am excited about both.' },
+        { evidence: 'dashboard' },
+      ],
+      answer: ['4.7%', '3.1%'],
+      onCorrect: [
+        { t: 'say', who: 'ada', pose: 'point', text: 'Friday. The note says 4.7%, and the dashboard says 3.1%. Monday is the same in both.' },
+        { t: 'say', who: 'brad', pose: 'smug', text: 'So the dashboard MISSED it. That is what broken means.' },
+        { t: 'say', who: 'skyler', pose: 'think', text: 'One of them is wrong about Friday. I have told the board about both.' },
+      ],
+      hints: [
+        'The note has two days in it. Look up each one on the dashboard.',
+        'Monday agrees. Friday does not.',
+        "Tap 4.7% in Skyler's note and 3.1% on the dashboard.",
+      ],
+      wrong: [
+        { t: 'say', who: 'skyler', text: 'Credibility deducted. I need one day on which the two of them disagree.' },
+      ],
+    },
     { t: 'say', who: 'ada', pose: 'think', text: '(My dashboard barely moved all last week. So where did 4.7 come from?)' },
     { t: 'say', who: 'elliot', pose: 'think', text: 'There was a meeting to tell Hunch what conversion means. Four AI notetakers attended. No people did. The summary is in your drive.' },
     { t: 'say', who: 'brad', pose: 'happy', text: 'I sent my notetaker! That is basically me, but it listens.' },

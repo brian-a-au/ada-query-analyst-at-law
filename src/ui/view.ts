@@ -672,7 +672,7 @@ export class View {
     this.portrait.classList.toggle('lowbatt', this.rescued && (who.id === 'hunch' || who.id.startsWith('hunch_')));
     this.portrait.classList.toggle('art', !!art);
     this.portrait.classList.toggle('has-talk', !!art?.talk);
-    this.portrait.classList.toggle('mirrored', MIRRORED.includes(spot));
+    this.portrait.classList.toggle('mirrored', MIRRORED.includes(spot) && !who.oneWay);
     this.portrait.classList.toggle('robot', who.look.kind === 'robot');
     this.portrait.classList.toggle('pointing', !art && pose === 'point' && who.look.kind !== 'robot');
     if (same) this.camera.follow(pose);
@@ -1056,10 +1056,10 @@ export class View {
       .join('');
     const body = `<div class="vwrap">
         <section class="tv" aria-label="The poll on the screen"><h3><span aria-hidden="true">📺 </span>${esc(s.title)}</h3><ul class="bars">${bars}</ul>
-          <p class="tot"><button type="button" class="cnt${tried('total') ? ' tried' : ''}" data-target="total" aria-pressed="false" aria-label="Total: ${s.total} votes">${s.total} votes</button><span>· ${s.guests} guests in the room</span></p></section>
-        <section class="ballots" aria-label="Every vote the poll recorded"><h3><span aria-hidden="true">🧾 </span>Poll log <small>${s.ballots.length} rows</small></h3><div class="scroll"><table><thead><tr><th>time</th><th>guest</th><th>voted for</th></tr></thead><tbody>${s.ballots.map(([t, g, c]) => `<tr><td>${esc(t)}</td><td>${esc(g)}</td><td>${esc(c)}</td></tr>`).join('')}</tbody></table></div></section>
+          <p class="tot"><button type="button" class="cnt${tried('total') ? ' tried' : ''}" data-target="total" aria-pressed="false" aria-label="Total: ${s.total} votes">${s.total} votes</button><span>· ${s.guests} people in the room</span></p></section>
+        <section class="ballots" aria-label="Every vote the poll recorded"><h3><span aria-hidden="true">🧾 </span>Poll log <small>${s.ballots.length} rows</small></h3><div class="scroll"><table><thead><tr><th>time</th><th>voter</th><th>voted for</th></tr></thead><tbody>${s.ballots.map(([t, g, c]) => `<tr><td>${esc(t)}</td><td>${esc(g)}</td><td>${esc(c)}</td></tr>`).join('')}</tbody></table></div></section>
       </div>
-      <div class="foot"><span class="status" role="status" aria-live="polite">Check the count against the log. If it is right, let it stand. If a number is wrong, tap it.</span><button type="button" class="hintb">💡 Hint</button><button type="button" class="stand${tried('stand') ? ' tried' : ''}">✓ The count stands</button><button type="button" class="go" disabled>Object to this number ▶</button></div>`;
+      <div class="foot"><span class="status" role="status" aria-live="polite">Right? Let it stand. A wrong number? Tap it.</span><button type="button" class="hintb">💡 Hint</button><button type="button" class="stand${tried('stand') ? ' tried' : ''}">✓ The count stands</button><button type="button" class="go" disabled>Object to this number ▶</button></div>`;
     return this.puzzle(s.asker, s.spot, 'Vote · does the screen count the room?', s.prompt, body, (ov, done) => {
       let picked: string | null = null;
       const go = ov.querySelector('.go') as HTMLButtonElement;

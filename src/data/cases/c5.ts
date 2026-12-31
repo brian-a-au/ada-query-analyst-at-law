@@ -113,6 +113,8 @@ export const c5: Case = {
     },
   },
   startingEvidence: ['attrq2', 'finance', 'touches', 'adplat', 'poster', 'mug'],
+  // The question that opens the case, added in 1.15.0.
+  added: { script: '52-1kbdbz2', at: [11, 12] },
   steps: [
     // The sign reads 57 until Brad reaches it, so the case opens away from the wall it hangs on.
     { t: 'scene', spot: 'prosecution' },
@@ -126,6 +128,53 @@ export const c5: Case = {
     { t: 'say', who: 'elliot', text: 'Wren is messaging me from the platform floor. "I ran it once. Monday, 10:02. Line 1 of his file says it is safe to rerun."' },
     { t: 'say', who: 'hunter_consult', pose: 'happy', text: 'Then it is safe! I wrote that!' },
     { t: 'say', who: 'elliot', pose: 'smug', text: 'She is typing. "Line 1 says probably."' },
+    { t: 'say', who: 'skyler', pose: 'think', text: 'Before anybody testifies. Brad says "doubled", and one of those bars is forty times as tall as the other.' },
+    {
+      t: 'chartcrime',
+      who: 'skyler',
+      prompt: 'Which part of this slide makes "doubled" look like that?',
+      slide: {
+        title: 'SEARCH IS BACK, BABY',
+        kind: 'bar',
+        x: ['Q1', 'Q2'],
+        y: [410, 820],
+        yFrom: 400,
+        yTo: 880,
+        unit: 'K',
+        yLabel: 'Paid search ($K)',
+        labels: true,
+        arrow: 'up',
+        foot: 'Source: Attribution Report, Q2.',
+      },
+      answer: 'yaxis',
+      crime: 'Starts at $400K',
+      fixed: {
+        title: 'PAID SEARCH, AS THE MODEL CREDITED IT',
+        kind: 'bar',
+        x: ['Q1', 'Q2'],
+        y: [410, 820],
+        yTo: 1000,
+        unit: 'K',
+        yLabel: 'Paid search ($K)',
+        labels: true,
+        foot: 'Source: Attribution Report, Q2.',
+      },
+      fixedNote: 'From zero, Q2 is exactly twice Q1. That still needs explaining.',
+      onCorrect: [
+        { t: 'say', who: 'ada', pose: 'point', text: 'The axis. It starts at $400K, so almost all of Q1 is under the floor.' },
+        { t: 'say', who: 'brad', pose: 'smug', text: 'That was the boring part. I cut it for time.' },
+        { t: 'say', who: 'elliot', pose: 'think', text: 'From zero, it is double. Exactly double, to the dollar. I do not enjoy "exactly".' },
+      ],
+      hints: [
+        'The numbers over the bars are right. Compare them with how tall the bars are.',
+        'A bar is only honest if you can see all of it. Where does this chart start counting?',
+        'Tap the left axis. It starts at $400K instead of zero.',
+      ],
+      wrong: [
+        { t: 'say', who: 'brad', pose: 'happy', text: 'No, that part is just very good.' },
+        { t: 'say', who: 'skyler', text: 'Credibility deducted.' },
+      ],
+    },
     { t: 'say', who: 'skyler', text: 'Order. Mr. Upward. Tell the court about this quarter.' },
 
     {

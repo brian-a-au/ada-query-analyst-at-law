@@ -237,6 +237,7 @@ taste/ada-query/        the look of the game on one page: colours, fonts and int
 docs/design.md          game design, review notes and ideas
 docs/ACCESSIBILITY.md   what the game does for keyboard and screen reader players
 docs/SAVED-GAMES.md     how progress is saved, and when it does not carry over
+docs/PLAYTEST.md        how to watch a new player, with a note sheet
 CHANGELOG.md            what changed in each release
 ```
 

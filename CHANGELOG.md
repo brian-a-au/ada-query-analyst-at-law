@@ -8,6 +8,15 @@ The version numbers follow [Semantic Versioning](https://semver.org/). In this g
 - The second number changes when a release adds cases or features.
 - The third number changes when a release only fixes bugs or wording.
 
+## 1.15.0 (2026-12-31)
+
+Your saved game still works, and a game in progress goes on from the same line.
+
+- Seven cases open with a new short question instead of a testimony: Series AI Cases II and IV, Series B Cases 3 and 6, Series C Cases 3 and 5, and Series D Case II.
+- On a phone, nobody's body shows under the table any more, e.g., at the lake lodge and at the closing party.
+- On a phone, a poll leaves room for its log.
+- Words on clothes and folders are no longer mirrored, e.g., on Brad's podcast hoodie.
+
 ## 1.14.0 (2026-12-31)
 
 The lawyers and the judges move. Your saved game still works, and no case starts again.

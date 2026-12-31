@@ -27,6 +27,7 @@ import { fileURLToPath } from 'node:url';
 import { FILM } from './films.mjs';
 import { GESTURES } from './gestures.mjs';
 import { REVEALS } from './reveals.mjs';
+import { closeFront } from './fronts.mjs';
 import { COVERS, STYLE, CHARACTERS, POSES, ROBOT_POSES, SCENES, DESKS, POSE_NOTES, PERSONAS, CALLER_POSES, DUCK_POSES, POSE_SETS, EXTRA_POSES, PROPS, AGENTS, AGENT_POSES } from './config.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -624,7 +625,9 @@ async function cmdPack() {
       const trimmed = await sharp(keyed).trim({ threshold: 1 }).toBuffer();
       const dest = path.join(OUT, 'desk', f.replace('.png', '.webp'));
       await mkdir(path.dirname(dest), { recursive: true });
-      await sharp(trimmed).resize({ width: 1680 }).webp({ quality: 84, alphaQuality: 90 }).toFile(dest);
+      const { data, info } = await sharp(trimmed).resize({ width: 1680 }).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+      closeFront(f.replace('.png', ''), data, info.width, info.height);
+      await sharp(data, { raw: { width: info.width, height: info.height, channels: 4 } }).webp({ quality: 84, alphaQuality: 90 }).toFile(dest);
       console.log(`  ✓ ${path.relative(ROOT, dest)}`);
     }
   }

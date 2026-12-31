@@ -371,6 +371,7 @@ Fixed in the continuity pass: Case 1 was dated November, after Case 2's October;
 
 ## Four new moves
 
+- **Openings.** Most cases used to open on a testimony, seven of them in a row in Series B. Seven cases now open on a short question that shows the problem and not the lie: Skyler's note to the board against the dashboard, a poll in which Hunch voted four times, Brad's slide that rounds ARR up to 13, the price of a chore coat, a poll in which Brad voted four times, a chart that starts at $400K, and the one number that two opposite insights share. A test keeps three cases in a row from opening on a testimony.
 - **Join.** Series AI Case I was a join on a key that was not a key. In Series B Case 2 the player does the join: two tables, tap a column in each, watch the rows appear. Join on customer and Larkspur's two contracts each meet both of Larkspur's calls. The game never explains a fan-out; it shows four red rows where there should be two.
 - **Same word, two meanings.** The tagline, as a puzzle. Bea defines "customer" in the morning ("someone who pays"); Priya defines it in the afternoon ("anyone who signed up"). Present one definition against the other and both appear side by side, stamped.
 - **The pre-read.** Every Series B case opens with Bea's pre-read and a big "Skip it, like everyone" button. Reading it is an extra. In the runway case the answer is in it, bullet three, and Bea says so afterwards.

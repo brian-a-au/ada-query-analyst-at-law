@@ -2,7 +2,7 @@ import { FILMS, SEASON_LINES } from '../data/films';
 import type { Accuse, Case, Character, ChartCrime, CrossExam, Investigate, Intent, Join, Journey, Locks, Present, Presented, Reconcile, Reply, Spot, Statement, Step, Testify, Triage, Vote } from './types';
 import { DICTIONARY } from '../data/dictionary';
 import type { Checkpoint, Store } from './save';
-import { afterCut, answerKey, extrasOf, joinRows, journeyTabs, matches, MAX_CREDIBILITY, pileKey, pollCounts, replyTo, scriptKey, SHOUTS, trialTrack } from './walk';
+import { answerKey, extrasOf, joinRows, journeyTabs, matches, MAX_CREDIBILITY, moved, pileKey, pollCounts, replyTo, scriptKey, SHOUTS, trialTrack } from './walk';
 import { asks } from './parts';
 import { seasonRecap } from './progress';
 import { idleLine } from '../data/idle';
@@ -64,12 +64,10 @@ export class Game {
    * or the save is malformed.
    */
   private usable(saved: Checkpoint): Checkpoint | null {
-    let cp = saved;
     const n = this.c.steps.length;
     // A save mangled in storage is treated like one from an older version.
-    if (!Array.isArray(cp.owned) || !cp.retry || !Array.isArray(cp.retry.owned)) return null;
-    const cut = this.c.cut;
-    if (cut && cp.script === cut.script) cp = { ...cp, script: this.script, step: afterCut(cut.gone, cp.step), retry: { ...cp.retry, step: afterCut(cut.gone, cp.retry.step) } };
+    if (!Array.isArray(saved.owned) || !saved.retry || !Array.isArray(saved.retry.owned)) return null;
+    const cp = moved(this.c, saved);
     if (cp.script !== undefined && cp.script !== this.script) return null;
     if (!(cp.step >= 0 && cp.step < n && cp.retry.step >= 0 && cp.retry.step < n)) return null;
     const has = (id: string) => id in this.c.evidence;
@@ -794,8 +792,8 @@ export class Game {
       const counted = async () => {
         const why =
           a.kind === 'stand' ? `The screen says ${n.shownTotal} votes. There are ${v.guests} people in the room.`
-          : a.target === 'total' ? `${n.shownTotal} votes from ${v.guests} guests. That one adds up.`
-          : `${a.target}: ${n.shown[a.target]} on the screen, and ${n.fair[a.target]} counting each guest's last vote. That one adds up.`;
+          : a.target === 'total' ? `${n.shownTotal} votes from ${v.guests} people. That one adds up.`
+          : `${a.target}: ${n.shown[a.target]} on the screen, and ${n.fair[a.target]} counting each person's last vote. That one adds up.`;
         await this.view.say(null, `(${why})`);
       };
       await this.wrongAnswer(point, key, v.wrong, 1, false, counted);
