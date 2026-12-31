@@ -146,6 +146,21 @@ export function backToTitle(save: Saved, caseId: string, lists: CaseLists = LIST
 }
 
 /**
+ * The case a verdict leads on to: the next one of its group that is not closed, if closing this one leaves it open.
+ * None after an ending, which goes back to the title (`backToTitle`).
+ */
+export function nextCase(save: Saved, caseId: string, lists: CaseLists = LISTS): Case | null {
+  const group = groupOf(lists, caseId) ?? [];
+  const i = group.findIndex((c) => c.id === caseId);
+  const j = group.findIndex((c, k) => k > i && !save.isCompleted(c.id));
+  return j > 0 && (j === i + 1 || save.isCompleted(group[j - 1]!.id)) ? group[j]! : null;
+}
+
+/** Whether the verdict of this case, once it is closed, is an ending: every other case of its group is closed. */
+export const endsAt = (save: Saved, caseId: string, lists: CaseLists = LISTS): boolean =>
+  !!groupOf(lists, caseId)?.every((c) => c.id === caseId || save.isCompleted(c.id));
+
+/**
  * Cases open in order inside their group: the first one, then each when the one before it is closed. The first
  * case of every expansion opens when the main story is closed, so no expansion waits for another.
  */

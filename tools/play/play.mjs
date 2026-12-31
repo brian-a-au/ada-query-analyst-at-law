@@ -84,7 +84,7 @@ async function hook(page) {
     const { Game } = await import('/src/engine/game.ts');
     const W = await import('/src/engine/walk.ts');
     const w = window;
-    w.__seq = 0; w.__ask = null; w.__log = { intros: [], cred: [], asks: {}, gameOvers: 0, lines: 0, gestures: 0, stuck: [] };
+    w.__seq = 0; w.__ask = null; w.__log = { cards: 0, shots: 0, intros: [], cred: [], asks: {}, gameOvers: 0, lines: 0, gestures: 0, stuck: [] };
     // Gestures: how many played, and any that did not clear away and leave the person as they were.
     const figure = document.querySelector('#portrait');
     let since = 0;
@@ -121,6 +121,11 @@ async function hook(page) {
       if (kind === 'Cross-Examination') { w.__cross = steps().find((x) => x.t === 'cross' && x.title === title) ?? null; w.__done = new Set(); w.__shown = new Map(); }
       return banner.call(this, kind, title, ...r);
     };
+    // The case's title card, and how many changes of shot took the old one away.
+    const caseCard = View.prototype.caseCard;
+    View.prototype.caseCard = function (...a) { w.__log.cards++; return caseCard.apply(this, a); };
+    const changeShot = View.prototype.changeShot;
+    View.prototype.changeShot = function (...a) { w.__log.shots++; return changeShot.apply(this, a); };
     const say = View.prototype.say;
     View.prototype.say = function (...a) {
       w.__log.lines++;
@@ -208,7 +213,7 @@ async function hook(page) {
           w.__visits[mv.name] = (w.__visits[mv.name] ?? 0) + 1;
           return { do: 'click', sel: `#invest .move[data-id="${CSS.escape(mv.id)}"]` };
         }
-        case 'caseClosed': return { do: 'click', sel: '#screen [data-go^="fix:"], #screen [data-go=ok]' };
+        case 'caseClosed': return { do: 'click', sel: document.querySelector('#screen .ship button') && !document.querySelector('#screen .ship .was') ? '#screen .ship button' : '#screen [data-go=ok]', then: '#screen [data-go=ok]' };
         case 'preread': return { do: 'click', sel: '#screen [data-go=skip]' };
         case 'message': return { do: 'click', sel: '#screen [data-go=ok], #screen button.primary' };
         case 'versus': return { do: 'click', sel: '#puzzle .go' };
@@ -566,7 +571,10 @@ async function playCase(id) {
           if (m === 'journeyReveal') await snap(`journey-${journeyNo}-caught`);
           // A full screen ignores taps for its first moments (the game's guard against a tap meant for the line before).
           if (ans.sel.includes('#screen')) await page.waitForFunction(() => !window.__ask || performance.now() - window.__ask.at > 450);
-          await click(ans.sel, m); break;
+          await click(ans.sel, m);
+          // An action item is shipped first, and then the page leads on.
+          if (ans.then && ans.sel !== ans.then) await click(ans.then, m);
+          break;
         case 'stuck': result = `stuck: ${ans.why}`; break;
         default: await page.keyboard.press('Enter');
       }
@@ -626,6 +634,13 @@ async function playCase(id) {
   if (result === 'closed') await snap('after-verdict');
   const log = await page.evaluate(() => window.__log);
   if (result === 'closed' && !fixture && !log.gestures) errors.push('gestures: nobody moved in the whole case');
+  if (result === 'closed' && !fixture) {
+    const opener = FIRST.includes(id);
+    if (log.cards !== (opener ? 0 : 1)) errors.push(`title card: shown ${log.cards} times`);
+    if (!log.shots) errors.push('shots: the old shot never left over a new one');
+    const left = await page.waitForFunction(() => !document.querySelector('.old-shot'), null, { timeout: 3000 }).then(() => 0, () => 1);
+    if (left) errors.push('shots: an old shot was left on the stage');
+  }
   for (const g of log.stuck) errors.push(`gestures: never cleared away: ${g}`);
   await page.screenshot({ path: `${out}/${file}-end.png` });
   await ctx.close();
@@ -779,6 +794,58 @@ async function caseFile() {
   const save = await page.evaluate(() => JSON.parse(localStorage.getItem('objection-handling.save.v1')));
   if (save.best[id] !== 2) bad.push(`the grade changed to ${save.best[id]}`);
   if (save.checkpoint?.part !== true || save.checkpoint.credibility !== 5) bad.push(`the saved game is not a part of the case with full Credibility: ${JSON.stringify(save.checkpoint)?.slice(0, 160)}`);
+  await ctx.close();
+  return bad;
+}
+
+// ---------------------------------------------------------------- from one verdict to the next case
+// The results page leads straight on: the next case opens on its own title card, and quitting it keeps the case before it closed.
+async function goOn() {
+  const bad = [];
+  const ctx = await browser.newContext({ viewport: phone ? { width: 360, height: 640 } : DESK, ...(phone ? PHONE : {}) });
+  const page = await ctx.newPage();
+  page.on('pageerror', (e) => bad.push(e.message));
+  await page.goto(url);
+  await page.waitForSelector('#screen [data-go=select]');
+  // Case 2, saved at its verdict.
+  await page.evaluate(async ([one, two]) => {
+    const { CASES } = await import('/src/data/cases/index.ts');
+    const { scriptKey } = await import('/src/engine/walk.ts');
+    const c = CASES.find((x) => x.id === two);
+    const step = c.steps.findIndex((s) => s.t === 'end');
+    const owned = Object.keys(c.evidence);
+    localStorage.setItem('objection-handling.save.v1', JSON.stringify({ version: 1, completed: [one], best: {}, gags: ['film:A_open'], settings: { textSpeed: 'instant', shake: true, sound: 0 }, checkpoint: { caseId: two, step, credibility: 5, owned, seen: owned, spot: 'judge', retry: { step: 0, owned, spot: 'judge' }, script: scriptKey(c) } }));
+  }, MAIN);
+  await page.reload();
+  await page.waitForSelector('#screen [data-go=continue]');
+  await page.waitForTimeout(700);
+  await page.click('#screen [data-go=continue]');
+  for (let i = 0; i < 80 && !(await page.locator('.msg-screen.closed').count()); i++) {
+    if (await page.locator('#box.waiting').count()) await page.locator('#box').click({ force: true }).catch(() => {});
+    else await page.keyboard.press('Space');
+    await page.waitForTimeout(100);
+  }
+  await page.waitForTimeout(600);
+  if (await page.locator('.msg-screen .ship button').count()) await page.click('.msg-screen .ship button');
+  await page.click('.msg-screen [data-go=next]', { timeout: 5000 });
+  await page.waitForSelector('#app > .case-card', { timeout: 5000 });
+  await page.waitForTimeout(1300);
+  await page.screenshot({ path: `${out}/case-card.png` });
+  const card = await page.evaluate(() => {
+    const box = document.querySelector('#app').getBoundingClientRect();
+    const inside = ['.file > img', '.series', 'b', '.line'].every((q) => {
+      const r = document.querySelector(`.case-card ${q}`).getBoundingClientRect();
+      return r.left >= box.left && r.right <= box.right && r.top >= box.top && r.bottom <= box.bottom;
+    });
+    return { inside, words: document.querySelector('.case-card .words').innerText };
+  });
+  if (!card.inside) bad.push('the title card does not fit the window');
+  if (!/Case 3/i.test(card.words)) bad.push(`the title card is for another case: ${card.words}`);
+  await page.click('#app > .case-card');
+  await page.waitForSelector('#app > .case-card', { state: 'detached', timeout: 5000 });
+  const done = await page.evaluate(() => JSON.parse(localStorage.getItem('objection-handling.save.v1')));
+  if (!done.completed.includes(MAIN[1])) bad.push('the case before it is not closed');
+  if (done.checkpoint?.caseId !== MAIN[2]) bad.push(`the saved game is ${done.checkpoint?.caseId}`);
   await ctx.close();
   return bad;
 }
@@ -980,10 +1047,14 @@ async function menuPages() {
     const { CASES } = await import('/src/data/cases/index.ts');
     const c = CASES.find((x) => x.id === id);
     const end = c.steps.findLast((s) => s.t === 'end');
-    window.__view.caseClosed(end.title, end.text, 4, 5, { term: 'Instrumentation', def: '' }, { extras: { found: 1, total: 5, missed: ['an extra objection', 'a definition'] }, choices: end.choices, chosen: null, share: { who: c.cast[c.player], caseTitle: c.title, label: '1', line: c.tagline } });
+    window.__view.caseClosed(end.title, end.text, 4, 5, { term: 'Instrumentation', def: '' }, { extras: { found: 1, total: 5, missed: ['an extra objection', 'a definition'] }, choices: end.choices, chosen: null, next: { label: 'Series A Case 2', title: CASES[1].title }, back: 'Case list', share: { who: c.cast[c.player], caseTitle: c.title, label: '1', line: c.tagline } });
   }, MAIN[0]);
   await page.waitForTimeout(1500);
   await look('result', phone ? ['.msg-screen h1'] : ['.msg-screen h1', '.msg-screen .ship button:last-child', '.msg-screen .share-verdict']);
+  await page.click('.msg-screen .ship button');
+  await page.waitForTimeout(300);
+  if (phone) await page.evaluate(() => document.querySelector('.msg-screen .menu').scrollIntoView({ block: 'end' }));
+  await look('result-shipped', ['.msg-screen .ship button:last-of-type', '.msg-screen [data-go=next]', '.msg-screen [data-go=ok]']);
   await page.evaluate(() => { window.__view.message('Credibility: 0', "Let's circle back.", 'Skyler has moved this to a 30-minute "Sync". It could have been an email.\n\nYou\'ll restart at the beginning of this testimony with full Credibility. Tip: "Ask Hunch" gets more useful each time.', 'Try again', 'lose', 'Back to title', 'gameover'); });
   await page.waitForTimeout(1200);
   await look('gameover', ['.msg-screen .mug', '.msg-screen [data-go=ok]', '.msg-screen [data-go=alt]']);
@@ -1201,6 +1272,7 @@ const EXTRAS = [
   ...(phone && engine !== firefox ? [['sideways', sideways, 'the phone held sideways']] : []),
   ['newPlayer', newPlayer, "a new player's title, and a save copied out and back"],
   ['caseFile', caseFile, "a closed case's file, one of its parts, and auto-play"],
+  ['goOn', goOn, 'from a verdict straight on to the next case'],
   ['savedGames', savedGames, 'two saved games at once, and the volumes'],
   ['menuPages', menuPages, 'the pages behind the title, the top bar, the log, a result and a game over'],
   ['caseWall', caseWall, 'the case wall: its tabs, its string and the difficulty'],

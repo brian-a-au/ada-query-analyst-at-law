@@ -94,6 +94,7 @@ function player(c: Case, mode: Mode, opts: { quitAt?: number; fix?: number; wron
     async say(_w: unknown, text: string) { tick('say', true); log.push(text); },
     async slack() { tick('slack'); },
     async seasonCard() { tick('seasonCard'); },
+    async caseCard() { tick('caseCard'); },
     async verdict() { tick('verdict'); },
     async film() { tick('film'); return true; }, endFilm: quiet,
     async picture() { tick('picture'); log.push('[picture]'); },
@@ -115,7 +116,7 @@ function player(c: Case, mode: Mode, opts: { quitAt?: number; fix?: number; wron
     async caseClosed(_t: string, _x: string, cr: number, m: number, _d: unknown, more: { choices: { id: string }[] | null }) {
       tick('caseClosed');
       log.push(`[credibility ${cr}/${m}]`);
-      return more.choices?.length ? more.choices[(opts.fix ?? 0) % more.choices.length]!.id : null;
+      return { fix: more.choices?.length ? more.choices[(opts.fix ?? 0) % more.choices.length]!.id : null, next: false };
     },
     async banner(kind: string, title: string) {
       tick('banner');
