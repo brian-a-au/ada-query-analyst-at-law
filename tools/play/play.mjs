@@ -228,6 +228,18 @@ async function hook(page) {
 /** How many pictures of what really happened a case shows: one, when it has a packed one. */
 const PICTURES = (id) => (existsSync(new URL(`../../src/assets/art/reveal/${id.replace('+', '')}.webp`, import.meta.url)) ? 1 : 0);
 
+/**
+ * An axe scan of the page. A menu page glides in (`screenWith`), and words that are still half there have too little
+ * contrast, so the scan waits until the page has arrived. Everything on it is then checked as before.
+ */
+async function scan(page) {
+  await page.waitForFunction(() => {
+    const e = document.querySelector('#screen:not([hidden])')?.firstElementChild;
+    return !e || e.getAnimations().every((a) => a.playState !== 'running');
+  }, null, { timeout: 3000 });
+  return new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+}
+
 async function playCase(id) {
   const plus = id.endsWith('+');
   const file = id.replace('+', 'plus');
@@ -316,7 +328,7 @@ async function playCase(id) {
       }
       return bad;
     })) layout.push(`${kind}: ${x}`);
-    const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
+    const r = await scan(page)
       .catch((e) => ({ violations: [{ id: 'axe-error', impact: 'n/a', help: String(e).slice(0, 100), nodes: [] }] }));
     for (const v of r.violations) {
       const k = `${v.id} (${v.impact})`;
@@ -677,7 +689,7 @@ async function sideways() {
   if (!s.shown || !s.inert) bad.push(`held sideways, the notice does not show over the game (shown ${s.shown}, game inert ${s.inert})`);
   else {
     await page.screenshot({ path: `${out}/sideways.png` });
-    const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze().catch((e) => ({ violations: [{ id: 'axe-error', help: String(e).slice(0, 100) }] }));
+    const r = await scan(page).catch((e) => ({ violations: [{ id: 'axe-error', help: String(e).slice(0, 100) }] }));
     for (const v of r.violations) bad.push(`axe ${v.id}: ${v.help}`);
     const fit = await page.locator('#sideways button').evaluate((b) => { const q = b.getBoundingClientRect(); return q.top >= 0 && q.bottom <= innerHeight && q.left >= 0 && q.right <= innerWidth && q.height >= 24; });
     if (!fit) bad.push('the "Play sideways anyway" button does not fit the screen');
@@ -724,7 +736,7 @@ async function newPlayer() {
   await page.waitForSelector('.use-copy');
   await page.locator('.use-copy').scrollIntoViewIfNeeded();
   await page.screenshot({ path: `${out}/copy.png` });
-  const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  const r = await scan(page);
   for (const v of r.violations) bad.push(`axe ${v.id}: ${v.help}`);
   await Promise.all([page.waitForEvent('load'), page.click('.use-copy')]);
   await page.waitForSelector('#screen [data-go=select]');
@@ -744,7 +756,7 @@ async function caseFile() {
   page.on('console', (m) => m.type() === 'error' && bad.push(m.text().slice(0, 300)));
   page.on('pageerror', (e) => bad.push(e.message));
   const axe = async (where) => {
-    const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+    const r = await scan(page);
     for (const v of r.violations) bad.push(`${where}: axe ${v.id}: ${v.help} (${v.nodes.slice(0, 2).map((n) => n.target.join(' ')).join(', ')})`);
   };
   const id = MAIN[0];
@@ -944,7 +956,7 @@ async function savedGames() {
     });
   })) bad.push(x);
   await page.screenshot({ path: `${out}/volumes.png` });
-  const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  const r = await scan(page);
   for (const v of r.violations) bad.push(`Menu: axe ${v.id}: ${v.help} (${v.nodes.slice(0, 2).map((n) => n.target.join(' ')).join(', ')})`);
   await ctx.close();
   return bad;
@@ -986,7 +998,7 @@ async function menuPages() {
   page.on('console', (m) => m.type() === 'error' && bad.push(m.text().slice(0, 300)));
   page.on('pageerror', (e) => bad.push(e.message));
   const axe = async (what) => {
-    const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+    const r = await scan(page);
     for (const v of r.violations) bad.push(`${what}: axe ${v.id}: ${v.help} (${v.nodes.slice(0, 2).map((x) => x.target.join(' ')).join(', ')})`);
   };
   const look = async (what, sels = []) => {
@@ -1101,7 +1113,7 @@ async function caseWall() {
       return out;
     }, !phone)) bad.push(x);
     await page.screenshot({ path: `${out}/wall-${i}.png` });
-    const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+    const r = await scan(page);
     for (const v of r.violations) bad.push(`wall ${i}: axe ${v.id}: ${v.help} (${v.nodes.slice(0, 2).map((x) => x.target.join(' ')).join(', ')})`);
   }
   await tabs.nth(n - 1).press('ArrowRight');
@@ -1136,7 +1148,7 @@ async function slideReview() {
   page.on('console', (m) => m.type() === 'error' && bad.push(m.text().slice(0, 300)));
   page.on('pageerror', (e) => bad.push(e.message));
   const axe = async (where) => {
-    const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+    const r = await scan(page);
     for (const v of r.violations) bad.push(`${where}: axe ${v.id}: ${v.help} (${v.nodes.slice(0, 2).map((n) => n.target.join(' ')).join(', ')})`);
   };
   await page.goto(url);
@@ -1221,7 +1233,7 @@ async function gallery() {
   await long.scrollIntoViewIfNeeded();
   await page.waitForTimeout(700);
   await page.screenshot({ path: `${out}/gallery.png` });
-  const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  const r = await scan(page);
   for (const v of r.violations) bad.push(`axe ${v.id}: ${v.help}`);
   await long.click();
   await page.waitForFunction(() => { const i = document.querySelector('.gallery-screen .viewer:not([hidden]) img'); return i?.complete && i.naturalWidth > 0; });
