@@ -8,14 +8,16 @@ The version numbers follow [Semantic Versioning](https://semver.org/). In this g
 - The second number changes when a release adds cases or features.
 - The third number changes when a release only fixes bugs or wording.
 
-## 1.13.0
+## 1.13.0 (2026-12-30)
+
+Your saved game still works. Versions 1.11.0 and 1.12.0 were not published on their own, so the live game gets their changes with this release too: spoken lines and a different way for a lie to break in each season (1.11.0), and an easier game to read on a phone (1.12.0).
 
 - The first three cases of Series D get to the first question sooner. A game in progress in one of them goes on from the same line.
 - The game is 17 MB smaller to save on a device, and a case loads faster the first time. The shouts and reactions sound the same.
 
-## 1.12.0
+## 1.12.0 (2026-12-30)
 
-The game is easier to read on a phone.
+The game is easier to read on a phone. Your saved game still works, and no case starts again.
 
 - On a phone, the Evidence Drive now opens as a list. Tap an item to read it with the whole screen to itself, then go to the next one, back to the list, or present it.
 - Puzzles leave more room on a phone for the documents, the tables and the answers.
