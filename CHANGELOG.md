@@ -8,6 +8,15 @@ The version numbers follow [Semantic Versioning](https://semver.org/). In this g
 - The second number changes when a release adds cases or features.
 - The third number changes when a release only fixes bugs or wording.
 
+## 1.14.0 (2026-12-31)
+
+The lawyers and the judges move. Your saved game still works, and no case starts again.
+
+- Everybody who argues or presides in a case has gestures of their own. Ada slams the desk, Brad throws his arms wide, Bea snaps her binder shut and Skyler bangs a gavel.
+- The big objections and the rulings always come with one. Otherwise they are now and then, and the game never waits for them.
+- There are no gestures while you skip, or when your system asks for reduced motion.
+- The whole game takes about 6 MB more to save on a device.
+
 ## 1.13.0 (2026-12-30)
 
 Your saved game still works. Versions 1.11.0 and 1.12.0 were not published on their own, so the live game gets their changes with this release too: spoken lines and a different way for a lie to break in each season (1.11.0), and an easier game to read on a phone (1.12.0).

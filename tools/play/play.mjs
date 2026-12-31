@@ -84,7 +84,12 @@ async function hook(page) {
     const { Game } = await import('/src/engine/game.ts');
     const W = await import('/src/engine/walk.ts');
     const w = window;
-    w.__seq = 0; w.__ask = null; w.__log = { intros: [], cred: [], asks: {}, gameOvers: 0, lines: 0 };
+    w.__seq = 0; w.__ask = null; w.__log = { intros: [], cred: [], asks: {}, gameOvers: 0, lines: 0, gestures: 0, stuck: [] };
+    // Gestures: how many played, and any that did not clear away and leave the person as they were.
+    const figure = document.querySelector('#portrait');
+    let since = 0;
+    new MutationObserver(() => { const on = figure.classList.contains('acting'); if (on && !since) { since = performance.now(); w.__log.gestures++; } if (!on) since = 0; }).observe(figure, { attributes: true, attributeFilter: ['class'] });
+    setInterval(() => { if (since && performance.now() - since > 5000) { w.__log.stuck.push(figure.querySelector('img.act')?.src ?? 'no picture'); since = 0; } }, 1000);
     const play = Game.prototype.play;
     Game.prototype.play = function (...a) { w.__game = this; w.__steps = null; w.__cross = null; return play.apply(this, a); };
     const steps = () => {
@@ -620,6 +625,8 @@ async function playCase(id) {
   if (result === 'closed' && pictures !== PICTURES(id)) errors.push(`picture: shown ${pictures} times, not ${PICTURES(id)}`);
   if (result === 'closed') await snap('after-verdict');
   const log = await page.evaluate(() => window.__log);
+  if (result === 'closed' && !fixture && !log.gestures) errors.push('gestures: nobody moved in the whole case');
+  for (const g of log.stuck) errors.push(`gestures: never cleared away: ${g}`);
   await page.screenshot({ path: `${out}/${file}-end.png` });
   await ctx.close();
   return {

@@ -96,6 +96,10 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 /* The pose just left, fading out over the new one, while the new one settles. */
 #portrait img.was { animation: leave .2s ease-out forwards; }
 @keyframes leave { to { opacity: 0; } }
+/* A gesture (View.gesture): its frames, one at a time, over the still they end in. `--dip` lowers the body on a blow, so
+   that the hands meet the desk. */
+#portrait :is(img.act, img.was) { top: var(--dip, 0); }
+#portrait.acting :is(img.still, img.talk, svg.lids) { visibility: hidden; }
 /* The talking frame is only the open mouth (tools/art: mouthPatch), laid over the still, which stays.
    Both keep breathing, in step: breathe stays the first animation, so talking never restarts it. */
 #portrait.has-talk.talking img.talk { animation: breathe 4.2s ease-in-out infinite, talkOpen 0.26s steps(1) infinite; }
