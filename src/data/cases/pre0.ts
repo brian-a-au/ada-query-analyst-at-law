@@ -146,7 +146,7 @@ export const pre0: Case = {
     {
       t: 'vote',
       who: 'marge_mm',
-      prompt: 'The first vote is in, dear. Topher has voted too, hat and all, and I am letting it go. Hunter, is that count right, or do I have to come over there?',
+      prompt: 'The first vote is in, dear. Topher voted too, hat and all. Hunter, is that count right?',
       title: 'Who killed Lord Ashgrove? (Act One)',
       suspects: SUSPECTS,
       ballots: ACT1,
@@ -306,7 +306,7 @@ export const pre0: Case = {
     {
       t: 'vote',
       who: 'topher_mm',
-      prompt: 'Look at that! The house has spoken! Skyler, you will be washing up for eleven. Hunter, tell them the numbers are right.',
+      prompt: 'The house has spoken! Skyler, you wash up for eleven. Hunter, tell them it is right.',
       title: 'Who killed Lord Ashgrove? (Act Two)',
       suspects: SUSPECTS,
       ballots: ACT2,

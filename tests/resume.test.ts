@@ -117,6 +117,25 @@ describe('Continue', () => {
     expect(r.lines[0]).toContain('has changed since your game was saved');
   });
 
+  it('goes on from the same line after steps were added to the script, also after a cut', async () => {
+    const old = scriptKey(v1);
+    // Two new lines after the first one, and v1 itself was cut from a script with one line more at the start.
+    const longer = story([{ t: 'narrate', text: 'Gone.' }, ...v1.steps]);
+    const now: Case = { ...v1, steps: [v1.steps[0]!, { t: 'say', who: 'ada', text: 'New.' }, { t: 'say', who: 'ada', text: 'New too.' }, ...v1.steps.slice(1)], added: { script: old, at: [1, 2] }, cut: { script: scriptKey(longer), gone: [0] } };
+    const rest = async (cp: Checkpoint) => {
+      const r = recorder();
+      await new Game(r.view, now, new Store()).play(cp);
+      return r.lines.filter((l) => !l.startsWith('('));
+    };
+    for (const step of [1, 2, v1.steps.length - 1]) {
+      const r = recorder();
+      await new Game(r.view, v1, new Store()).play(saved(v1, step));
+      const same = r.lines.filter((l) => !l.startsWith('('));
+      expect(await rest(saved(v1, step))).toEqual(same);
+      expect(await rest(saved(longer, step + 1))).toEqual(same);
+    }
+  });
+
   it('saves the script shape with every checkpoint', async () => {
     const store = new Store();
     const r = recorder();

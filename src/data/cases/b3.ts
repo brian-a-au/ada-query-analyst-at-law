@@ -96,6 +96,8 @@ export const b3: Case = {
   },
   preread: { evidence: 'preread', minutes: 3 },
   startingEvidence: ['preread', 'deck', 'arr', 'invoice', 'mug'],
+  // The question that opens the case, added in 1.15.0.
+  added: { script: '28-eh56hj', at: [12, 13] },
   steps: [
     { t: 'scene', spot: 'slack' },
     { t: 'slack', who: 'bea', channel: 'data-room', text: 'Request 23a: I rebuilt ARR from the invoices and got $11.5M. The deck says $12.4M. Please locate $900K by end of day.' },
@@ -110,6 +112,54 @@ export const b3: Case = {
     { t: 'say', who: 'bea', pose: 'point', text: 'Request 23a. $900,000 of that ARR does not recur. The CFO signed the slide.' },
     { t: 'say', who: 'odalys', pose: 'sweat', text: 'I report to her. I have reported to her for six weeks. I have aged six years.' },
     { t: 'say', who: 'brad', pose: 'happy', text: "Co-counsel here. Great news: I rounded it up to 13 in my slide. You're welcome." },
+    { t: 'say', who: 'bea', text: 'On the screen, please, Mr. Upward. I would like to watch it happen.' },
+    {
+      t: 'chartcrime',
+      who: 'bea',
+      prompt: 'This slide does not agree with itself. Show me which part of it is making that up.',
+      slide: {
+        title: 'ARR: $13 MILLION',
+        kind: 'bar',
+        x: ['Platform', 'Success', 'ARR'],
+        y: [11.5, 0.9, 12.4],
+        yTo: 16,
+        unit: 'M',
+        yLabel: 'September x 12 ($M)',
+        labels: true,
+        arrow: 'up',
+        foot: 'Source: ARR Build.',
+      },
+      answer: 'title',
+      crime: 'Rounded up',
+      fixed: {
+        title: 'ARR IN THE DECK: $12.4M',
+        kind: 'bar',
+        x: ['Platform', 'Success', 'ARR'],
+        y: [11.5, 0.9, 12.4],
+        yTo: 16,
+        unit: 'M',
+        yLabel: 'September x 12 ($M)',
+        labels: true,
+        foot: 'Source: ARR Build.',
+      },
+      fixedNote: 'The bars add up to $12.4M. The heading added $600K of its own.',
+      objection: 'READ THE HEADING!',
+      onCorrect: [
+        { t: 'say', who: 'ada', pose: 'point', text: 'The heading. It says $13 million, and the bars under it add up to $12.4 million.' },
+        { t: 'say', who: 'brad', pose: 'smug', text: 'I rounded it to the nearest number I would like.' },
+        { t: 'say', who: 'lena', pose: 'smug', text: '"Roughly" is mine, darling. Get your own word.' },
+        { t: 'say', who: 'bea', text: 'Then we agree what the deck says: $12.4 million. I can find $11.5 million of it.' },
+      ],
+      hints: [
+        'Add up the two parts, and compare them with everything the slide says about the total.',
+        'The bars are the numbers from the ARR Build. Something above them is not.',
+        'Tap the title: "$13 MILLION" over bars that add up to $12.4M.',
+      ],
+      wrong: [
+        { t: 'say', who: 'bea', text: 'That part ties to the ARR Build. I checked it with a ruler. Look again.' },
+        { t: 'say', who: 'observer', text: 'Credibility deducted.' },
+      ],
+    },
     { t: 'say', who: 'ada', pose: 'think', text: '(Lena rounds. She does not invent. So what told the ARR query that a one-time fee comes back every month?)' },
 
     {

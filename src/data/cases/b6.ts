@@ -98,6 +98,8 @@ export const b6: Case = {
   },
   preread: { evidence: 'preread', minutes: 4 },
   startingEvidence: ['preread', 'deck', 'margin', 'bill', 'mug'],
+  // The question that opens the case, added in 1.15.0.
+  added: { script: '32-g0zvvr', at: [15, 16] },
   steps: [
     { t: 'scene', spot: 'slack' },
     { t: 'slack', who: 'bea', channel: 'data-room', text: 'Request 52a: you host a product for 12,200 customers for $9,000 a quarter. My phone plan costs more. By end of day.' },
@@ -115,6 +117,31 @@ export const b6: Case = {
     { t: 'say', who: 'bea', text: 'Request 52b. Mr. Upward is wearing the company logo. Is the jacket on the ledger?' },
     { t: 'say', who: 'brad_navy', pose: 'happy', text: 'It is the Synergyly chore coat. Navy. Corduroy collar. This is the sample: one of one.' },
     { t: 'say', who: 'brad_navy', pose: 'smug', text: 'The real drop lands tomorrow. Book mine as cost of revenue. I wear it near customers.' },
+    { t: 'say', who: 'bea', text: 'Ms. Query. The expense claim and the receipt, please. Next to each other.' },
+    {
+      t: 'reconcile',
+      who: 'bea',
+      prompt: 'It is one coat, so it should be one price. Find the two amounts that should agree, and do not.',
+      docs: [
+        { title: 'Expense Claim', icon: '🧥', text: 'From: Brad Upward\n\nItem: chore coat, navy, sample\nHow many: one\nAmount: $100\n\nBook to: cost of revenue\nReason: "I wear it near customers."' },
+        { title: 'Receipt', icon: '🧾', text: 'Sold to: Synergyly\n\nChore coat, navy, sample\nHow many: one\nAmount: $95\n\nThank you. Do your chores.' },
+      ],
+      answer: ['$100', '$95'],
+      onCorrect: [
+        { t: 'say', who: 'ada', pose: 'point', text: 'The receipt says $95. The claim says $100.' },
+        { t: 'say', who: 'brad_navy', pose: 'smug', text: 'I rounded up. For momentum.' },
+        { t: 'say', who: 'bea', text: 'I will open a request for the five dollars. That leaves where you filed the other ninety-five.' },
+      ],
+      hints: [
+        'Both pages are about the same coat. Compare what it cost.',
+        'One page has the amount that was paid, and the other has the amount Brad asked for.',
+        'Tap $100 on the Expense Claim and $95 on the Receipt.',
+      ],
+      wrong: [
+        { t: 'say', who: 'bea', text: 'Those two have no quarrel with each other. I would know. I introduce documents for a living.' },
+        { t: 'say', who: 'observer', text: 'Credibility deducted.' },
+      ],
+    },
     { t: 'say', who: 'yuki', pose: 'think', text: 'Cost of revenue is what it costs to run the product. The coat does not run the product.' },
     { t: 'say', who: 'brad_navy', pose: 'sweat', text: 'It runs a little warm.' },
     { t: 'say', who: 'ada', pose: 'think', text: '(Yuki copies the ledger exactly. Alt, E, S, V. So the ledger is where the cloud bill went missing.)' },

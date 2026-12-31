@@ -16,11 +16,11 @@ import { CULPRITS } from '../src/data/culprits';
 import { DICTIONARY } from '../src/data/dictionary';
 import { MEMORIES } from '../src/data/memory';
 import { ORG } from '../src/data/org';
-import { PLUS } from '../src/data/plus';
+import { PLUS, plusCase } from '../src/data/plus';
 import { ALL_HANDS, APPENDIX } from '../src/data/allhands';
 import { TITLE_CAST, TITLE_CAST_NEXT, TITLE_QUIPS } from '../src/data/titles';
 import type { Answer, Case, Character, Pose, Reply, Statement, Step } from '../src/engine/types';
-import { intentProblems, joinRows, journeyProblems, pollCounts, recapProblems, shoutsOf, trialTrack, triageProblems, utterance, voiceOf, walkSteps } from '../src/engine/walk';
+import { intentProblems, joinRows, journeyProblems, pollCounts, recapProblems, scriptKey, shoutsOf, trialTrack, triageProblems, utterance, voiceOf, walkSteps } from '../src/engine/walk';
 import intentFixture from './fixtures/intent';
 import journeyFixture from './fixtures/journey';
 import triageFixture from './fixtures/triage';
@@ -673,8 +673,29 @@ describe('openings', () => {
     const long = CASES.map((c) => [c.id, c.steps.slice(0, c.steps.findIndex((s) => asks(c, s))).filter((s) => s.t === 'say' || s.t === 'narrate' || s.t === 'slack').length] as const).filter(([, n]) => n > 31);
     expect(long).toEqual([]);
   });
-  it('knows the script a cut was made from', () => {
-    for (const c of CASES) if (c.cut) expect(Number(c.cut.script.split('-')[0]), c.id).toBe(c.steps.length + c.cut.gone.length);
+  it('never opens three cases in a row on a testimony', () => {
+    const first = CASES.map((c) => c.steps.find((s) => asks(c, s))!.t);
+    const runs = CASES.filter((_, i) => i > 1 && [i - 2, i - 1, i].every((k) => first[k] === 'cross')).map((c) => c.id);
+    expect(runs).toEqual([]);
+  });
+  it('knows the same of a New Game+ copy', () => {
+    for (const c of CASES.filter((x) => x.added)) {
+      const released = plusCase({ ...c, added: undefined, steps: c.steps.filter((_, i) => !c.added!.at.includes(i)) }, 0, 1)!;
+      const now = plusCase(c, 0, 1)!;
+      expect(now.added?.script, c.id).toBe(scriptKey(released));
+      expect(now.added?.at.map((i) => now.steps[i]), c.id).toEqual(c.added!.at.map((i) => c.steps[i]));
+    }
+  });
+  it('knows the scripts it was cut from and added to', () => {
+    for (const c of CASES) {
+      const before = c.steps.length - (c.added?.at.length ?? 0);
+      if (c.added) {
+        // Without the added steps, it is the script that was released.
+        expect(scriptKey({ ...c, steps: c.steps.filter((_, i) => !c.added!.at.includes(i)) }), c.id).toBe(c.added.script);
+        for (const i of c.added.at) expect(gainsIn(c, [c.steps[i]!]).size, `${c.id}: an added step hands over evidence`).toBe(0);
+      }
+      if (c.cut) expect(Number(c.cut.script.split('-')[0]), c.id).toBe(before + c.cut.gone.length);
+    }
   });
 });
 

@@ -36,6 +36,8 @@ export interface Character {
    * (the validator checks), so a costume written before its art exists does not ask for a picture nobody plans to draw.
    */
   poses?: Pose[];
+  /** Wears words, or an arrow that has to point up and to the right: never drawn mirrored, whatever the seat. */
+  oneWay?: boolean;
   /** CSS filter applied to the sprite, e.g. a hue shift to tell copies apart. */
   filter?: string;
 }
@@ -690,6 +692,12 @@ export interface Case {
    * they had in it. A game saved before the cut goes on from the same line (`afterCut` in `walk.ts`).
    */
   cut?: { script: string; gone: number[] };
+  /**
+   * Top-level steps added to this case since a release: the shape of the script before, and the positions they have in
+   * it now. A game saved before goes on from the same line (`afterAdded`). It must never have missed anything it needs,
+   * so an added step hands over no evidence. With a `cut` as well, the cut was made first.
+   */
+  added?: { script: string; at: number[] };
   /** The room the case is held in, if not the conference room: "dataroom", "potluckr" or "party". A `scene` step can change it. */
   set?: string;
   /** New Game+ only (see `src/data/plus.ts`): the id of the case this is a harder copy of. */

@@ -108,6 +108,8 @@ export const c3: Case = {
     },
   },
   startingEvidence: ['survey', 'attr', 'poster', 'mug'],
+  // The question that opens the case, added in 1.15.0.
+  added: { script: '39-1pyacbu', at: [13, 14] },
   steps: [
     // The sign has been counting since March, so the case opens away from the wall it hangs on.
     { t: 'scene', spot: 'prosecution' },
@@ -123,6 +125,43 @@ export const c3: Case = {
     { t: 'say', who: 'mei', text: 'Mei Zhou, quant UX research. I helped write the question, and I would rate it a 5.' },
     { t: 'say', who: 'mateo', pose: 'sweat', text: 'Mei is my first hire. Please do not accuse her: accuse me. I have done this before.' },
     { t: 'say', who: 'elliot', pose: 'think', text: 'For the class: a survey tells you what people say, and a log tells you what they do. Both are evidence, and neither is the whole story.' },
+    { t: 'say', who: 'brad', pose: 'happy', text: 'Then I will ask this room too, live on air. Phones out, everyone: where did you first hear about Synergyly?' },
+    {
+      t: 'vote',
+      who: 'brad',
+      prompt: 'Podcasts win, with four! One vote each, and the last one counts. Right, Ada?',
+      title: 'How did you hear about us?',
+      suspects: ['A podcast', 'A friend', 'A job ad'],
+      ballots: [
+        ['9:06', 'Brad', 'A podcast'],
+        ['9:06', 'Skyler', 'A friend'],
+        ['9:07', 'Ada', 'A job ad'],
+        ['9:07', 'Brad', 'A podcast'],
+        ['9:07', 'Hunter', 'A friend'],
+        ['9:08', 'Elliot', 'A job ad'],
+        ['9:08', 'Brad', 'A podcast'],
+        ['9:08', 'Mateo', 'A friend'],
+        ['9:09', 'Mei', 'A job ad'],
+        ['9:09', 'Brad', 'A podcast'],
+      ],
+      guests: 7,
+      objection: 'SAMPLE SIZE!',
+      onCorrect: [
+        { t: 'say', who: 'ada', pose: 'point', text: 'Ten votes from seven people. All four votes for a podcast are yours, Brad.' },
+        { t: 'say', who: 'brad', pose: 'sweat', text: 'I heard about us on four podcasts. I was the guest on all of them.' },
+        { t: 'say', who: 'mei', text: 'The real survey cannot do that. It takes one answer from each signup, and there are 5,000 of them.' },
+        { t: 'say', who: 'brad', pose: 'smug', text: 'So my survey is even better than this room. Thank you, Mei.' },
+      ],
+      hints: [
+        'Count the rows in the log, then count the people in the room.',
+        'Somebody is in the log more than once.',
+        'Brad has four rows, all for "A podcast". Tap the number next to "A podcast", or the total, and object.',
+      ],
+      wrong: [
+        { t: 'say', who: 'brad', pose: 'happy', text: 'And we are still recording!' },
+        { t: 'say', who: 'skyler', text: 'Credibility deducted. Read the names in the log, Ms. Query.' },
+      ],
+    },
     { t: 'say', who: 'ada', pose: 'think', text: '(40% say podcasts and the model says 3%. Somebody is counting something different.)' },
 
     {
