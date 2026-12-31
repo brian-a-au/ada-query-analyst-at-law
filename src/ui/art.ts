@@ -7,6 +7,7 @@ import type { Pose, Spot } from '../engine/types';
  *
  *   src/assets/art/<character>/<pose>.webp        sprite
  *   src/assets/art/<character>/<pose>_talk.webp   optional mouth-open frame
+ *   src/assets/art/gesture/<character>/<name>_<n>.webp   the frames of a gesture (src/data/gestures.ts)
  *   src/assets/art/bg/<spot>.webp                 background
  *   src/assets/art/desk/<spot>.webp               desk in front of the sprite
  */
@@ -40,6 +41,12 @@ export const artKey = (url: string) => keyOf.get(url) ?? null;
 /** The names of every packed picture in one folder ("bg", "prop", or a character id), for the Gallery. */
 export function artIn(dir: string): string[] {
   return [...urls.keys()].filter((k) => k.startsWith(`${dir}/`) && !k.endsWith('_talk')).map((k) => k.slice(dir.length + 1));
+}
+
+/** The frames of one gesture, in order. Empty unless every one of them is there. */
+export function gestureArt(id: string, name: string, frames: number): string[] {
+  const list = Array.from({ length: frames }, (_, i) => urls.get(`gesture/${id}/${name}_${i + 1}`));
+  return list.every(Boolean) ? (list as string[]) : [];
 }
 
 export const backgroundArt = (spot: Spot | string) => urls.get(`bg/${spot}`) ?? null;

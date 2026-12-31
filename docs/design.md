@@ -51,6 +51,7 @@ Inspired by courtroom adventure games, all original:
 
 - **Camera cuts** between the defense desk (Ada), prosecution desk (Brad), witness stand, the CEO's bench and a wide shot, with a quick pan between positions.
 - **Desk-level portraits** with bold ink outlines and flat cel shading, 7 poses each, blinking eyes and a talking mouth while text types.
+- **Gestures** for the lawyers and the judges: Ada slams the desk or swings round to point, Brad throws his arms wide or tugs his collar, Bea snaps her binder shut, and Skyler bangs a gavel. Everybody who argues or presides in a case has at least one of their own.
 - **Shouts**: a spiky white bubble, speed lines, a white flash and screen shake, then a cut to the shouter pointing.
 - **Text colors**: white for dialogue, green for testimony, blue for inner thoughts in parentheses, orange for direct questions.
 - **Cross-Examination banner**: two slanted bars slide in with the testimony title.

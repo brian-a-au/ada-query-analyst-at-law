@@ -184,7 +184,7 @@ It is 2029. The company has put away the data team's definitions, notes and tabl
 
 A closed case opens on its case file, where you can play it again or go straight to one of its parts.
 
-Settings on the title screen can save the whole game on your device, about 90 MB, so you can play without a connection. You can also install the game like an app. In Chrome and Edge there is a button for it in Settings, and on an iPhone or iPad you use Add to Home Screen in the Share menu.
+Settings on the title screen can save the whole game on your device, about 100 MB, so you can play without a connection. You can also install the game like an app. In Chrome and Edge there is a button for it in Settings, and on an iPhone or iPad you use Add to Home Screen in the Share menu.
 
 Text speed, auto-play, dialogue size, and screen shake (which also covers vibration on phones) are in the menu, along with Return to Title Screen. Cases unlock one at a time; Settings has an "All unlocked" switch for demos and replays, and it also shows Series C and Series D on every menu.
 

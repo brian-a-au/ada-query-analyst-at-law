@@ -157,6 +157,23 @@ To change one thing in a finished background or cover, use `npm run art -- fix <
 
 Check each prop against its evidence text: a picture never shows a word or number the evidence does not. Topher's broken pose is Case 0 only, so a snapped mallet is fine there.
 
+## Gestures
+
+A gesture is two or three quick frames that lead into a pose a lawyer or a judge already has. The prompts are in `gestures.mjs`, and `src/data/gestures.ts` says when each one plays. The frame the gesture is about (`hit`) is drawn first, from the character's reference, and the others are drawn from it.
+
+```bash
+npm run art -- gestures ada --max 130        # every frame of Ada's that is missing
+npm run art -- gestures ada/slam/2 --max 130 # one frame again
+npm run art -- pack gesture                  # free
+```
+
+`--max` is the most pictures that may ever be made for gestures, tries included, and a run stops there. The count so far is in `art-src/gesture/tries.txt` (124 after the first round).
+
+- Name a side by the edge of the picture ("the arm nearer the right edge of the image"). The model mixes up a person's own left and right.
+- Name a height by a part of the body ("level with the chin"). It does not follow percentages.
+- The last frame must use the same arm as the pose it leads into. If it does not, leave that frame out.
+- A desk covers the bottom quarter of the picture, and a bench a third, so look at every gesture in its own room.
+
 ## Series AI art
 
 Pat appears in three disguises that are edited from Pat's approved reference, so they are visibly the same person. The "caller" is a speakerphone prop. Neither needs a pick:

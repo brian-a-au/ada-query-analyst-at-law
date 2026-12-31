@@ -7,6 +7,7 @@
  *   node tools/art/gen.mjs pick <id> <n>        approve candidate n as the reference
  *   node tools/art/gen.mjs personas [ids…]      disguises and props made without a pick (see PERSONAS)
  *   node tools/art/gen.mjs poses [ids…] [--pose shock] [--force]
+ *   node tools/art/gen.mjs gestures [ids…] --max <n>  the quick frames of a gesture; n pictures in total, tries included
  *   node tools/art/gen.mjs talk [ids…]          optional mouth-open frames for talking
  *   node tools/art/gen.mjs scenes [spots…]      backgrounds and desks
  *   node tools/art/gen.mjs props [ids…]         pictures of evidence (the Shame Mug)
@@ -24,6 +25,7 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { FILM } from './films.mjs';
+import { GESTURES } from './gestures.mjs';
 import { REVEALS } from './reveals.mjs';
 import { COVERS, STYLE, CHARACTERS, POSES, ROBOT_POSES, SCENES, DESKS, POSE_NOTES, PERSONAS, CALLER_POSES, DUCK_POSES, POSE_SETS, EXTRA_POSES, PROPS, AGENTS, AGENT_POSES } from './config.mjs';
 
@@ -220,6 +222,52 @@ async function cmdPoses() {
       await save(file, await generate(prompt, { refs: [ref] }));
     }
   }
+}
+
+/** Every try is a picture that was paid for, kept or not, so the count lives in a file and `--max` stops a run in time. */
+const TRIES = path.join(RAW, 'gesture', 'tries.txt');
+
+/**
+ * The frames of a gesture (gestures.mjs): `gestures ada brad`, `gestures ada/slam` or `gestures ada/slam/2`. The frame the
+ * gesture is about comes first, from the reference. The others are drawn from the reference and that frame.
+ */
+async function cmdGestures() {
+  const max = Number(flags.max ?? 0);
+  if (!max) throw new Error('Say how many pictures may be made in total, tries included: gestures ada --max 100');
+  let tries = (await exists(TRIES)) ? Number(await readFile(TRIES, 'utf8')) : 0;
+  const names = rest.length ? rest : Object.keys(GESTURES);
+  for (const name of names) if (!GESTURES[name.split('/')[0]]) throw new Error(`No gesture is written for "${name}" in gestures.mjs.`);
+  const jobs = names.flatMap((name) => {
+    const [id, only, frame] = name.split('/');
+    return Object.entries(GESTURES[id]).filter(([g]) => !only || g === only).map(([g, spec]) => ({ id, g, spec, frame: Number(frame ?? 0) }));
+  });
+  const one = async ({ id, g, spec, frame }) => {
+    const ref = await readFile(refFile(id));
+    const file = (n) => path.join(RAW, 'gesture', id, `${g}_${n}.png`);
+    const draw = async (n) => {
+      if (frame ? n !== frame : !flags.force && (await exists(file(n)))) return;
+      if (tries >= max) return console.log(`  Stopped before ${id}/${g}_${n}: ${tries} pictures made, and ${max} is the limit.`);
+      tries++;
+      await mkdir(path.dirname(file(n)), { recursive: true });
+      await writeFile(TRIES, String(tries));
+      const refs = n === spec.hit ? [ref] : [ref, await readFile(file(spec.hit))];
+      const prompt =
+        `One frame of a short hand-drawn animation. ${n === spec.hit ? 'Edit the reference image of this character.' : `The first image is the reference of this character. The second image is ${n < spec.hit ? 'a later' : 'an earlier'} frame of the same movement: match its sleeves, hands and props. Draw the frame described here, not a copy of either image.`} ` +
+        'Keep the exact same character design, face, hair, outfit, colors, art style, line weight, framing, and the size and position of the head and body in the frame. ' +
+        `Change only the expression and gesture: ${spec.frames[n - 1]} ${POSE_NOTES[id] ?? ''} ` +
+        'Exactly two arms and two hands with five fingers each (little robot arms have none). Keep both hands and arms fully inside the image; nothing may be cut off at the left or right edge. No desk, table or surface is drawn: it is added later. No motion blur. ' +
+        `Keep the plain flat solid pure magenta (#FF00FF) background. ${styleFor(id)}`;
+      await save(file(n), await generate(prompt, { refs }));
+    };
+    await draw(spec.hit);
+    if (!(await exists(file(spec.hit)))) return;
+    await Promise.all(spec.frames.map((_, i) => i + 1).filter((n) => n !== spec.hit).map(draw));
+  };
+  // Twelve gestures at a time: only the frames around a main frame wait for it.
+  await Promise.all(Array.from({ length: 12 }, async () => {
+    for (let j = jobs.shift(); j; j = jobs.shift()) await one(j);
+  }));
+  console.log(`Pictures made for gestures so far, tries included: ${tries}.`);
 }
 
 /** Disguises and props: generated straight to a reference and a "normal" pose, no pick needed. */
@@ -546,6 +594,17 @@ async function cmdPack() {
       }
     }
   }
+  const gestureDir = path.join(RAW, 'gesture');
+  if (existsSync(gestureDir)) {
+    // `pack gesture` packs every gesture and nothing else.
+    const all = rest.includes('gesture') && wanted('gesture');
+    for (const id of Object.keys(GESTURES)) {
+      if (!existsSync(path.join(gestureDir, id)) || !(all || wanted(id))) continue;
+      for (const f of await readdir(path.join(gestureDir, id))) {
+        if (f.endsWith('.png')) await writeSprite(await spriteRaw(path.join(gestureDir, id, f)), path.join(OUT, 'gesture', id, f.replace('.png', '.webp')));
+      }
+    }
+  }
   const bgDir = path.join(RAW, 'bg');
   if (existsSync(bgDir)) {
     for (const f of await readdir(bgDir)) {
@@ -640,16 +699,16 @@ async function cmdReview() {
 
 // ------------------------------------------------------------------ main
 
-const COMMANDS = { test: cmdTest, refs: cmdRefs, pick: cmdPick, personas: cmdPersonas, poses: cmdPoses, talk: cmdTalk, scenes: cmdScenes, covers: cmdCovers, films: cmdFilms, reveals: cmdReveals, props: cmdProps, fix: cmdFix, pack: cmdPack, review: cmdReview };
+const COMMANDS = { test: cmdTest, refs: cmdRefs, pick: cmdPick, personas: cmdPersonas, poses: cmdPoses, gestures: cmdGestures, talk: cmdTalk, scenes: cmdScenes, covers: cmdCovers, films: cmdFilms, reveals: cmdReveals, props: cmdProps, fix: cmdFix, pack: cmdPack, review: cmdReview };
 
 async function main() {
   await loadEnv();
   const run = COMMANDS[cmd];
   if (!run) {
-    console.log('Commands: test, refs, pick, personas, poses, talk, scenes, covers, films, reveals, props, fix, pack, review. See tools/art/README.md.');
+    console.log('Commands: test, refs, pick, personas, poses, gestures, talk, scenes, covers, films, reveals, props, fix, pack, review. See tools/art/README.md.');
     process.exit(cmd ? 1 : 0);
   }
-  const needsKey = ['test', 'refs', 'personas', 'poses', 'talk', 'scenes', 'covers', 'films', 'props', 'fix'].includes(cmd);
+  const needsKey = ['test', 'refs', 'personas', 'poses', 'gestures', 'talk', 'scenes', 'covers', 'films', 'props', 'fix'].includes(cmd);
   if (needsKey && !process.env.GEMINI_API_KEY) {
     console.error('No GEMINI_API_KEY. Add a line GEMINI_API_KEY=... to the .env file in the project folder.');
     process.exit(1);

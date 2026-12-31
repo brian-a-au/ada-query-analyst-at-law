@@ -1,9 +1,10 @@
 import type { Film } from '../data/films';
 import { CAPTION_IN, shotTimes } from '../data/films';
 import type { Case, Character, ChartView, Evidence, Insight, JoinTable, Journey, Paper, Pose, Presented, Slide, Spot, Touch, UpcomingCase } from '../engine/types';
-import { answerKey, creditText, insightHolds, joinRows, pileKey, shoutKey, shoutsOf, spokenKey, ruling, trialTrack, voiceOf as callVoice, walkSteps, type ModelTab, type RecapShow } from '../engine/walk';
+import { answerKey, creditText, insightHolds, joinRows, pileKey, shoutKey, shoutsOf, spokenKey, ruling, trialTrack, voiceOf as callVoice, walkSteps, type ModelTab, type RecapShow, peopleIn } from '../engine/walk';
 import { levelsOf, readCopy, type AutoSpeed, type SaveCopy, type Store, type TextSpeed } from '../engine/save';
 import { portraitSVG } from './portraits';
+import { GESTURES, GESTURE_SEATS, gestureFor, type Gesture, type GestureLog } from '../data/gestures';
 import { backgroundSVG, deskSVG, EMPTY, MIRRORED, ROOM_BASE, ROOM_DESK, ROOM_MOOD, ROOM_SEATS, ROOM_WHOLE, roomDrawn } from './scenes';
 import { chartSVG, defaultView, tableHTML } from './chart';
 import { paperHTML, paperIcon, paperOf } from './paper';
@@ -18,7 +19,7 @@ import { REACTION_GAP, REACTION_REST, cryFor, heard, reactionFor, reactionKeys }
 import { LEVELS, blip, canSpeak, lineSeconds, speak, type Speech, cuesInText, play, playVoice, caseVoices, preloadVoices, setAmbience, preloadMusic, setHeartbeat, setHeat, setMusic, setLevel, setVolume, filmCue, stopFilmCue, unlockAudio, type Cue, type Track, type Voice } from './audio';
 import type { ReviewSlide } from '../data/review';
 import { breath, pieces } from './delivery';
-import { backgroundArt, coverArt, filmArt, deskArt, exactPose, propArt, revealArt, spriteArt, titleArt } from './art';
+import { backgroundArt, coverArt, filmArt, deskArt, exactPose, gestureArt, propArt, revealArt, spriteArt, titleArt } from './art';
 import { RATINGS, type DictEntry } from '../data/dictionary';
 import { BIOS } from '../data/bios';
 import { TITLE_QUIPS } from '../data/titles';
@@ -654,6 +655,7 @@ export class View {
     if (this.shown && this.shown.id === who.id && this.shown.pose === pose && this.shown.spot === spot) return;
     const same = this.shown?.id === who.id && this.shown.spot === spot;
     this.shown = { id: who.id, pose, spot };
+    this.stopGesture();
     const art = artFor(who, pose);
     // The same person in a new pose: the old picture fades out over the new one, so the change reads as a movement.
     const old = same && art ? this.portrait.querySelector<HTMLImageElement>('img.still') : null;
@@ -680,6 +682,64 @@ export class View {
       this.portrait.classList.add('enter');
     }
     if (pose === 'shock' || pose === 'point') this.jolt(this.portrait);
+  }
+
+  /** The gestures of this case so far, and the number of lines said, which is how long ago is measured. */
+  private gestured: GestureLog = new Map();
+  private lines = 0;
+  /** The frames that have arrived. A gesture with a frame missing is left out: a gap would show as a flicker. */
+  private framesIn = new Set<string>();
+  private gestureTimers: number[] = [];
+
+  /**
+   * A lawyer or a judge moves: a few quick frames over the still they end in, which is already in place under them.
+   * Nothing waits for it, and whatever is shown next ends it. Says whether one played, because its sound plays with it.
+   */
+  private gesture(who: Character, moment: Gesture['on'], pose: Pose, spot: Spot): boolean {
+    if (this.skipping || !GESTURE_SEATS.includes(spot) || this.shown?.id !== who.id || this.scene.classList.contains('looking')) return false;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
+    const id = who.art ?? who.id;
+    const g = gestureFor(id, moment, pose, this.lines, this.gestured);
+    const frames = g ? gestureArt(id, g.name, g.ms.length) : [];
+    if (!g || !frames.length || !frames.every((f) => this.framesIn.has(f))) return false;
+    this.gestured.set(`${id}/${g.name}`, this.lines);
+    this.stopGesture();
+    const imgs = frames.map((src, i) => {
+      const img = document.createElement('img');
+      img.className = 'sprite act';
+      img.src = src;
+      img.alt = '';
+      img.hidden = i > 0;
+      if (g.dip && i === g.hit - 1) img.style.setProperty('--dip', `${g.dip}%`);
+      return img;
+    });
+    // Under the picture that is fading out, if the pose has just changed.
+    const leaving = this.portrait.querySelector('img.was');
+    if (leaving) leaving.before(...imgs);
+    else this.portrait.append(...imgs);
+    this.portrait.classList.add('acting');
+    let at = 0;
+    g.ms.forEach((ms, i) => {
+      this.gestureTimers.push(window.setTimeout(() => {
+        imgs.forEach((img, k) => (img.hidden = k !== i));
+        if (g.sound && i === g.hit - 1) play(g.sound);
+      }, at));
+      at += ms;
+    });
+    this.gestureTimers.push(window.setTimeout(() => {
+      this.portrait.classList.remove('acting');
+      const last = imgs.pop()!;
+      imgs.forEach((img) => img.remove());
+      last.className = 'sprite was';
+      window.setTimeout(() => last.remove(), 240);
+    }, at));
+    return true;
+  }
+
+  private stopGesture() {
+    this.gestureTimers.splice(0).forEach((t) => clearTimeout(t));
+    this.portrait.classList.remove('acting');
+    this.portrait.querySelectorAll('img.act').forEach((e) => e.remove());
   }
 
   private blinkTimer = 0;
@@ -2422,6 +2482,8 @@ export class View {
     this.shoutEl.classList.remove('show');
     this.speedlines.classList.remove('show');
     this.show(who, 'point', spot);
+    // A Press is asked many times in a testimony, so it stays quick.
+    if (cutin) this.gesture(who, 'shout', 'point', spot);
     await this.wait(350);
   }
 
@@ -2504,6 +2566,7 @@ export class View {
     this.bannerEl.hidden = true;
     this.box.classList.remove('acting', 'waiting');
     this.setDisclaimer(null);
+    this.stopGesture();
     this.portrait.classList.remove('talking', 'breakdown');
     this.scene.classList.remove('tense');
     this.shoutEl.classList.remove('show');
@@ -2521,6 +2584,8 @@ export class View {
 
   async say(who: Character | null, text: string, pose: Pose = 'normal', spot?: Spot, error?: string) {
     this.checkQuit();
+    this.lines++;
+    const before = this.shown;
     if (who && spot) this.show(who, pose, spot);
     if (who) this.introduce(who);
     this.leaveIntro(who);
@@ -2550,7 +2615,11 @@ export class View {
     }
     for (const cue of cuesInText(text)) play(cue);
     // A ruling from the bench knocks the gavel: "Order!", "Overruled", "Sustained", said from the judge's seat.
-    if (who && (spot ?? who.spot) === 'judge' && /^(Order|Overruled|Sustained)\b/.test(text)) play('gavel');
+    // Whoever has a gesture for it is seen doing it, and the knock comes with the blow.
+    const seat = spot ?? who?.spot;
+    if (who && seat === 'judge' && /^(Order|Overruled|Sustained)\b/.test(text)) {
+      if (!this.gesture(who, 'ruling', pose, seat)) play('gavel');
+    } else if (who && seat && (before?.id !== who.id || before.pose !== pose)) this.gesture(who, 'mood', pose, seat);
     const speech = await this.sayAloud(who, text, spot);
     if (!speech) this.reactAloud(who, text, pose, spot);
     await this.type(text, this.textClass(who, text), !!who, voiceOf(who), false, speech?.seconds);
@@ -4763,15 +4832,23 @@ export class View {
         if (st.who) sprite(st.who, 'normal');
       },
     );
-    const list = [...urls];
+    // Last, because a gesture that is not here yet is only left out.
+    const frames = new Set<string>();
+    for (const id of peopleIn(c)) for (const g of GESTURES[id] ?? []) for (const u of gestureArt(id, g.name, g.ms.length)) frames.add(u);
+    const list = [...urls, ...frames];
     this.warmed = [];
+    this.framesIn.clear();
     let i = 0;
     const next = () => {
       const u = list[i++];
       if (!u) return;
       const img = new Image();
       img.decoding = 'async';
-      img.onload = img.onerror = next;
+      img.onload = () => {
+        if (frames.has(u)) this.framesIn.add(u);
+        next();
+      };
+      img.onerror = next;
       img.src = u;
       this.warmed.push(img);
     };
@@ -4782,6 +4859,8 @@ export class View {
   beginCase(spot: Spot, seen: string[] = []) {
     this.inGame = true;
     this.rung.clear();
+    this.gestured.clear();
+    this.lines = 0;
     setMusic(null);
     this.setSkip(false);
     this.log = [];
