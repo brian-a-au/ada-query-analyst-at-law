@@ -36,14 +36,14 @@ const fileFor = new Map<string, string>();
 for (const [k, v] of Object.entries(files)) fileFor.set(k.replace('../assets/audio/', '').replace(/\.(ogg|mp3|wav)$/, ''), v);
 
 /**
- * Voiced callouts: `src/assets/audio/voice/<who>/<line>.wav`, made by `npm run voice:make` (tools/audio).
+ * Voiced callouts: `src/assets/audio/voice/<who>/<line>.mp3`, made by `npm run voice:make` (tools/audio).
  * A callout with no clip keeps the synthesised sting. Clips are fetched a case at a time, not up front.
  */
 const voiceFiles = import.meta.glob('../assets/audio/voice/*/*.{ogg,mp3,wav}', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const voiceUrl = new Map<string, string>();
 for (const [k, v] of Object.entries(voiceFiles)) voiceUrl.set(k.replace('../assets/audio/voice/', '').replace(/\.(ogg|mp3|wav)$/, ''), v);
 /**
- * The takes of each callout: "ada/hold-it" is hold-it.wav, then hold-it.2.wav, hold-it.3.wav and so on. A callout
+ * The takes of each callout: "ada/hold-it" is hold-it.mp3, then hold-it.2.mp3, hold-it.3.mp3 and so on. A callout
  * that comes up often has several, and they take turns, so the same recording is never heard twice in a row.
  */
 const takesOf = new Map<string, string[]>();
@@ -52,6 +52,8 @@ for (const k of [...voiceUrl.keys()].sort((a, b) => a.localeCompare(b, 'en', { n
   takesOf.set(line, [...(takesOf.get(line) ?? []), k]);
 }
 const turn = new Map<string, number>();
+/** Every browser plays an MP3 clip with 22 milliseconds of nothing in front. A shout should not wait for it. */
+const LEAD = 0.02;
 const voiceBuf = new Map<string, AudioBuffer>();
 const voiceLoading = new Map<string, Promise<AudioBuffer | null>>();
 
@@ -704,7 +706,7 @@ export function playVoice(line: string, level = 1, dip = 0.65 * level, pan = 0):
     const g = c.createGain();
     g.gain.value = level;
     src.connect(g).connect(side(pan, speech));
-    src.start();
+    src.start(0, LEAD);
     // A shout has the floor: the music steps back for it. A quiet reaction only nudges it.
     musicDip.gain.setTargetAtTime(1 - dip, c.currentTime, 0.04);
     musicDip.gain.setTargetAtTime(1, c.currentTime + buf.duration, 0.35);
@@ -756,7 +758,7 @@ export async function speak(line: string, pan = 0): Promise<Speech | null> {
   const g = c.createGain();
   g.gain.value = LEVELS.line;
   src.connect(g).connect(side(pan, speech));
-  src.start();
+  src.start(0, LEAD);
   musicDip.gain.cancelScheduledValues(c.currentTime);
   musicDip.gain.setTargetAtTime(0.45, c.currentTime, 0.08);
   musicDip.gain.setTargetAtTime(1, c.currentTime + buf.duration, 0.4);

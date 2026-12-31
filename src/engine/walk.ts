@@ -288,6 +288,9 @@ export function scriptKey(c: Case): string {
   return `${c.steps.length}-${h.toString(36)}`;
 }
 
+/** Where a step of the script before a cut (`Case.cut`) is now. A line that was cut gives way to the one after it. */
+export const afterCut = (gone: number[], step: number): number => step - gone.filter((g) => g < step).length;
+
 /** Visits every step of a script, including the ones nested inside testimony, puzzles and branches. */
 export function walkSteps(steps: Step[], onStep: (s: Step) => void, onStatement?: (st: Statement) => void) {
   const statement = (st: Statement) => {

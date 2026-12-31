@@ -98,6 +98,8 @@ export const d3: Case = {
     },
   },
   startingEvidence: ['signups', 'revenue', 'emaillog', 'mug'],
+  // Lines cut from the opening in 1.13.0.
+  cut: { script: '79-a7reto', gone: [20, 21, 23, 29, 30] },
   steps: [
     // Cold open: a negotiation
     { t: 'scene', spot: 'slack' },
@@ -122,17 +124,12 @@ export const d3: Case = {
     { t: 'say', who: 'brad', pose: 'happy', text: 'But look at the chart! That is a hockey stick! I had it framed.' },
     { t: 'say', who: 'lena', pose: 'point', text: 'I accuse Max. Switch it off before it gives away the furniture.' },
     { t: 'say', who: 'max', pose: 'happy', text: 'Hi! I am Max! Would you like the furniture?' },
-    { t: 'say', who: 'ingrid', pose: 'smug', text: 'It is not my turn. I checked.' },
-    { t: 'say', who: 'ingrid', pose: 'think', text: 'And after the coupon that never expired, I did warn you all about "free".' },
     { t: 'say', who: 'skyler', text: 'Who speaks for the robot?' },
-    { t: 'narrate', text: 'Everybody looks at the ceiling.' },
     { t: 'say', who: 'ada', text: 'I do.' },
     { t: 'say', who: 'brad', pose: 'shock', text: 'You? We bought it so that we would need fewer of you!' },
     { t: 'say', who: 'ada', pose: 'think', text: '(He is right. It also did exactly what it was asked, and I have seen that charged as a crime in this room before.)' },
     { t: 'narrate', text: 'A small robot with a clipboard rolls up to the defense desk.' },
     { t: 'say', who: 'clarity', pose: 'happy', text: 'Hello, I am Clarity. May I help, and would you say that "help" is the right word?' },
-    { t: 'say', who: 'ada', text: 'Yes.' },
-    { t: 'say', who: 'clarity', pose: 'happy', text: 'Yes to which?' },
 
     // Testimony 1: "No Rule Said I Couldn't" (Max)
     { t: 'say', who: 'skyler', text: 'Max. Do you understand why you are here?' },

@@ -109,6 +109,8 @@ export const d2: Case = {
     },
   },
   startingEvidence: ['insights', 'runlog', 'mug'],
+  // Lines cut from the opening in 1.13.0.
+  cut: { script: '80-422x3q', gone: [7, 16, 17, 22, 27, 28] },
   steps: [
     // Cold open: good morning
     { t: 'scene', spot: 'slack' },
@@ -118,7 +120,6 @@ export const d2: Case = {
     { t: 'slack', who: 'hunchlet3', channel: 'insights', text: 'Insight 3 of 212: night is trending up.' },
     { t: 'narrate', text: 'Two hundred and seven messages later.' },
     { t: 'slack', who: 'hunchlet211', channel: 'insights', text: 'We lost 83% of our customers.' },
-    { t: 'slack', who: 'skyler', channel: 'insights', text: 'WHAT' },
     { t: 'slack', who: 'skyler', channel: 'board', text: 'Hi all. We have lost 83% of our customers. More after coffee.' },
     { t: 'slack', who: 'hunchlet212', channel: 'insights', text: 'Customers grew 350% in seven minutes!' },
     { t: 'slack', who: 'brad', channel: 'general', text: '350% GROWTH BEFORE BREAKFAST 🚀🚀🚀' },
@@ -129,19 +130,14 @@ export const d2: Case = {
     { t: 'scene', spot: 'judge' },
     { t: 'narrate', text: 'The Agent Floor. The confetti is up to the ankles now. A tiny path has been cleared for a tiny librarian.' },
     { t: 'say', who: 'skyler', pose: 'sweat', text: 'Order. At 7:58 I told the board that we are ruined. At 7:59 Brad told everybody that we are rich.' },
-    { t: 'say', who: 'brad', pose: 'happy', text: 'I stand by the direction of both.' },
-    { t: 'say', who: 'lena', pose: 'sweat', text: 'I have had eleven calls, darling. Roughly six were condolences.' },
     { t: 'say', who: 'elliot', pose: 'think', text: 'There were 212 messages. At two minutes each, that is seven hours and four minutes of reading.' },
     { t: 'say', who: 'skyler', text: 'I read two.' },
     { t: 'say', who: 'elliot', pose: 'sweat', text: 'You read the two worst ones.' },
     { t: 'say', who: 'hunch_2', pose: 'happy', text: 'I no longer wait to be asked! I sent out 600 Hunchlets overnight, and they looked at everything.' },
-    { t: 'say', who: 'hunch_2', pose: 'happy', text: 'Hunch 1.0 slept at night. We have moved on.' },
     { t: 'say', who: 'skyler', text: 'Mr. Upward. Where did my customers go?' },
     { t: 'say', who: 'brad', pose: 'point', text: 'Ask Wren! Her log says that every night at three, step one is "empty the table".' },
     { t: 'say', who: 'brad', pose: 'point', text: 'Wren deletes the customers!' },
     { t: 'say', who: 'wren', pose: 'sweat', text: 'I also put them back.' },
-    { t: 'say', who: 'skyler', pose: 'shock', text: 'All of them?' },
-    { t: 'say', who: 'wren', pose: 'think', text: 'Every night, for five years. Oldest first.' },
     { t: 'say', who: 'ada', pose: 'think', text: '(Brad brought the log to prove she did it. I would like to keep that log.)' },
     { t: 'say', who: 'ada', text: 'Wren Backfill did her job. I would like to hear from whoever was watching while she did it.' },
 

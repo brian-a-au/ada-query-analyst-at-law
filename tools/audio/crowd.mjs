@@ -9,6 +9,7 @@ import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { decode } from './gen.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const VOICE = resolve(ROOT, 'src/assets/audio/voice');
@@ -19,12 +20,11 @@ let seed = 7;
 const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
 const between = (a, b) => a + rnd() * (b - a);
 
-/** A packed clip (16-bit mono, 24 kHz), as numbers from -1 to 1. */
+/** A packed clip (24 kHz), as numbers from -1 to 1. */
 function clip(key) {
-  const f = resolve(VOICE, `${key}.wav`);
-  if (!existsSync(f)) throw new Error(`${key}.wav is missing: run npm run voice:make first`);
-  const b = readFileSync(f).subarray(44);
-  return Float32Array.from({ length: b.length >> 1 }, (_, i) => b.readInt16LE(i * 2) / 32768);
+  const f = resolve(VOICE, `${key}.mp3`);
+  if (!existsSync(f)) throw new Error(`${key}.mp3 is missing: run npm run voice:make first`);
+  return Float32Array.from(decode(f).pcm, (v) => v / 32768);
 }
 
 const stage = (seconds) => [new Float32Array(Math.round(seconds * RATE)), new Float32Array(Math.round(seconds * RATE))];

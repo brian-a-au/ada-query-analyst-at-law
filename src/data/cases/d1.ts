@@ -143,23 +143,19 @@ export const d1: Case = {
     },
   },
   startingEvidence: ['reports', 'archive', 'keynote', 'counterwall', 'mug'],
+  // Lines cut from the opening in 1.13.0.
+  cut: { script: '112-1kcwtwg', gone: [2, 4, 5, 12, 13, 14, 25, 32, 34, 37, 38, 39, 49] },
   steps: [
     // Cold open: up to twice the Hunch
     { t: 'scene', spot: 'slack' },
     { t: 'narrate', text: 'Thursday, January 18, 2029. 8:52 a.m.' },
-    { t: 'slack', who: 'brad', channel: 'exec-channel', text: 'this has 42K views. FORTY TWO THOUSAND' },
     { t: 'slack', who: 'brad', channel: 'exec-channel', text: '"PuddleDB over raw bucket files + Hunch 2.0 + disposable HTML reports is the best data platform right now by far."' },
-    { t: 'slack', who: 'skyler', channel: 'exec-channel', text: 'who wrote it' },
-    { t: 'slack', who: 'brad', channel: 'exec-channel', text: 'a man with a rocket in his name' },
     { t: 'slack', who: 'skyler', channel: 'exec-channel', text: 'the series D investors will ask if we are AI native. are we' },
     { t: 'slack', who: 'hunch_2', channel: 'exec-channel', text: 'Great question, Skyler! You could be by noon. 🎉' },
     { t: 'react', emoji: ['🚀', '👀', '🦆'], by: ['brad', 'elliot', '?'] },
     { t: 'scene', spot: 'overview', set: 'agentfloor' },
     { t: 'narrate', text: "Noon. The data team's floor. The warehouse hums behind its glass, for the last time." },
     { t: 'say', who: 'mika', pose: 'happy', text: 'Welcome to the launch of Hunch 2.0! Up to twice the Hunch!' },
-    { t: 'say', who: 'skyler', pose: 'think', text: 'Was it not 4.7 last year?' },
-    { t: 'say', who: 'hunch_2', pose: 'happy', text: 'I was rounding up.' },
-    { t: 'say', who: 'hunch_2', text: 'Hunch 1.0 was a pioneer. It could not count rows, and we do not speak of the 1,000-row limit.' },
     { t: 'say', who: 'elliot', pose: 'sweat', text: 'And the 214 definitions? They say what every number means.' },
     { t: 'say', who: 'skyler', text: 'Put them in the archive. They feel like homework.' },
     { t: 'say', who: 'elliot', pose: 'think', text: 'They are homework. I marked them.' },
@@ -172,21 +168,15 @@ export const d1: Case = {
     // Opening: three of everything
     { t: 'scene', spot: 'judge' },
     { t: 'narrate', text: 'The Agent Floor, Thursday, March 1, 2029. A counter on the wall reads: DISPOSABLE REPORTS GENERATED TODAY: 14,203.' },
-    { t: 'narrate', text: 'There is confetti on the floor. There is confetti in the fern.' },
     { t: 'say', who: 'skyler', text: 'Order. This morning an investor asked me how many active customers we have.' },
     { t: 'say', who: 'skyler', pose: 'sweat', text: 'I said 8,940. Brad said 31,200, at the same time, in the same chair.' },
     { t: 'say', who: 'lena', pose: 'smug', text: 'I said 13,240, darling. Roughly exactly.' },
     { t: 'say', who: 'skyler', text: "So it is Elliot's fault. Mr. Upward?" },
     { t: 'say', who: 'brad', pose: 'point', text: 'He kept 214 definitions, and now nobody can find them! He archived them!' },
     { t: 'say', who: 'elliot', pose: 'think', text: 'You pressed the button. On two.' },
-    { t: 'say', who: 'brad', pose: 'smug', text: 'You let me.' },
     { t: 'say', who: 'ada', pose: 'think', text: "(Elliot Tanaka-Hughes has checked everyone's work for almost three years, and nobody has ever accused him.)" },
-    { t: 'say', who: 'elliot', pose: 'sweat', text: 'I would like it noted that I am nervous, and that I have shown my work.' },
     { t: 'scene', spot: 'cocounsel' },
     { t: 'say', who: 'evie', text: 'Evie Rubric, evals lead. I grade the agents, and I am your co-counsel while he is over there.' },
-    { t: 'say', who: 'evie', pose: 'think', text: 'You have a red pen.' },
-    { t: 'say', who: 'elliot', pose: 'happy', text: 'You have two.' },
-    { t: 'say', who: 'evie', pose: 'smug', text: 'One is a spare. Seven out of ten for noticing.' },
     { t: 'say', who: 'ada', text: 'Three reports, one question. I will start with whoever made them.' },
 
     // Two meanings
@@ -200,7 +190,6 @@ export const d1: Case = {
     // Testimony 1: "Every One Is Special" (Dispo)
     { t: 'say', who: 'dispo', pose: 'happy', text: 'Hi! I am Dispo! Somebody said "hi", so I made a report about it!' },
     { t: 'narrate', text: '*fwoomp* A confetti cannon goes off. Report #14,204 is called "Hi: A Deep Dive".' },
-    { t: 'say', who: 'skyler', pose: 'sweat', text: 'Please ask it things slowly.' },
     {
       t: 'cross',
       title: 'Every One Is Special',

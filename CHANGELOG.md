@@ -8,6 +8,11 @@ The version numbers follow [Semantic Versioning](https://semver.org/). In this g
 - The second number changes when a release adds cases or features.
 - The third number changes when a release only fixes bugs or wording.
 
+## 1.13.0
+
+- The first three cases of Series D get to the first question sooner. A game in progress in one of them goes on from the same line.
+- The game is 17 MB smaller to save on a device, and a case loads faster the first time. The shouts and reactions sound the same.
+
 ## 1.12.0
 
 The game is easier to read on a phone.
