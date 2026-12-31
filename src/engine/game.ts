@@ -46,10 +46,15 @@ export class Game {
   /** The shape of this case's script, saved with every checkpoint (see `scriptKey`). */
   private script: string;
 
+  /** The player chose "Next case" at the verdict. */
+  onward = false;
+
   constructor(
     private view: View,
     private c: Case,
     private store: Store,
+    /** Where the results page leads: the case after this one, and the name of the other button. */
+    private after: { next: { label: string; title: string } | null; back: string } = { next: null, back: 'Back to title' },
   ) {
     this.extras = extrasOf(c);
     this.max = c.maxCredibility ?? MAX_CREDIBILITY;
@@ -125,6 +130,11 @@ export class Game {
     if (!from && this.c.preread && !this.c.plusOf) {
       const ev = this.c.evidence[this.c.preread.evidence];
       if (ev && (await this.view.preread(ev, this.c.preread.minutes)) === 'read') this.store.addFound(this.baseId, 'preread');
+    }
+    // Every other fresh start opens on the case's own title card, over the room while its pictures arrive.
+    if (!saved && !opens) {
+      const label = `${SEASONS[this.c.season].split(' · ')[0]} · ${this.c.plusOf ? 'Case study' : 'Case'} ${this.c.label ?? this.c.number}`;
+      await this.view.caseCard({ id: this.c.id, label, title: this.c.title, tagline: this.c.tagline });
     }
     // A fresh start of a main-game case gets a tip under the HUD while it opens.
     if (!from && !this.c.plusOf) this.view.tip(tipsFor(this.c.season)[Math.floor(Math.random() * tipsFor(this.c.season).length)]!);
@@ -388,13 +398,16 @@ export class Game {
         const missed = this.extras.list.filter((e) => !found.includes(e.id)).map((e) => e.label);
         await this.view.verdict(s.title, presiding(this.c));
         // Already-closed cases have their dictionary entry, so only a first verdict announces one.
-        const pick = await this.view.caseClosed(s.title, s.text, this.credibility, this.max, this.c.plusOf || this.store.isCompleted(this.baseId) ? null : (DICTIONARY[this.baseId] ?? null), {
+        const { fix: pick, next } = await this.view.caseClosed(s.title, s.text, this.credibility, this.max, this.c.plusOf || this.store.isCompleted(this.baseId) ? null : (DICTIONARY[this.baseId] ?? null), {
           extras: this.extras.list.length ? { found: this.extras.list.length - missed.length, total: this.extras.list.length, missed } : null,
           choices: s.choices ?? null,
           chosen: this.store.fixOf(this.baseId),
           part: this.part,
+          next: this.after.next,
+          back: this.after.back,
           share: { who: this.who(this.c.player), caseTitle: this.c.title, label: this.c.label ?? String(this.c.number), line: this.c.tagline },
         });
+        this.onward = next;
         if (pick) this.store.setFix(this.baseId, pick);
         // Grades of the main game are kept on its five-bar scale, whatever the case was played with.
         if (!this.part) this.store.setBest(this.c.id, this.c.senior ? Math.round((this.credibility / this.max) * MAX_CREDIBILITY) : this.credibility);

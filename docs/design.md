@@ -371,6 +371,7 @@ Fixed in the continuity pass: Case 1 was dated November, after Case 2's October;
 
 ## Four new moves
 
+- **Between the scenes.** A change of shot used to slide the new room in over a black stage, and a case began with a cut from the list to an empty room. Now the old shot stays until the new one is there, and the camera whips across the room after a callout. Each case opens on its cover and its name, and the results page leads straight on to the next case.
 - **Openings.** Most cases used to open on a testimony, seven of them in a row in Series B. Seven cases now open on a short question that shows the problem and not the lie: Skyler's note to the board against the dashboard, a poll in which Hunch voted four times, Brad's slide that rounds ARR up to 13, the price of a chore coat, a poll in which Brad voted four times, a chart that starts at $400K, and the one number that two opposite insights share. A test keeps three cases in a row from opening on a testimony.
 - **Join.** Series AI Case I was a join on a key that was not a key. In Series B Case 2 the player does the join: two tables, tap a column in each, watch the rows appear. Join on customer and Larkspur's two contracts each meet both of Larkspur's calls. The game never explains a fan-out; it shows four red rows where there should be two.
 - **Same word, two meanings.** The tagline, as a puzzle. Bea defines "customer" in the morning ("someone who pays"); Priya defines it in the afternoon ("anyone who signed up"). Present one definition against the other and both appear side by side, stamped.

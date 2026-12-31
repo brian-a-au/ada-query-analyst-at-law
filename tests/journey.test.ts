@@ -212,7 +212,7 @@ function scripted(answers: ({ kind: 'hint' } | { kind: 'card'; index: number })[
         calls.push(`message:${String(a[4] ?? '')}`);
         return 'ok';
       };
-      if (k === 'caseClosed') return async () => null;
+      if (k === 'caseClosed') return async () => ({ fix: null, next: false });
       return async () => {};
     },
   });

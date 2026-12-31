@@ -605,6 +605,7 @@ export class View {
     if (this.inGame) setAmbience(this.ambienceFor(spot));
     if (spot === this.spot && this.room === this.roomShown) return;
     const prev = this.spot;
+    const old = prev ? this.oldShot() : null;
     this.spot = spot;
     // A call rings the first time in a case. After that, whoever it is only joins again.
     if (this.inGame && !this.skipping && (spot === 'farmcall' || spot === 'zoom')) {
@@ -639,7 +640,62 @@ export class View {
     this.scene.classList.remove('pan-l', 'pan-r', 'fade');
     void this.scene.offsetWidth;
     const a = prev ? ROOM_ORDER.indexOf(prev) : -1, b = ROOM_ORDER.indexOf(spot);
-    this.scene.classList.add(a < 0 || b < 0 ? 'fade' : b > a ? 'pan-r' : 'pan-l');
+    const way = a < 0 || b < 0 ? 'fade' : b > a ? 'pan-r' : 'pan-l';
+    // With no old shot to take away, the new one fades in, unless a title card is lifting off it.
+    if (old) this.changeShot(old, way);
+    else if (!document.querySelector('#app > .season-card')) this.scene.classList.add('fade');
+  }
+
+  /** The shot being left, on its way out over the new one. */
+  private leaving: HTMLElement | null = null;
+  /** When the last callout ended. The camera whips across the room to whoever comes next. */
+  private shouted = -1e9;
+
+  /**
+   * A still copy of what the camera sees now, laid over the scene. The next shot is set up under it, so a change of shot
+   * never shows an empty stage, however long a picture takes to arrive. None while skipping or with reduced motion.
+   */
+  private oldShot(): HTMLElement | null {
+    this.leaving?.remove();
+    this.leaving = null;
+    if (!this.inGame || this.skipping || !this.screen.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
+    const copy = this.scene.cloneNode(true) as HTMLElement;
+    copy.classList.remove('pan-l', 'pan-r', 'fade');
+    copy.classList.add('old-shot');
+    copy.setAttribute('aria-hidden', 'true');
+    copy.inert = true;
+    // Each layer stays where the camera has it at this moment.
+    [this.bg, this.portrait, this.desk].forEach((layer) => {
+      const now = getComputedStyle(layer);
+      const twin = copy.querySelector<HTMLElement>(`#${layer.id}`)!;
+      twin.style.scale = now.scale;
+      twin.style.translate = now.translate;
+    });
+    // After the scene, so that a search for an id finds the living one first.
+    this.scene.after(copy);
+    this.leaving = copy;
+    return copy;
+  }
+
+  /** Takes the old shot away once the new one has its pictures. Straight after a callout, both whip past together. */
+  private changeShot(old: HTMLElement, way: 'fade' | 'pan-l' | 'pan-r') {
+    const whip = way !== 'fade' && performance.now() - this.shouted < 400;
+    const go = () => {
+      if (!old.isConnected) return;
+      if (whip) this.scene.classList.add(way);
+      old.classList.add(whip ? `whip-${way.slice(-1)}` : way === 'fade' ? 'dissolve' : `slip-${way.slice(-1)}`);
+      window.setTimeout(() => {
+        old.remove();
+        if (this.leaving === old) this.leaving = null;
+      }, 380);
+    };
+    // `show` puts the person in right after this, so the pictures are counted on the next frame.
+    requestAnimationFrame(() => {
+      const pics = [...this.scene.querySelectorAll<HTMLImageElement>('img.bg-art, img.desk-art, img.still')];
+      if (pics.every((p) => p.complete)) return go();
+      const late = new Promise((r) => window.setTimeout(r, 1500));
+      void Promise.race([Promise.all(pics.map((p) => p.decode().catch(() => undefined))), late]).then(go);
+    });
   }
 
   get currentSpot(): Spot {
@@ -1535,7 +1591,49 @@ export class View {
       this.voice(s);
       ends = performance.now() + s.seconds * 1000 + 700;
     }), this.skipping ? 1e6 : 1100);
-    await new Promise<void>((r, reject) => {
+    await this.holdCard(card, this.skipping ? 900 : scored ? 4800 : 3400, () => ends - performance.now()).finally(() => {
+      clearTimeout(saying);
+      this.hush();
+    });
+    await this.liftCard(card);
+  }
+
+  /**
+   * A case's title card: its cover, its number and its name. It stands between the case list and the room, and the room's
+   * pictures arrive behind it. Every fresh start has one, except the first case of a season, which has the season's card.
+   */
+  async caseCard(c: { id: string; label: string; title: string; tagline: string }) {
+    this.checkQuit();
+    const art = coverArt(c.id);
+    if (!art) return;
+    const card = document.createElement('div');
+    card.className = 'season-card case-card';
+    card.setAttribute('role', 'dialog');
+    card.setAttribute('aria-label', `${c.label}. ${c.title}`);
+    card.innerHTML = `<img class="far" src="${art}" alt=""><div class="file"><img src="${art}" alt="" width="960" height="540"><div class="words"><span class="series">${esc(c.label)}</span><b>${esc(c.title)}</b><span class="line">${esc(c.tagline)}</span></div></div>`;
+    el('#app').appendChild(card);
+    play('pin');
+    const land = window.setTimeout(() => play('stamp'), 380);
+    const from = performance.now();
+    let here = false;
+    void this.opening.then(() => (here = true));
+    await this.holdCard(card, this.skipping ? 900 : 2600, () => (here || performance.now() - from > 6000 ? 0 : 120)).finally(() => clearTimeout(land));
+    await this.liftCard(card);
+  }
+
+  /** The pictures of the shot a case opens on (`preload`). */
+  private opening: Promise<unknown> = Promise.resolve();
+
+  /** Takes a card down, off a room that has its pictures. A slow connection holds it a moment longer, but not for ever. */
+  private async liftCard(card: HTMLElement) {
+    await Promise.race([this.opening, new Promise((r) => window.setTimeout(r, 1500))]);
+    card.classList.add('out');
+    window.setTimeout(() => card.remove(), 450);
+  }
+
+  /** Keeps a card up for `ms`, and then for as long as `more` still asks for time. A tap or a key moves on. */
+  private holdCard(card: HTMLElement, ms: number, more: () => number): Promise<void> {
+    return new Promise<void>((r, reject) => {
       const off = () => {
         clearTimeout(t);
         card.removeEventListener('click', done);
@@ -1560,19 +1658,14 @@ export class View {
         reject(new Quit());
       };
       let t = window.setTimeout(function over() {
-        const left = ends - performance.now();
+        const left = more();
         if (left > 0) t = window.setTimeout(over, left);
         else done();
-      }, this.skipping ? 900 : scored ? 4800 : 3400);
+      }, ms);
       card.addEventListener('click', done);
       window.addEventListener('keydown', key, true);
       this.waits.add(stop);
-    }).finally(() => {
-      clearTimeout(saying);
-      this.hush();
     });
-    card.classList.add('out');
-    window.setTimeout(() => card.remove(), 450);
   }
 
   /**
@@ -2481,6 +2574,7 @@ export class View {
     await this.wait(this.skipping ? 550 : Math.min(Math.max(1050, (voiced || 0) * 1000 + 150), 2600));
     this.shoutEl.classList.remove('show');
     this.speedlines.classList.remove('show');
+    this.shouted = performance.now();
     this.show(who, 'point', spot);
     // A Press is asked many times in a testimony, so it stays quick.
     if (cutin) this.gesture(who, 'shout', 'point', spot);
@@ -3596,6 +3690,9 @@ export class View {
     </div>`;
   private backBtn = '<button type="button" data-go="back" class="back">← Back</button>';
 
+  /** The page shown last, by its class names. Null until the first one, which appears at once. */
+  private page: string | null = null;
+
   private async screenWith(html: string, setup?: (root: HTMLElement) => void): Promise<string> {
     // The menu or the drive can still be open when a full screen arrives (a Game Over after the last wrong
     // answer, a verdict at the end of skipped lines). Left open, they sit under it and make it inert.
@@ -3606,6 +3703,13 @@ export class View {
     this.screen.innerHTML = html;
     this.screen.scrollTop = 0;
     setup?.(this.screen);
+    // One page that follows another comes in from below, so a menu does not just blink into the next. A page that is
+    // drawn again (the next slide of a deck) stays where it is.
+    const page = this.screen.firstElementChild?.className ?? '';
+    if (this.page !== null && this.page !== page && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      this.screen.firstElementChild?.animate([{ opacity: 0, translate: '0 16px' }, { opacity: 1, translate: '0 0' }], { duration: 200, easing: 'cubic-bezier(.2, .8, .2, 1)' });
+    }
+    this.page = page;
     // Focus lands on the first button, unless the screen asks for somewhere safer (a verdict
     // should not be dismissed, or a fix chosen, by the last tap of a fast reader).
     (this.screen.querySelector<HTMLElement>('[data-autofocus]') ?? this.screen.querySelector<HTMLElement>('button:not([disabled])'))?.focus();
@@ -4519,10 +4623,13 @@ export class View {
       chosen: string | null;
       /** The run started at a part of the case, so the grade is not kept. */
       part?: boolean;
+      /** The case that is open after this one, and where the other button goes. */
+      next?: { label: string; title: string } | null;
+      back?: string;
       /** For the shareable verdict card. */
       share?: { who: Character; caseTitle: string; label: string; line: string };
     } = { extras: null, choices: null, chosen: null },
-  ): Promise<string | null> {
+  ): Promise<{ fix: string | null; next: boolean }> {
     this.setGoal(null);
     setHeartbeat(false);
     setMusic('verdict');
@@ -4534,9 +4641,14 @@ export class View {
     const [main, aside] = ruling(title);
     const x = more.extras;
     const extras = x ? `<p class="extras">★ Extras found: <b>${x.found} of ${x.total}</b>${x.missed.length ? `. Still out there: ${esc([...new Set(x.missed)].map((m) => (x.missed.filter((y) => y === m).length > 1 ? `${x.missed.filter((y) => y === m).length} × ${m}` : m)).join(', '))}.` : ' ✓'}</p>` : '';
-    const menu = more.choices
-      ? `<div class="ship"><p>Pick <b>one</b> to actually ship this sprint. A later case will remember.</p>${more.choices.map((c) => `<button type="button" data-go="fix:${esc(c.id)}" class="${c.id === more.chosen ? 'was' : ''}">${esc(c.label)}${c.id === more.chosen ? ' <small>(shipped last time)</small>' : ''}</button>`).join('')}</div>`
-      : '<div class="menu"><button type="button" data-go="ok" class="primary">Back to title</button></div>';
+    // On to the next case from here. An action item is shipped first, where there is one to choose.
+    let fix = more.chosen;
+    const menu = `<div class="menu"${more.choices && !fix ? ' hidden' : ''}>
+        ${more.next ? `<button type="button" data-go="next" class="primary">Next case ▶<small>${esc(more.next.label)}: ${esc(more.next.title)}</small></button>` : ''}
+        <button type="button" data-go="ok"${more.next ? '' : ' class="primary"'}>${esc(more.back ?? 'Back to title')}</button></div>`;
+    const ship = more.choices
+      ? `<div class="ship"><p>Pick <b>one</b> to actually ship this sprint. A later case will remember.</p>${more.choices.map((c) => `<button type="button" data-fix="${esc(c.id)}" aria-pressed="${c.id === more.chosen}" class="${c.id === more.chosen ? 'was' : ''}">${esc(c.label)}${c.id === more.chosen ? ' <small>(shipped last time)</small>' : ''}</button>`).join('')}</div>`
+      : '';
     // "Action items: A (owner). B (owner)." becomes a checklist. The last item is never anybody's.
     const items = text.replace(/^Action items:\s*/i, '').split(/(?<=\))\.\s*/).map((s) => s.trim().replace(/\.$/, '')).filter(Boolean);
     // Whoever the player was stands beside the result, and looks as it went.
@@ -4556,10 +4668,22 @@ export class View {
         </div>
         <div class="next">
         <ul class="actions"><li class="head">Action items</li>${items.map((it, i) => `<li class="${i === items.length - 1 ? 'open' : ''}">${esc(it)}</li>`).join('')}</ul>
+        ${ship}
         ${menu}
         </div>
         <div class="confetti" aria-hidden="true">${confetti(28)}</div>
       </div>`, (root) => {
+      root.querySelectorAll<HTMLButtonElement>('.ship button').forEach((b, _, all) => b.addEventListener('click', () => {
+        fix = b.dataset.fix!;
+        all.forEach((x) => {
+          x.classList.toggle('was', x === b);
+          x.setAttribute('aria-pressed', String(x === b));
+        });
+        play('stamp');
+        const next = root.querySelector<HTMLElement>('.next .menu')!;
+        next.hidden = false;
+        next.querySelector<HTMLElement>('button')!.focus();
+      }));
       const btn = root.querySelector<HTMLButtonElement>('.share-verdict');
       if (!btn || !more.share) return;
       btn.addEventListener('click', async () => {
@@ -4574,7 +4698,7 @@ export class View {
         btn.disabled = false;
       });
     });
-    return go.startsWith('fix:') ? go.slice(4) : null;
+    return { fix: more.choices ? fix : null, next: go === 'next' };
   }
 
   /**
@@ -4835,7 +4959,25 @@ export class View {
     // Last, because a gesture that is not here yet is only left out.
     const frames = new Set<string>();
     for (const id of peopleIn(c)) for (const g of GESTURES[id] ?? []) for (const u of gestureArt(id, g.name, g.ms.length)) frames.add(u);
-    const list = [...urls, ...frames];
+    // The shot the case opens on comes first, and a title card waits for it.
+    const first = new Set<string>();
+    const seat = (spot: Spot) => {
+      const [bg, desk] = this.roomArt(spot, c.set ?? null);
+      for (const u of [bg ?? backgroundArt(spot), desk ?? deskArt(spot)]) if (u) first.add(u);
+    };
+    seat('overview');
+    let spoke = 0;
+    for (const s of c.steps.slice(0, 8)) {
+      if (s.t === 'scene' && s.set === undefined) seat(s.spot);
+      if (s.t !== 'say' || !c.cast[s.who] || spoke++ > 1) continue;
+      const still = artFor(c.cast[s.who]!, s.pose ?? 'normal')?.still;
+      if (still) first.add(still);
+      seat(c.spots?.[s.who] ?? c.cast[s.who]!.spot);
+    }
+    const list = [...new Set([...first, ...urls]), ...frames];
+    let missing = first.size;
+    let arrived = () => {};
+    this.opening = missing ? new Promise<void>((r) => (arrived = r)) : Promise.resolve();
     this.warmed = [];
     this.framesIn.clear();
     let i = 0;
@@ -4844,11 +4986,15 @@ export class View {
       if (!u) return;
       const img = new Image();
       img.decoding = 'async';
-      img.onload = () => {
-        if (frames.has(u)) this.framesIn.add(u);
+      const settled = () => {
+        if (first.has(u) && --missing === 0) arrived();
         next();
       };
-      img.onerror = next;
+      img.onload = () => {
+        if (frames.has(u)) this.framesIn.add(u);
+        settled();
+      };
+      img.onerror = settled;
       img.src = u;
       this.warmed.push(img);
     };
@@ -4865,6 +5011,8 @@ export class View {
     this.setSkip(false);
     this.log = [];
     this.tipLater = null;
+    this.leaving?.remove();
+    this.leaving = null;
     this.spot = null;
     this.shown = null;
     this.portrait.innerHTML = '';

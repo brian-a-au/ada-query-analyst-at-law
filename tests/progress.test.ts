@@ -11,7 +11,7 @@ import { CASES, ENDING_ID, EXPANSIONS, MAIN_CASES, PLUS_CASES, PLUS_TITLE, SEASO
 import { case0 } from '../src/data/cases/case0';
 import { Game } from '../src/engine/game';
 import { ORG } from '../src/data/org';
-import { backToTitle, caseListed, caseOpen, orgShown, recaps, seasonPlates, seasonRecap, storyState, studyOpen, titleSigns, titleStage, type CaseLists } from '../src/engine/progress';
+import { backToTitle, caseListed, caseOpen, endsAt, nextCase, orgShown, recaps, seasonPlates, seasonRecap, storyState, studyOpen, titleSigns, titleStage, type CaseLists } from '../src/engine/progress';
 import { extrasOf, peopleIn, recapNumbers, recapProblems, recapShow } from '../src/engine/walk';
 import { Store } from '../src/engine/save';
 import type { Case, Recap } from '../src/engine/types';
@@ -95,6 +95,31 @@ describe('the main story', () => {
       for (const c of e.cases) expect(c.season, c.id).toBe(e.season);
     }
     expect(new Set(CASES.map((c) => c.id)).size).toBe(CASES.length);
+  });
+
+  it('leads from each verdict to the next open case, and from an ending to the title', () => {
+    const save = new Store();
+    for (const [i, id] of MAIN_IDS.entries()) {
+      // Asked before the verdict, while the case is still open.
+      expect(nextCase(save, id)?.id ?? null, id).toBe(MAIN_IDS[i + 1] ?? null);
+      expect(endsAt(save, id), id).toBe(i === MAIN_IDS.length - 1);
+      save.complete(id);
+      // And again when it is replayed.
+      expect(nextCase(save, id)?.id ?? null, id).toBe(MAIN_IDS[i + 1] ?? null);
+    }
+    // A replay of an early case leads to the first one still open, and with everything closed to none.
+    expect(nextCase(save, MAIN_IDS[0]!)).toBeNull();
+  });
+
+  it('never leads to a case that is still locked', () => {
+    const save = new Store();
+    for (const id of MAIN_IDS.slice(0, 5)) save.complete(id);
+    expect(nextCase(save, MAIN_IDS[0]!)?.id).toBe(MAIN_IDS[5]);
+    // Played out of order ("All unlocked"): the case after a gap is only offered once the one before it is closed.
+    expect(nextCase(save, MAIN_IDS[9]!)?.id).toBe(MAIN_IDS[10]);
+    save.complete(MAIN_IDS[10]!);
+    save.complete(MAIN_IDS[11]!);
+    expect(nextCase(save, MAIN_IDS[9]!)?.id).toBe(MAIN_IDS[12]);
   });
 
   it('has a case study for each of its cases', () => {

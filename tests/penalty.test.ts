@@ -53,7 +53,7 @@ function scripted(answers: unknown[], stopAt?: string, nth = 1) {
         if (stopAt && lines.filter((l) => l.includes(stopAt)).length === nth) throw new Stop();
       };
       if (k === 'choose' || k === 'reconcile' || k === 'statement' || k === 'accuse' || k === 'investigate') return next;
-      if (k === 'caseClosed') return async () => null;
+      if (k === 'caseClosed') return async () => ({ fix: null, next: false });
       if (k === 'message') return async () => 'ok';
       return async () => {};
     },

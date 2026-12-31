@@ -8,6 +8,17 @@ The version numbers follow [Semantic Versioning](https://semver.org/). In this g
 - The second number changes when a release adds cases or features.
 - The third number changes when a release only fixes bugs or wording.
 
+## 1.16.0 (2026-12-31)
+
+Your saved game still works, and no case starts again.
+
+- Every case now opens on a title card with its cover and its name. The first case of a season keeps the season's own card.
+- When the camera moves to somebody else, the stage no longer goes black at the edge. The old picture stays until the new one is there. After an objection the camera whips across the room.
+- The results page has a "Next case" button, so you can go on without the case list. You can also change your action item before you move on.
+- The other button on the results page now says where it goes. Before, it said "Back to title" and opened the case list.
+- One menu page now moves smoothly into the next.
+- On a phone, the buttons that change a chart fill their rows.
+
 ## 1.15.0 (2026-12-31)
 
 Your saved game still works, and a game in progress goes on from the same line.

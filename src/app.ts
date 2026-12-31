@@ -4,7 +4,7 @@ import { DECK_SIZE, deck, remark } from './data/review';
 import { Game } from './engine/game';
 import { definitionsOf, extrasOf, MAX_CREDIBILITY, peopleIn, walkSteps } from './engine/walk';
 import { partCheckpoint, partsOf, type Part } from './engine/parts';
-import { backToTitle, caseListed, caseOpen, expansionsShown, orgShown, recaps, seasonPlates, storyState, studyOpen, titleSigns, titleStage } from './engine/progress';
+import { backToTitle, caseListed, caseOpen, endsAt, expansionsShown, nextCase, orgShown, recaps, seasonPlates, storyState, studyOpen, titleSigns, titleStage } from './engine/progress';
 import { artIn, backgroundArt, exactPose, propArt, revealArt, spriteArt } from './ui/art';
 import type { Case } from './engine/types';
 import type { Store } from './engine/save';
@@ -43,6 +43,15 @@ async function loadFixture() {
   ALL_CASES.push(mod.default);
 }
 
+/** The case the player chose to go on to at the last verdict. */
+let onward: string | null = null;
+
+/** The case study after this one that is open and not closed yet, in the order of the list. */
+const nextStudy = (id: string): Case | null => {
+  const at = PLUS_CASES.findIndex((c) => c.id === id);
+  return PLUS_CASES.find((c, i) => i > at && !store.isCompleted(c.id) && studyOpen(store, c)) ?? null;
+};
+
 /** Plays a case to its verdict. Resolves true at the verdict, false if the player quit to the title. */
 async function playCase(id: string, resume: boolean, part?: Part): Promise<boolean> {
   const found = ALL_CASES.find((x) => x.id === id);
@@ -52,14 +61,32 @@ async function playCase(id: string, resume: boolean, part?: Part): Promise<boole
   const senior = saved ? !!saved.senior : store.settings.difficulty === 'senior' && !found.plusOf && found.id !== PLUS_INTRO.id;
   const c = senior ? seniorCase(found) : found;
   const cp = part ? partCheckpoint(c, part, store) : saved;
+  const next = part ? null : c.plusOf ? nextStudy(id) : nextCase(store, id);
+  const label = next && `${SEASONS[next.season].split(' · ')[0]} ${next.plusOf ? 'Case study' : 'Case'} ${next.label ?? next.number}`;
+  const game = new Game(view, c, store, {
+    next: next && { label: label!, title: next.title },
+    back: c.plusOf || endsAt(store, id) ? 'Back to title' : 'Case list',
+  });
+  onward = null;
   try {
-    await new Game(view, c, store).play(cp ?? undefined, part && `(${c.title}. ${part.kind}: ${part.text})`);
+    await game.play(cp ?? undefined, part && `(${c.title}. ${part.kind}: ${part.text})`);
+    if (game.onward) onward = next!.id;
     return true;
   } catch (e) {
     // Returning to the title is a normal exit; progress was saved along the way.
     if (!(e instanceof Quit)) throw e;
     return false;
   }
+}
+
+/** Goes on from one case to the next for as long as the player asks for it at the verdict. The answer is about the last one played. */
+async function playOn(id: string, finished: boolean | null): Promise<{ id: string; finished: boolean | null }> {
+  while (finished && onward) {
+    id = onward;
+    onward = null;
+    finished = await openCase(id);
+  }
+  return { id, finished };
 }
 
 /** A closed case opens on its file: play it again, or go to one part. Null when the player goes back to the list. */
@@ -263,12 +290,12 @@ async function caseSelect() {
       await slideReview();
       continue;
     }
-    const finished = await openCase(pick);
+    const { id, finished } = await playOn(pick, await openCase(pick));
     if (finished === null) {
-      at = pick;
+      at = id;
       continue;
     }
-    if (!finished || backToTitle(store, pick)) return;
+    if (!finished || backToTitle(store, id)) return;
   }
 }
 
@@ -384,7 +411,7 @@ async function plusSelect(at?: string): Promise<void> {
     at,
     note: 'Mika is turning every case into a case study, and Remi wants one label per case. Three bars of Credibility. Hints cost one bar. Two extra items in the drive. One more question before each verdict.',
   });
-  if (pick !== 'back' && (await openCase(pick)) === null) return plusSelect(pick);
+  if (pick !== 'back' && (await playOn(pick, await openCase(pick))).finished === null) return plusSelect(pick);
 }
 
 /** Hunch's memory of the player: one per closed case, newest first, then a few about how they play. Open once Series AI Case I is closed, or when a season's recap can be watched again from it. */
@@ -516,7 +543,11 @@ async function titleLoop(opening: Promise<string> | null) {
     const choice = await (opening ?? view.title(...args));
     opening = null;
     view.setLoading(false);
-    if (choice === 'continue' && cp) await playCase(cp.caseId, true);
+    if (choice === 'continue' && cp) {
+      // A verdict leads to the same places however the case was opened.
+      const { id, finished } = await playOn(cp.caseId, await playCase(cp.caseId, true));
+      if (finished && CASES.some((c) => c.id === id) && !backToTitle(store, id)) await caseSelect();
+    }
     else if (choice === 'select') await caseSelect();
     else if (choice === 'plus') await plusSelect();
     else if (choice === 'plustest') store.setSettings({ plusTest: !store.settings.plusTest });

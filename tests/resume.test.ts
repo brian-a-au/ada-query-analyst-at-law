@@ -37,7 +37,7 @@ function recorder() {
       if (k === 'currentSpot') return 'overview';
       if (k === 'say') return async (_w: unknown, text: string) => void lines.push(text);
       if (k === 'setEvidence') return (list: { id: string }[]) => void (held = list.map((e) => e.id));
-      if (k === 'caseClosed') return async () => null;
+      if (k === 'caseClosed') return async () => ({ fix: null, next: false });
       return async () => {};
     },
   });
