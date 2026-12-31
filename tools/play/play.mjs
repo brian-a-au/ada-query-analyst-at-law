@@ -253,6 +253,9 @@ async function playCase(id) {
     if (seenKinds.has(kind)) return;
     seenKinds.add(kind);
     await page.waitForTimeout(250);
+    // The answer to a puzzle comes after a shout and fades in. Words that are still half there have too little contrast.
+    if (kind.endsWith('Reveal')) await page.waitForSelector('#puzzle', { timeout: 5000 }).catch(() => {});
+    await page.waitForFunction(() => !document.querySelector('#puzzle')?.getAnimations({ subtree: true }).some((a) => a.playState === 'running' && a.effect.getComputedTiming().endTime !== Infinity), null, { timeout: 5000 }).catch(() => {});
     await page.screenshot({ path: `${out}/${file}-${kind}.png` });
     // Boxes that must fit the window, side to side, and every part of a slide, which must be big enough to tap
     // whether or not it is the answer.
