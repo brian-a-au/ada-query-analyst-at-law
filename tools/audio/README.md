@@ -67,6 +67,16 @@ Every clip is packed to a set loudness (`PACK` in `config.mjs`), so a hum and a 
 
 Most of the cast also gasp, chuckle and hum, and Skyler gives rulings. The lines are in `src/data/reactions.ts`, with a delivery note and a number of takes for each. The one called `broken` is the cry of a witness whose lie has just broken. Everyone whose lie can break has one, and `npm test` checks. `more` lists takes that say something else, and `SOUNDS_LIKE` says which people share a voice. Keep a cry under two seconds. The packer cuts long pauses out of it (`PACK.pauseMs`). `npm run voice:make` records them with the callouts, as `voice/<who>/re-<name>.wav`. The speech model allows 100 requests a day on the first paid tier. When that runs out, set `GEMINI_TTS_MODEL` to the next model in `MODELS`, and record the whole of one speaker with the same model so that the voice stays the same.
 
+## Lines said word for word
+
+Some lines are read out in full: the captions and the title card that open a season, the exchange when a lie breaks, and the verdict. `src/data/spoken.ts` finds them in the scripts, so there is no list to keep. There are 253 lines and 261 clips, because a verdict that several cases share has several takes. All of them are recorded.
+
+- `npm run voice:make` records them with everything else. Add a speaker to record only theirs, e.g., `npm run voice:make -- narrator`. A run that stops halfway goes on from there the next time. Requests go out one every 6.4 seconds, which suits the first paid tier (10 a minute). On a higher tier set `GEMINI_TTS_EVERY_MS=250`.
+- `npm run voice:check` sends each clip to a model that writes down what it hears, and lists the ones that differ from the script. It makes one small paid request for each clip. `--only <names>` checks a few, and `--all` lists every difference, however small. A swear word is always listed, because a clip can say one by accident.
+- How each kind of line is said, how a pose changes it, and how to read a file name or a code are in `LINE`, `FACE` and `READ` in `config.mjs`.
+- The packer cuts long pauses out of the captions (`PACK.captionPauseMs`), because each one has to fit its picture. `npm test` checks that a season's captions can all be said before the music's hit.
+- The files are `voice/<who>/say-<words>-<hash>.mp3`. The hash comes from the words, so a line that changes needs a new recording. `npm test` fails when some of the lines have a recording and others do not.
+
 ## The crowd
 
 `npm run crowd:make` mixes the gasp, the murmur and the applause (`src/assets/audio/gasp.mp3`, `uproar.mp3` and `applause.mp3`). It is free. The people in it are the cast's own reactions, and the claps are made from noise. Run it again after you change one of the reactions it uses.

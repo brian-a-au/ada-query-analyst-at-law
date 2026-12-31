@@ -236,7 +236,7 @@ const SOUNDS_LIKE: Record<string, string> = {
   hunch_slack: 'hunch', hunch_app: 'hunch', hunch_email: 'hunch', hunch_dash: 'hunch', hunch_2: 'hunch', hunchlet211: 'hunchlet', hunchlet212: 'hunchlet',
   caller: 'pat', pat_web: 'pat', pat_app: 'pat', pat_crm: 'pat',
 };
-const heard = (voice: string): string => SOUNDS_LIKE[voice] ?? voice;
+export const heard = (voice: string): string => SOUNDS_LIKE[voice] ?? voice;
 
 /** What a witness cries when their lie breaks, if there is a clip for it. */
 export const cryFor = (voice: string): string | null => (REACTIONS[heard(voice)]?.broken ? `${heard(voice)}/re-broken` : null);

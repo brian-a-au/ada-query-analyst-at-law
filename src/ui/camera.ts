@@ -56,4 +56,22 @@ export class Camera {
     this.set(1.35, 0.08);
     window.setTimeout(() => this.at === 1.35 && this.set(0.4, 1.1), 130);
   }
+
+  /** A lie breaks in another season's way (`breaks.ts`): distances one after another, each `[how far in, seconds, from when]`. */
+  private play(moves: [to: number, seconds: number, at: number][]) {
+    const run = ++this.run;
+    for (const [to, seconds, at] of moves) window.setTimeout(() => run === this.run && this.set(to, seconds), at);
+  }
+  private run = 0;
+
+  /** In by jerks, like a picture that has lost frames. */
+  stutter = () => this.play([[0.7, 0, 0], [0.45, 0, 170], [1.1, 0, 340], [0.95, 0, 560], [0.4, 1, 900]]);
+  /** One long, even push that does not blink. */
+  dolly = () => this.play([[1.25, 1.5, 0], [0.45, 1.6, 1700]]);
+  /** In slowly, for a hand-held camera. The sway itself is on the scene (`.brk-X`). */
+  sway = () => this.play([[0.9, 0.9, 0], [0.4, 1.6, 1300]]);
+  /** Wide while the room whips past, and close as it stops. */
+  whip = () => this.play([[0, 0, 0], [1.2, 0.18, 260], [0.4, 1.1, 620]]);
+  /** Back in the dark, and close when the lights return. */
+  drop = () => this.play([[0, 0, 0], [1.15, 0.12, 480], [0.4, 1.3, 900]]);
 }

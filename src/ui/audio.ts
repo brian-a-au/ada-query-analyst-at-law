@@ -19,7 +19,7 @@ export type Cue =
   | 'verdict' | 'gavel' | 'lead' | 'pin' | 'move' | 'stamp'
   | 'watch' | 'tell' | 'pop' | 'gong' | 'squeak' | 'static' | 'slack' | 'clack'
   | 'cannon' | 'boing' | 'rewind' | 'racks' | 'goodnight'
-  | 'breakdown' | 'slam' | 'bounce' | 'tension' | 'impact'
+  | 'breakdown' | 'breakAI' | 'breakB' | 'breakX' | 'breakC' | 'breakD' | 'breakFinale' | 'slam' | 'bounce' | 'tension' | 'impact'
   | 'gasp' | 'uproar' | 'applause' | 'season' | 'ring' | 'join' | 'page' | 'perfect';
 
 /** How a character's text sounds. */
@@ -390,6 +390,62 @@ const SYNTH: Record<Cue, () => void> = {
     for (let i = 0; i < 9; i++) tone(2100 + Math.random() * 2600, { at: 0.12 + i * 0.055 + Math.random() * 0.03, dur: 0.12, gain: 0.05 * (1 - i / 11), type: 'sine', attack: 0.001 });
     [-5, -6, -17].forEach((n) => tone(note(n), { at: 0.42, dur: 0.75, gain: 0.13, type: 'sawtooth', attack: 0.02 }));
   },
+  // Series AI: a machine loses its place. The same bit of sound again and again, lower each time, and then a flat line.
+  breakAI: () => {
+    duck(1.4);
+    for (let i = 0; i < 6; i++) {
+      tone(880 / (1 + i * 0.22), { at: i * 0.085, dur: 0.06, gain: 0.2, type: 'square', attack: 0.001 });
+      noise({ at: i * 0.085, dur: 0.045, filter: 'bandpass', freq: 3200 - i * 380, q: 3, gain: 0.3 });
+    }
+    tone(82, { at: 0.02, dur: 0.6, to: 34, gain: 0.7, type: 'sine', attack: 0.003 });
+    tone(196, { at: 0.56, dur: 0.75, to: 92, gain: 0.16, type: 'sawtooth', attack: 0.01 });
+    tone(199, { at: 0.56, dur: 0.75, to: 88, gain: 0.12, type: 'square', attack: 0.01 });
+  },
+  // Series B: an adding machine runs down its tape, stops, and a heavy stamp comes down.
+  breakB: () => {
+    duck(1.5);
+    for (let i = 0; i < 9; i++) noise({ at: i * 0.05, dur: 0.028, filter: 'bandpass', freq: 2300 + (i % 3) * 420, q: 5, gain: 0.34 });
+    tone(note(-22), { dur: 1.5, gain: 0.3, type: 'sine', attack: 0.5 });
+    tone(70, { at: 0.62, dur: 0.6, to: 30, gain: 0.95, type: 'sine', attack: 0.002 });
+    noise({ at: 0.62, dur: 0.14, filter: 'lowpass', freq: 1500, gain: 0.7 });
+    [-14, -13].forEach((n) => tone(note(n), { at: 0.66, dur: 0.9, gain: 0.1, type: 'triangle', attack: 0.03 }));
+  },
+  // Pre-Seed: a needle dragged across a record, and an upright piano that somebody has sat on.
+  breakX: () => {
+    duck(1.4);
+    noise({ dur: 0.2, filter: 'bandpass', freq: 700, to: 3600, q: 2.4, gain: 0.75 });
+    noise({ at: 0.2, dur: 0.24, filter: 'bandpass', freq: 3000, to: 420, q: 2.4, gain: 0.7 });
+    [-21, -20, -14, -9, -8].forEach((n, i) => tone(note(n), { at: 0.42 + i * 0.012, dur: 1, gain: 0.17, type: 'triangle', attack: 0.003 }));
+    tone(76, { at: 0.42, dur: 0.6, to: 38, gain: 0.7, type: 'sine', attack: 0.003 });
+    for (let i = 0; i < 7; i++) noise({ at: 0.5 + i * 0.13 + Math.random() * 0.05, dur: 0.012, filter: 'highpass', freq: 3000, gain: 0.16 });
+  },
+  // Series C: the camera goes past, and every flap on the sign falls over at once.
+  breakC: () => {
+    duck(1.4);
+    noise({ dur: 0.3, filter: 'bandpass', freq: 380, to: 2600, q: 0.9, gain: 0.5 });
+    for (let i = 0; i < 11; i++) noise({ at: 0.27 + i * 0.036, dur: 0.03, filter: 'bandpass', freq: 1500 + (i % 4) * 300, q: 4, gain: 0.42 });
+    tone(92, { at: 0.28, dur: 0.7, to: 32, gain: 0.85, type: 'sine', attack: 0.003 });
+    [-9, -8, -3].forEach((n) => tone(note(n), { at: 0.68, dur: 0.6, gain: 0.1, type: 'sawtooth', attack: 0.01 }));
+  },
+  // Series D: the power goes, there is a moment of nothing, and the warehouse lights come back one bank at a time.
+  breakD: () => {
+    duck(1.7);
+    tone(210, { dur: 0.42, to: 28, gain: 0.4, type: 'sawtooth', attack: 0.002 });
+    noise({ dur: 0.3, filter: 'lowpass', freq: 2400, to: 90, gain: 0.45 });
+    [0.5, 0.86].forEach((at, i) => {
+      tone(98 - i * 10, { at, dur: 0.42, to: 42, gain: 0.85, type: 'sine', attack: 0.002 });
+      noise({ at, dur: 0.09, filter: 'bandpass', freq: 1000 + i * 300, q: 1.6, gain: 0.7 });
+    });
+    tone(120, { at: 0.52, dur: 1.1, gain: 0.06, type: 'sawtooth', attack: 0.05 });
+  },
+  // Under any of them, in the case that closes a season: the floor drops, and a low chord comes up out of the hole.
+  breakFinale: () => {
+    duck(2.6);
+    tone(58, { dur: 1.9, to: 24, gain: 1, type: 'sine', attack: 0.004 });
+    noise({ dur: 1.3, filter: 'lowpass', freq: 900, to: 70, gain: 0.7 });
+    [-26, -19, -14, -11].forEach((n, i) => tone(note(n), { at: 0.75 + i * 0.05, dur: 1.9, gain: 0.13, type: 'sawtooth', attack: 0.35 }));
+    for (let i = 0; i < 14; i++) tone(2400 + Math.random() * 3000, { at: 0.3 + i * 0.06, dur: 0.16, gain: 0.035, type: 'sine', attack: 0.001 });
+  },
   // The held breath before a lie breaks: a low note swelling, a thin high one closing in on it, and then nothing.
   tension: () => {
     tone(55, { dur: 0.95, to: 58, gain: 0.5, type: 'sine', attack: 0.8 });
@@ -550,7 +606,7 @@ const SYNTH: Record<Cue, () => void> = {
  * asks for, and a button is the quietest.
  */
 const TRIM: Partial<Record<Cue, number>> = {
-  season: -4, applause: 1, breakdown: 2, shout: 4, verdict: 2, slam: 1, testimony: 1, stamp: 1, cannon: 2, hurt: 3.5, gameover: 4, tension: -8,
+  season: -4, applause: 1, breakdown: 2, breakAI: 2, breakB: 2, breakX: 2, breakC: 2, breakD: 2, breakFinale: 0, shout: 4, verdict: 2, slam: 1, testimony: 1, stamp: 1, cannon: 2, hurt: 3.5, gameover: 4, tension: -8,
   press: 5, gain: 3, update: 2.5, lead: 5, bounce: 7, move: 4, squeak: 1, boing: 2, clack: 3, static: 3, rewind: 3,
   confirm: 5, cancel: 6, slack: 5, select: 6, pin: 5, nav: 5, tick: 5, pop: 8, open: 9,
 };
@@ -559,7 +615,7 @@ const TRIM: Partial<Record<Cue, number>> = {
 export const CUES = Object.keys(SYNTH) as Cue[];
 export const ROOMS = ['hum', 'clock', 'party', 'murmur', 'agents', 'fire', 'wind'];
 /** How loud a voice is beside a callout, which is 1. */
-export const LEVELS = { ruling: 1, reaction: 0.6, cry: 1.35 };
+export const LEVELS = { ruling: 1, reaction: 0.6, cry: 1.35, line: 1 };
 
 /** Play a named cue. Safe to call before the first click: it just does nothing. */
 export function play(cue: Cue) {
@@ -646,6 +702,60 @@ export function playVoice(line: string, level = 1, dip = 0.65 * level, pan = 0):
   }
   void loadVoice(key).then((b) => b && start(b));
   return 0;
+}
+
+/** A line said word for word (`src/data/spoken.ts`). `stop` cuts it off softly, for a player who has read ahead. */
+export interface Speech {
+  seconds: number;
+  stop: () => void;
+}
+
+/** True when a line has a recording. */
+export const canSpeak = (key: string): boolean => takesOf.has(key) && volume > 0 && levels.voices > 0;
+
+/** How long a line takes to say, or 0 when it will not be said. Waits a moment for the clip to arrive. */
+export async function lineSeconds(line: string): Promise<number> {
+  if (!canSpeak(line)) return 0;
+  const buf = await Promise.race([loadVoice(takesOf.get(line)![0]!), new Promise<null>((r) => window.setTimeout(() => r(null), 2500))]);
+  return buf?.duration ?? 0;
+}
+
+/**
+ * Says a whole line. A clip that has not arrived gets a third of a second, and then the line stays silent: a voice that
+ * starts late talks over the next one. Resolves null when nothing is said.
+ */
+export async function speak(line: string, pan = 0): Promise<Speech | null> {
+  const takes = takesOf.get(line);
+  const c = canSpeak(line) ? ensure() : null;
+  if (!takes || !c || c.state !== 'running') return null;
+  const n = turn.get(line) ?? 0;
+  turn.set(line, n + 1);
+  const key = takes[n % takes.length]!;
+  const buf = voiceBuf.get(key) ?? (await Promise.race([loadVoice(key), new Promise<null>((r) => window.setTimeout(() => r(null), 350))]));
+  if (!buf) return null;
+  const src = c.createBufferSource();
+  src.buffer = buf;
+  const g = c.createGain();
+  g.gain.value = LEVELS.line;
+  src.connect(g).connect(side(pan, speech));
+  src.start();
+  musicDip.gain.cancelScheduledValues(c.currentTime);
+  musicDip.gain.setTargetAtTime(0.45, c.currentTime, 0.08);
+  musicDip.gain.setTargetAtTime(1, c.currentTime + buf.duration, 0.4);
+  let over = false;
+  src.onended = () => (over = true);
+  return {
+    seconds: buf.duration,
+    stop: () => {
+      if (over) return;
+      over = true;
+      const t = c.currentTime;
+      g.gain.setTargetAtTime(0, t, 0.03);
+      src.stop(t + 0.2);
+      musicDip.gain.cancelScheduledValues(t);
+      musicDip.gain.setTargetAtTime(1, t, 0.3);
+    },
+  };
 }
 
 /** A way into a bus from one side of the room. Straight in from the middle, or where the browser cannot place a sound. */

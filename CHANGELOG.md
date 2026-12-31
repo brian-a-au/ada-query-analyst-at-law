@@ -8,6 +8,14 @@ The version numbers follow [Semantic Versioning](https://semver.org/). In this g
 - The second number changes when a release adds cases or features.
 - The third number changes when a release only fixes bugs or wording.
 
+## 1.11.0 (2026-12-30)
+
+Your saved game still works, and no case starts again.
+
+- The moment a lie breaks is now different in each season, with its own light, camera move and sound. The false sentence appears over the desk and comes apart. The last case of a season has a longer and bigger version.
+- The most important lines are now spoken in full. These are the opening of each season, what is said when a lie breaks, and the verdict. The text appears at the speed of the voice, and the voice stops when you move on. The Voices slider in Settings changes how loud it is or turns it off.
+- Each picture in a season's opening now stays on screen until its caption has been read out.
+
 ## 1.10.0 (2026-12-30)
 
 Your saved game still works, and no case starts again.

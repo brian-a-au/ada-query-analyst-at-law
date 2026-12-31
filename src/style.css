@@ -2075,3 +2075,118 @@ body.loading::after { content: 'Pulling the case files…'; position: fixed; ins
   .title-screen:has(.seasons .season:nth-child(6)) .law { font-size: 35px; }
   .title-screen:has(.seasons .season:nth-child(6)) .plate .duck { top: -3px; }
 }
+
+/* ---- a lie breaks: each season its own way (src/ui/breaks.ts) ----
+   Nothing here goes from light to dark and back more than three times in a second. */
+#stage > .lie { position: absolute; z-index: 7; left: 50%; bottom: 40px; width: min(760px, calc(100% - 28px)); height: 96px; margin-left: calc(min(760px, 100% - 28px) / -2); pointer-events: none; zoom: var(--ui); transition: opacity .3s; }
+#stage > .lie.gone { opacity: 0; }
+.lie .half { position: absolute; inset: 0; }
+.lie p { display: grid; place-items: center; height: 100%; margin: 0; padding: 6px 26px; overflow: hidden; background: rgba(7, 26, 20, .95); border: 3px solid #69f08b; border-radius: 10px; color: #8dffab; font-size: 19px; font-weight: 800; line-height: 1.25; text-align: center; text-wrap: balance; }
+/* The crack, down the middle. */
+.lie .a { clip-path: polygon(0 -10%, 52% -10%, 47% 24%, 54% 46%, 46% 70%, 51% 110%, 0 110%); }
+.lie .b { clip-path: polygon(52% -10%, 100% -10%, 100% 110%, 51% 110%, 46% 70%, 54% 46%, 47% 24%); }
+.lie { animation: lieIn .16s ease-out; }
+@keyframes lieIn { from { opacity: 0; scale: 1.25; } }
+.lie .stamp { position: absolute; left: 50%; top: 50%; padding: 2px 18px 0; border: 5px solid #d6262f; border-radius: 8px; background: rgba(255, 249, 235, .94); color: #b3121b; font: 400 40px/1.15 var(--shout); letter-spacing: .06em; text-transform: uppercase; transform: translate(-50%, -50%) rotate(-7deg); animation: lieStamp .22s .6s cubic-bezier(.2, 1.4, .4, 1) backwards; }
+@keyframes lieStamp { from { opacity: 0; transform: translate(-50%, -50%) rotate(-14deg) scale(2.6); } }
+
+.lie-A .a { animation: lieL 1.2s .34s cubic-bezier(.5, 0, .9, .5) forwards; }
+.lie-A .b { animation: lieR 1.2s .34s cubic-bezier(.5, 0, .9, .5) forwards; }
+@keyframes lieL { 12% { transform: translate(-7px, 0) rotate(-1.5deg); } 45% { transform: translate(-12px, 6px) rotate(-3deg); opacity: 1; } 100% { transform: translate(-90px, 240px) rotate(-28deg); opacity: 0; } }
+@keyframes lieR { 12% { transform: translate(7px, 0) rotate(1.5deg); } 45% { transform: translate(12px, 4px) rotate(2deg); opacity: 1; } 100% { transform: translate(90px, 260px) rotate(24deg); opacity: 0; } }
+
+/* Series AI: rows of the picture slip sideways, in the colours of a screen. */
+.lie-AI .a { clip-path: polygon(0 0, 100% 0, 100% 22%, 0 22%, 0 44%, 100% 44%, 100% 66%, 0 66%, 0 88%, 100% 88%, 100% 100%, 0 100%); animation: lieGlitchA 1.15s .22s steps(5) forwards; }
+.lie-AI .b { clip-path: polygon(0 22%, 100% 22%, 100% 44%, 0 44%, 0 66%, 100% 66%, 100% 88%, 0 88%); animation: lieGlitchB 1.15s .22s steps(5) forwards; }
+.lie-AI p { border-color: #22b8cf; color: #c5f6fa; text-shadow: 3px 0 #ff2e88, -3px 0 #16e0ff; }
+@keyframes lieGlitchA { 60% { opacity: 1; } 100% { transform: translateX(-130px) scaleX(1.5); opacity: 0; } }
+@keyframes lieGlitchB { 60% { opacity: 1; } 100% { transform: translateX(150px) scaleX(.6); opacity: 0; } }
+
+/* Series B: struck out in red ink, and restated. */
+.lie-B p { background: #fbf7ea; border-color: #21162b; border-radius: 2px; color: #21162b; }
+.lie-B .b::after { content: ''; position: absolute; left: 6%; right: 6%; top: 50%; height: 5px; background: #d6262f; transform-origin: 0 50%; animation: lieInk .3s .2s ease-in backwards; }
+.lie-B .b { clip-path: none; }
+.lie-B .a { display: none; }
+@keyframes lieInk { from { transform: scaleX(0); } }
+
+/* Pre-Seed: old film. It browns from the middle and it is gone. */
+.lie-X p { background: #f0dfb8; border-color: #6b4a22; color: #3b2712; }
+.lie-X .a, .lie-X .b { clip-path: none; animation: lieBurn 1.25s .25s ease-in forwards; }
+.lie-X .b { display: none; }
+@property --burn { syntax: '<percentage>'; inherits: true; initial-value: 0%; }
+.lie-X .a { -webkit-mask-image: radial-gradient(ellipse at 42% 58%, transparent var(--burn), #000 calc(var(--burn) + 9%)); mask-image: radial-gradient(ellipse at 42% 58%, transparent var(--burn), #000 calc(var(--burn) + 9%)); }
+@keyframes lieBurn { 0% { --burn: -9%; } 40% { filter: sepia(.6) brightness(.9); } 100% { --burn: 105%; filter: sepia(1) brightness(.4) saturate(2.4); } }
+
+/* Series C: a sign with flaps. It turns over, and it says 0. */
+.lie-C { perspective: 700px; }
+.lie-C .a { clip-path: inset(0 0 50% 0); transform-origin: 50% 50%; animation: lieFlap .3s .42s ease-in forwards; }
+.lie-C .b { clip-path: inset(50% 0 0 0); animation: lieOut 0s .72s forwards; }
+.lie-C p { background: #10162e; border-color: #cfd8ff; color: #fff; }
+.lie-C .stamp { width: 96px; border-color: #21162b; background: #10162e; color: #fff; font-size: 66px; line-height: 1.1; text-align: center; transform: translate(-50%, -50%); animation: lieFlapIn .2s .72s ease-out backwards; }
+@keyframes lieFlap { to { transform: rotateX(-90deg); } }
+@keyframes lieFlapIn { from { transform: translate(-50%, -50%) rotateX(90deg); } }
+@keyframes lieOut { to { opacity: 0; } }
+
+/* Series D: a screen that is switched off. */
+.lie-D .a, .lie-D .b { clip-path: none; }
+.lie-D .b { display: none; }
+.lie-D .a { animation: lieOff .42s .06s cubic-bezier(.6, 0, .9, .4) forwards; }
+.lie-D p { border-color: #63e6be; color: #d3fff0; }
+@keyframes lieOff { 45% { transform: scaleY(.04); filter: brightness(2.4); opacity: 1; } 100% { transform: scale(0, .02); filter: brightness(3); opacity: 0; } }
+
+/* The case that closes a season: a bigger sentence, and it goes in four. */
+#stage > .lie.finale { height: 122px; bottom: 34px; }
+.lie.finale p { font-size: 24px; border-width: 4px; }
+.lie-A.finale .a { clip-path: polygon(0 0, 30% 0, 24% 50%, 31% 100%, 0 100%); }
+.lie-A.finale .b { clip-path: polygon(74% 0, 100% 0, 100% 100%, 69% 100%, 78% 48%); }
+.lie-A.finale .c { clip-path: polygon(30% 0, 54% 0, 49% 52%, 56% 100%, 31% 100%, 24% 50%); animation: lieL 1.5s .5s cubic-bezier(.5, 0, .9, .5) forwards; }
+.lie-A.finale .d { clip-path: polygon(54% 0, 74% 0, 78% 48%, 69% 100%, 56% 100%, 49% 52%); animation: lieR 1.6s .62s cubic-bezier(.5, 0, .9, .5) forwards; }
+.lie:not(.lie-A).finale :is(.c, .d) { display: none; }
+.lie-B.finale .stamp { font-size: 56px; }
+#scene.brk-finale ~ #speedlines { animation-duration: 1.9s; }
+/* The face stays clear of the lines, and in the dark (Series D) there are none. */
+#scene.brk-finale:not(.brk-A) ~ #speedlines { opacity: .45; -webkit-mask-image: radial-gradient(ellipse 48% 66% at 50% 42%, transparent 62%, #000); mask-image: radial-gradient(ellipse 48% 66% at 50% 42%, transparent 62%, #000); }
+#scene.brk-D ~ #speedlines { display: none; }
+
+/* The light in the room. One layer over everybody, for as long as the break lasts. */
+#scene.brk::before { content: ''; position: absolute; inset: -4%; z-index: 3; pointer-events: none; opacity: 0; animation: brkLight var(--brk, 1.3s) ease-out; }
+@keyframes brkLight { 0% { opacity: 0; } 12%, 60% { opacity: 1; } 100% { opacity: 0; } }
+#scene.brk-A::before { background: radial-gradient(ellipse 34% 62% at 50% 42%, transparent 40%, rgba(255, 190, 80, .2) 62%, rgba(20, 6, 30, .72) 100%); }
+#scene.brk-AI::before { background: repeating-linear-gradient(0deg, rgba(10, 240, 255, .13) 0 2px, transparent 2px 6px), linear-gradient(100deg, rgba(255, 30, 130, .3), transparent 34%, transparent 66%, rgba(20, 220, 255, .32)); }
+#scene.brk-B::before { background: linear-gradient(180deg, rgba(16, 40, 90, .34), rgba(8, 18, 48, .62)); backdrop-filter: saturate(.25); -webkit-backdrop-filter: saturate(.25); }
+#scene.brk-X::before { background: radial-gradient(ellipse at 50% 42%, rgba(255, 196, 96, .24) 20%, rgba(74, 38, 6, .74) 96%); backdrop-filter: sepia(.75); -webkit-backdrop-filter: sepia(.75); }
+#scene.brk-C::before { background: linear-gradient(105deg, rgba(255, 140, 90, .5), rgba(255, 210, 170, .1) 44%, rgba(18, 26, 74, .62)); }
+#scene.brk-D::before { background: radial-gradient(ellipse 30% 70% at 50% 30%, rgba(130, 255, 214, .1), rgba(2, 10, 14, .82) 82%); animation-name: brkPower; animation-timing-function: linear; }
+/* Out, on, out for a moment, on: twice, over a second. */
+@keyframes brkPower { 0% { opacity: 0; } 6%, 30% { opacity: 1; background-color: rgba(1, 4, 8, .93); } 34%, 52% { opacity: 1; background-color: transparent; } 55%, 60% { opacity: 1; background-color: rgba(1, 4, 8, .7); } 64%, 80% { opacity: 1; background-color: transparent; } 100% { opacity: 0; } }
+
+#scene.brk-AI #portrait :is(img.sprite, svg) { animation: breathe 4.2s ease-in-out infinite, brkSplit .9s steps(3) both; }
+@keyframes brkSplit { 0% { filter: drop-shadow(14px 0 0 rgba(255, 30, 130, .8)) drop-shadow(-14px 0 0 rgba(20, 220, 255, .8)); } 100% { filter: none; } }
+body:not(.no-shake) #scene.brk-X { animation: brkSway var(--brk, 1.3s) ease-in-out; }
+@keyframes brkSway { 0%, 100% { transform: none; } 22% { transform: rotate(-1.7deg) scale(1.05); } 58% { transform: rotate(1.4deg) scale(1.05); } 80% { transform: rotate(-.5deg) scale(1.02); } }
+body:not(.no-shake) #scene.brk-C { animation: brkWhip .42s cubic-bezier(.3, 0, .2, 1); }
+@keyframes brkWhip { 0% { transform: none; } 40% { transform: translateX(-9%) scale(1.2); filter: blur(9px); } 41% { transform: translateX(9%) scale(1.2); filter: blur(9px); } 100% { transform: none; } }
+
+/* The closing case also gets the bars of a cinema screen. */
+#stage::before, #stage::after { content: ''; position: absolute; left: 0; right: 0; z-index: 5; height: 0; background: #05060f; pointer-events: none; transition: height .35s ease-out; }
+#stage::before { top: 0; }
+#stage::after { bottom: 0; }
+#stage:has(> #scene.brk-finale)::before, #stage:has(> #scene.brk-finale)::after { height: 7%; }
+
+@media (max-width: 640px), (max-aspect-ratio: 1/1) {
+  #stage > .lie { bottom: 30px; height: 104px; }
+  #stage > .lie.finale { height: 124px; }
+  .lie p { padding: 6px 14px; font-size: 16px; }
+  .lie.finale p { font-size: 18px; }
+}
+/* Struck out, and nothing moves. */
+@media (prefers-reduced-motion: reduce) {
+  #stage > .lie, .lie .half, .lie .stamp, .lie .half::after { animation: none !important; }
+  .lie .half { clip-path: none !important; }
+  .lie .half:not(.a), .lie .stamp { display: none !important; }
+  .lie .a { display: block !important; -webkit-mask: none !important; mask: none !important; }
+  .lie .a::after { content: ''; position: absolute; left: 5%; right: 5%; top: 50%; height: 5px; background: #ff6b6b; }
+  #scene.brk { animation: none !important; }
+  #scene.brk::before { animation: none; opacity: 1; background-color: transparent; }
+  #scene.brk #portrait :is(img.sprite, svg) { animation: none; }
+}

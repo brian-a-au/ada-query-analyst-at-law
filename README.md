@@ -230,7 +230,7 @@ src/
   assets/art/           generated sprites, backgrounds and desks
 tests/                  unit tests, the case validator and the auto-player
 tools/art/              the art pipeline
-tools/audio/            the pipeline for the music, the callouts and the spoken reactions
+tools/audio/            the pipeline for the music, the callouts, the spoken reactions and the spoken lines
 tools/play/             the browser smoke test, and the test for playing without a connection
 tools/offline/          the service worker, and the build step that lists its files
 taste/ada-query/        the look of the game on one page: colours, fonts and interface pieces
@@ -243,7 +243,7 @@ CHANGELOG.md            what changed in each release
 ### Tools
 
 - **Art:** character sprites, backgrounds and desks are generated with Google's Gemini image API by `tools/art/gen.mjs`, which also cuts out the backgrounds and packs everything into `src/assets/art/`. Every pose is an edit of one approved reference, so faces stay consistent. See [`tools/art/README.md`](tools/art/README.md).
-- **Sound:** almost every effect is synthesised in the browser with Web Audio (`src/ui/audio.ts`). The music, the voiced callouts ("Objection!", "Hold it!" and the rest) and the short spoken reactions are recorded files in `src/assets/audio/`, made with `npm run music:make` and `npm run voice:make`. See [`tools/audio/README.md`](tools/audio/README.md).
+- **Sound:** almost every effect is synthesised in the browser with Web Audio (`src/ui/audio.ts`). The music, the voiced callouts ("Objection!", "Hold it!" and the rest), the short spoken reactions and the lines that are spoken in full (each season's opening, the moment a lie breaks and the verdict) are recorded files in `src/assets/audio/`, made with `npm run music:make` and `npm run voice:make`. See [`tools/audio/README.md`](tools/audio/README.md).
 - **Fonts:** Bangers and Nunito, bundled through Fontsource.
 
 ## Security
