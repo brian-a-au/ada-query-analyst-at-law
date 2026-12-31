@@ -2,7 +2,7 @@ import { FILMS, SEASON_LINES } from '../data/films';
 import type { Accuse, Case, Character, ChartCrime, CrossExam, Investigate, Intent, Join, Journey, Locks, Present, Presented, Reconcile, Reply, Spot, Statement, Step, Testify, Triage, Vote } from './types';
 import { DICTIONARY } from '../data/dictionary';
 import type { Checkpoint, Store } from './save';
-import { answerKey, extrasOf, joinRows, journeyTabs, matches, MAX_CREDIBILITY, pileKey, pollCounts, replyTo, scriptKey, SHOUTS, trialTrack } from './walk';
+import { afterCut, answerKey, extrasOf, joinRows, journeyTabs, matches, MAX_CREDIBILITY, pileKey, pollCounts, replyTo, scriptKey, SHOUTS, trialTrack } from './walk';
 import { asks } from './parts';
 import { seasonRecap } from './progress';
 import { idleLine } from '../data/idle';
@@ -63,10 +63,13 @@ export class Game {
    * script has changed shape since (a game update added or removed a step), the save points past its end,
    * or the save is malformed.
    */
-  private usable(cp: Checkpoint): Checkpoint | null {
+  private usable(saved: Checkpoint): Checkpoint | null {
+    let cp = saved;
     const n = this.c.steps.length;
     // A save mangled in storage is treated like one from an older version.
     if (!Array.isArray(cp.owned) || !cp.retry || !Array.isArray(cp.retry.owned)) return null;
+    const cut = this.c.cut;
+    if (cut && cp.script === cut.script) cp = { ...cp, script: this.script, step: afterCut(cut.gone, cp.step), retry: { ...cp.retry, step: afterCut(cut.gone, cp.retry.step) } };
     if (cp.script !== undefined && cp.script !== this.script) return null;
     if (!(cp.step >= 0 && cp.step < n && cp.retry.step >= 0 && cp.retry.step < n)) return null;
     const has = (id: string) => id in this.c.evidence;

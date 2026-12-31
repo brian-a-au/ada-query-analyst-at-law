@@ -102,6 +102,21 @@ describe('Continue', () => {
     expect(store.isCompleted('tiny')).toBe(true);
   });
 
+  it('goes on from the same line after lines were cut from the script', async () => {
+    const long = story([{ t: 'narrate', text: 'Gone.' }, ...v1.steps.slice(0, 2), { t: 'say', who: 'ada', text: 'Gone too.' }, ...v1.steps.slice(2)]);
+    const now: Case = { ...v1, cut: { script: scriptKey(long), gone: [0, 3] } };
+    // Saved at "Three.", at a line that was cut, and in a script that is neither of the two.
+    for (const [step, lines] of [[5, ['Three.']], [3, ['Two.', 'Three.']]] as const) {
+      const r = recorder();
+      await new Game(r.view, now, new Store()).play(saved(long, step));
+      expect(r.lines.filter((l) => !l.startsWith('('))).toEqual(lines);
+      expect(r.held()).toEqual(['memo']);
+    }
+    const r = recorder();
+    await new Game(r.view, now, new Store()).play(saved(story([{ t: 'narrate', text: 'Other.' }, ...v1.steps]), 2));
+    expect(r.lines[0]).toContain('has changed since your game was saved');
+  });
+
   it('saves the script shape with every checkpoint', async () => {
     const store = new Store();
     const r = recorder();

@@ -53,19 +53,19 @@ How it fits together:
 
 - **Lines** are read from the case scripts (`shoutsOf` in `src/engine/walk.ts`), so a new case needs no list: run `voice:make` again and only the new lines are generated.
 - **Casting** is in `tools/audio/config.mjs`: one stock voice and one delivery note per speaker. A costume shouts in its wearer's voice. A new speaker must be added to `VOICES` before `voice:make` will run.
-- **Files** are `src/assets/audio/voice/<who>/<line>.wav` (committed). Raw takes stay in `art-src/voice/` (git-ignored).
-- **Extra takes.** A callout that a case can play twice or more needs several recordings, so that nobody hears the same one twice in a row (the Five Whys says "BECAUSE!" five times). `TAKES` in `config.mjs` has a delivery note for each extra take. They are packed as `<line>.2.wav`, `<line>.3.wav` and so on, and the game plays them in turn. `npm test` fails when a callout has too few, up to five. `--only hold-it` picks every take of a line, and `--only hold-it.3` picks one.
+- **Files** are `src/assets/audio/voice/<who>/<line>.mp3` (committed). Raw takes stay in `art-src/voice/` (git-ignored).
+- **Extra takes.** A callout that a case can play twice or more needs several recordings, so that nobody hears the same one twice in a row (the Five Whys says "BECAUSE!" five times). `TAKES` in `config.mjs` has a delivery note for each extra take. They are packed as `<line>.2.mp3`, `<line>.3.mp3` and so on, and the game plays them in turn. `npm test` fails when a callout has too few, up to five. `--only hold-it` picks every take of a line, and `--only hold-it.3` picks one.
 - **In the game**, a callout with a clip plays the clip and holds the bubble until it is said. A callout with no clip keeps the synthesised sting. Clips are fetched one case at a time.
 
 These are new performances in stock voices. Never ask the model to imitate an actor or the delivery of another game, and never use clips ripped from one.
 
 ## Loudness
 
-Every clip is packed to a set loudness (`PACK` in `config.mjs`), so a hum and a short laugh seem equally loud. `npm run voice:pack` packs every clip again from the raw takes, free. `npm run sound:levels` plays the effects, voices, music and room tones through the game's own mixer and prints how loud each one is. Run it after you add or change a sound. An effect's own place in the mix is in `TRIM` in `src/ui/audio.ts`.
+Every clip is packed as a 64 kbit MP3 to a set loudness (`PACK` in `config.mjs`), and its size and loudness are noted in `clips.json`, which `npm test` reads. So a hum and a short laugh seem equally loud. `npm run voice:pack` packs every clip again from the raw takes, free. `npm run sound:levels` plays the effects, voices, music and room tones through the game's own mixer and prints how loud each one is. Run it after you add or change a sound. An effect's own place in the mix is in `TRIM` in `src/ui/audio.ts`.
 
 ## Spoken reactions
 
-Most of the cast also gasp, chuckle and hum, and Skyler gives rulings. The lines are in `src/data/reactions.ts`, with a delivery note and a number of takes for each. The one called `broken` is the cry of a witness whose lie has just broken. Everyone whose lie can break has one, and `npm test` checks. `more` lists takes that say something else, and `SOUNDS_LIKE` says which people share a voice. Keep a cry under two seconds. The packer cuts long pauses out of it (`PACK.pauseMs`). `npm run voice:make` records them with the callouts, as `voice/<who>/re-<name>.wav`. The speech model allows 100 requests a day on the first paid tier. When that runs out, set `GEMINI_TTS_MODEL` to the next model in `MODELS`, and record the whole of one speaker with the same model so that the voice stays the same.
+Most of the cast also gasp, chuckle and hum, and Skyler gives rulings. The lines are in `src/data/reactions.ts`, with a delivery note and a number of takes for each. The one called `broken` is the cry of a witness whose lie has just broken. Everyone whose lie can break has one, and `npm test` checks. `more` lists takes that say something else, and `SOUNDS_LIKE` says which people share a voice. Keep a cry under two seconds. The packer cuts long pauses out of it (`PACK.pauseMs`). `npm run voice:make` records them with the callouts, as `voice/<who>/re-<name>.mp3`. The speech model allows 100 requests a day on the first paid tier. When that runs out, set `GEMINI_TTS_MODEL` to the next model in `MODELS`, and record the whole of one speaker with the same model so that the voice stays the same.
 
 ## Lines said word for word
 

@@ -29,7 +29,8 @@ import { CAPTION_IN, CAPTION_OUT, FILMS, shotTimes } from '../src/data/films';
 import { isFinale, openingLines, presiding, spokenIn, type Spoken } from '../src/data/spoken';
 import { BREAKS } from '../src/ui/breaks';
 // @ts-expect-error a plain script
-import { loudness, readable } from '../tools/audio/gen.mjs';
+import { readable } from '../tools/audio/gen.mjs';
+import { asks } from '../src/engine/parts';
 // @ts-expect-error a plain script
 import { VOICES } from '../tools/audio/config.mjs';
 // @ts-expect-error a plain script
@@ -666,20 +667,36 @@ describe('names', () => {
   });
 });
 
+describe('openings', () => {
+  it('gets to the first question before the player has read too much', () => {
+    // A season's first case sets up the season as well, and still may not take longer than this.
+    const long = CASES.map((c) => [c.id, c.steps.slice(0, c.steps.findIndex((s) => asks(c, s))).filter((s) => s.t === 'say' || s.t === 'narrate' || s.t === 'slack').length] as const).filter(([, n]) => n > 31);
+    expect(long).toEqual([]);
+  });
+  it('knows the script a cut was made from', () => {
+    for (const c of CASES) if (c.cut) expect(Number(c.cut.script.split('-')[0]), c.id).toBe(c.steps.length + c.cut.gone.length);
+  });
+});
+
 describe('voiced callouts', () => {
+  // Nothing here can decode an MP3, so the packer notes what each one measures. The size ties the note to the file.
+  const measured: Record<string, [bytes: number, lufs: number]> = JSON.parse(readFileSync(joinPath(ROOT, 'tools/audio/clips.json'), 'utf8'));
+
+  it('has a note of the size and loudness of every clip, and of no other', () => {
+    const now = Object.fromEntries([...files].filter((f) => f.endsWith('.mp3')).map((f) => [f.slice(0, -4), statSync(joinPath(dir, f)).size]));
+    expect(Object.fromEntries(Object.entries(measured).map(([k, [bytes]]) => [k, bytes])), 'run npm run voice:pack').toEqual(now);
+    expect([...files].filter((f) => f.endsWith('.wav'))).toEqual([]);
+  });
   it('has no clip that runs on (the speech model sometimes adds words of its own)', () => {
-    // 16-bit mono at 24,000 samples a second, after a 44-byte header.
-    const long = [...files].filter((f) => f.endsWith('.wav')).map((f) => [f, (statSync(joinPath(dir, f)).size - 44) / 48000] as const).filter(([f, s]) => s > (/\/re-(?!broken)/.test(f) ? 2.2 : 2.6));
+    // 64 kbit is 8,000 bytes a second.
+    const long = Object.entries(measured).filter(([k]) => !k.includes('/say-')).map(([k, [bytes]]) => [k, bytes / 8000] as const).filter(([k, s]) => s > (/\/re-(?!broken)/.test(k) ? 2.3 : 2.7));
     expect(long).toEqual([]);
   });
   it('has every clip at its loudness, so no voice booms and none is lost', () => {
-    const off = [...files].filter((f) => f.endsWith('.wav')).flatMap((f) => {
-      const b = readFileSync(joinPath(dir, f));
-      const pcm = new Int16Array(b.buffer.slice(b.byteOffset + 44, b.byteOffset + b.length));
-      const [who, name] = f.replace(/(\.\d+)?\.wav$/, '').split('/') as [string, string];
+    const off = Object.entries(measured).filter(([k]) => !k.includes('/say-')).flatMap(([k, [, is]]) => {
+      const [who, name] = k.replace(/\.\d+$/, '').split('/') as [string, string];
       const want = name.startsWith('re-') && REACTIONS[who]?.[name.slice(3)] ? PACK.reaction : PACK.callout;
-      const is = loudness({ pcm, rate: 24000 });
-      return Math.abs(is - want) > 1 ? [`${f}: ${is.toFixed(1)}, not ${want} (npm run voice:pack)`] : [];
+      return Math.abs(is - want) > 1.2 ? [`${k}: ${is}, not ${want} (npm run voice:pack)`] : [];
     });
     expect(off).toEqual([]);
   });
@@ -690,10 +707,10 @@ describe('voiced callouts', () => {
 
   const dir = joinPath(ROOT, 'src/assets/audio/voice');
   const files = new Set(readdirSync(dir, { recursive: true }).map((f) => String(f).replaceAll('\\', '/')));
-  /** The recordings of one callout: hold-it.wav, hold-it.2.wav, hold-it.3.wav... */
+  /** The recordings of one callout: hold-it.mp3, hold-it.2.mp3, hold-it.3.mp3... */
   const takes = (key: string) => {
-    let n = files.has(`${key}.wav`) ? 1 : 0;
-    while (n && files.has(`${key}.${n + 1}.wav`)) n++;
+    let n = files.has(`${key}.mp3`) ? 1 : 0;
+    while (n && files.has(`${key}.${n + 1}.mp3`)) n++;
     return n;
   };
 

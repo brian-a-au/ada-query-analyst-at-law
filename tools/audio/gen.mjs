@@ -12,7 +12,7 @@
  *   node tools/audio/gen.mjs review               build art-src/voice.html to listen to everything
  *
  * The lines are read from the case scripts (shoutsOf in src/engine/walk.ts), so nothing is listed by hand.
- * Raw takes live in art-src/voice/ (git-ignored). Packed clips live in src/assets/audio/voice/<who>/<line>.wav
+ * Raw takes live in art-src/voice/ (git-ignored). Packed clips live in src/assets/audio/voice/<who>/<line>.mp3
  * and are committed. Existing takes are skipped unless --force.
  * Reads GEMINI_API_KEY from .env. Model: GEMINI_TTS_MODEL, else the first of MODELS that answers.
  */
@@ -353,30 +353,45 @@ async function pool(list, n, job) {
 }
 
 /** Where a packed clip lives. */
-const clipFile = (l) => path.join(OUT, l.who, `${l.slug}.${l.said ? 'mp3' : 'wav'}`);
+const clipFile = (l) => path.join(OUT, l.who, `${l.slug}.mp3`);
 const seconds = (c) => c.pcm.length / c.rate;
 
-async function write(file, clip) {
+async function writeRaw(file, clip) {
   await mkdir(path.dirname(file), { recursive: true });
   await writeFile(file, wav(clip));
 }
 
+/** How big and how loud each packed clip is, for `npm test`, which has no way to decode one. */
+const SIZES = path.join(ROOT, 'tools/audio/clips.json');
+let sizes = null;
+
+/** Writes a clip as a 64 kbit MP3 and notes its size and its loudness, measured on what comes back out of the file. */
+async function write(who, slug, clip) {
+  const out = path.join(OUT, who, `${slug}.mp3`);
+  await mkdir(path.dirname(out), { recursive: true });
+  const r = spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'wav', '-i', 'pipe:0', '-ac', '1', '-c:a', 'libmp3lame', '-b:a', '64k', '-map_metadata', '-1', out], { input: wav(clip) });
+  if (r.status) throw new Error(`ffmpeg could not write ${rel(out)}: ${r.stderr}`);
+  sizes ??= (await exists(SIZES)) ? JSON.parse(await readFile(SIZES, 'utf8')) : {};
+  sizes[`${who}/${slug}`] = [(await readFile(out)).length, +loudness(decode(out)).toFixed(1)];
+  await writeFile(SIZES, `{\n${Object.keys(sizes).sort().map((k) => `${JSON.stringify(k)}: ${JSON.stringify(sizes[k])}`).join(',\n')}\n}\n`);
+  return out;
+}
+
+/** The samples of a packed clip, at 24 kHz. */
+export function decode(file) {
+  const r = spawnSync('ffmpeg', ['-v', 'error', '-i', file, '-f', 's16le', '-ac', '1', '-ar', '24000', 'pipe:1'], { maxBuffer: 1 << 28 });
+  if (r.status) throw new Error(`ffmpeg could not read ${rel(file)}: ${r.stderr}`);
+  return { pcm: new Int16Array(r.stdout.buffer.slice(r.stdout.byteOffset, r.stdout.byteOffset + r.stdout.length)), rate: 24000 };
+}
+
 async function packOne(who, slug) {
   const raw = toPcm({ data: await readFile(path.join(RAW, who, `${slug}.wav`)), mime: '' });
-  // A whole line is several seconds long, so it is kept small: 64 kbit MP3.
-  if (slug.startsWith('say-')) {
-    const clip = tidy(who === 'narrator' ? hurry(raw, PACK.captionPauseMs) : raw, PACK.line);
-    const out = path.join(OUT, who, `${slug}.mp3`);
-    await mkdir(path.dirname(out), { recursive: true });
-    const r = spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'wav', '-i', 'pipe:0', '-ac', '1', '-c:a', 'libmp3lame', '-b:a', '64k', '-map_metadata', '-1', out], { input: wav(clip) });
-    if (r.status) throw new Error(`ffmpeg could not write ${rel(out)}: ${r.stderr}`);
-    console.log(`  ✓ ${rel(out)}  ${seconds(clip).toFixed(2)}s`);
-    return;
-  }
-  const clip = tidy(/^re-broken\b/.test(slug) ? hurry(raw) : raw, slug.startsWith('re-') && who in REACTORS && REACTORS[who].has(slug.replace(/^re-|\.\d+$/g, '')) ? PACK.reaction : PACK.callout);
-  await write(path.join(OUT, who, `${slug}.wav`), clip);
+  const said = slug.startsWith('say-');
+  const reaction = slug.startsWith('re-') && who in REACTORS && REACTORS[who].has(slug.replace(/^re-|\.\d+$/g, ''));
+  const clip = said ? tidy(who === 'narrator' ? hurry(raw, PACK.captionPauseMs) : raw, PACK.line) : tidy(/^re-broken\b/.test(slug) ? hurry(raw) : raw, reaction ? PACK.reaction : PACK.callout);
+  const out = await write(who, slug, clip);
   const s = seconds(clip);
-  console.log(`  ✓ ${rel(path.join(OUT, who, `${slug}.wav`))}  ${s.toFixed(2)}s${s > PACK.maxSeconds ? '  ⚠ long: the model may have added words. Listen, then redo it with --only ' + slug + ' --force' : ''}`);
+  console.log(`  ✓ ${rel(out)}  ${s.toFixed(2)}s${!said && s > PACK.maxSeconds ? `  ⚠ long: the model may have added words. Listen, then redo it with --only ${slug} --force` : ''}`);
 }
 
 // ------------------------------------------------------------------ commands
@@ -411,7 +426,7 @@ async function cmdTest() {
     console.log(`Test (${name}): ${who}, "${say}"`);
     const clip = tidy(await speak(say, styleFor(who, 'OBJECTION!'), VOICES[who].voice));
     const f = path.join(RAW, `test-${name}.wav`);
-    await write(f, clip);
+    await writeRaw(f, clip);
     console.log(`  ✓ ${rel(f)}  ${seconds(clip).toFixed(2)}s`);
   }
   console.log('\nListen to both. If "tagged" sounds better, set USE_SHOUT_TAG to true in tools/audio/config.mjs (or pass --tag to make).');
@@ -432,7 +447,7 @@ async function cmdMake() {
       const say = l.said ? readable(l.text) : l.plain ? l.text : `${tag ? '<shout> ' : ''}${spoken(l.text)}`;
       console.log(`Voice: ${l.who} "${say}"${l.note && !l.said ? ` (${l.slug})` : ''}`);
       const style = l.said ? `${persona(l.who)} ${l.note} Say exactly the words given and nothing else.` : styleFor(l.who, l.text, l.note, l.plain);
-      await write(raw, await speak(say, style, VOICES[l.who].voice));
+      await writeRaw(raw, await speak(say, style, VOICES[l.who].voice));
     } else if (await exists(clipFile(l))) return;
     await packOne(l.who, l.slug);
   };

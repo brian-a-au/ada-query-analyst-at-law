@@ -324,7 +324,7 @@ Pre-Seed is an official fourth season: listed from the start, locked until the S
 
 ## Voiced callouts
 
-Ada and young Hunter are the only characters who shout, so they are the only two voices: 75 lines for Ada, 9 for Hunter in Case 0. Each callout has a clip in `src/assets/audio/voice/<who>/<line>.wav`, generated from the scripts with `npm run voice:make` (stock voices, cast in `tools/audio/config.mjs`). The clip plays in place of the synthesised sting and the bubble holds until the line is said; a callout with no clip keeps the sting. Clips load one case at a time.
+Ada and young Hunter are the only characters who shout, so they are the only two voices: 75 lines for Ada, 9 for Hunter in Case 0. Each callout has a clip in `src/assets/audio/voice/<who>/<line>.mp3`, generated from the scripts with `npm run voice:make` (stock voices, cast in `tools/audio/config.mjs`). The clip plays in place of the synthesised sting and the bubble holds until the line is said; a callout with no clip keeps the sting. Clips load one case at a time.
 
 ## Timeline
 

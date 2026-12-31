@@ -685,6 +685,11 @@ export interface Case {
    */
   preread?: { evidence: string; minutes: number };
   steps: Step[];
+  /**
+   * Top-level lines cut from this case since a release: the shape of the script before (`scriptKey`) and the positions
+   * they had in it. A game saved before the cut goes on from the same line (`afterCut` in `walk.ts`).
+   */
+  cut?: { script: string; gone: number[] };
   /** The room the case is held in, if not the conference room: "dataroom", "potluckr" or "party". A `scene` step can change it. */
   set?: string;
   /** New Game+ only (see `src/data/plus.ts`): the id of the case this is a harder copy of. */
