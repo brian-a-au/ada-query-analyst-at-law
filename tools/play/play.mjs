@@ -878,6 +878,8 @@ async function savedGames() {
 
 // The case list shows one season's wall at a time: turns to the wall that has this case.
 async function turnTo(page, id) {
+  // When a slow machine takes over 100ms between two menus, the list takes no tap for its first 350ms (SCREEN_TAP_GUARD).
+  await page.waitForTimeout(400);
   const tab = await page.evaluate((x) => {
     const wall = document.querySelector(`#screen [data-go="${x}"]`)?.closest('.wall');
     return wall?.hidden ? wall.getAttribute('aria-labelledby') : null;
