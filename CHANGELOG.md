@@ -8,6 +8,14 @@ The version numbers follow [Semantic Versioning](https://semver.org/). In this g
 - The second number changes when a release adds cases or features.
 - The third number changes when a release only fixes bugs or wording.
 
+## 1.16.1 (2026-12-31)
+
+This release has a new trailer. The game itself plays the same, and saved games are not affected.
+
+- The trailer shows what the last releases added: a case's title card, the pause before the objection, the camera that whips across the room, Ada's gesture and a false statement that cracks in two.
+- Brad says his line aloud in the trailer when his chart falls apart.
+- The README's silent preview shows the new moments too.
+
 ## 1.16.0 (2026-12-31)
 
 Your saved game still works, and no case starts again.

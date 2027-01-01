@@ -20,7 +20,7 @@ You are Ada Query, the only data analyst at a SaaS startup. Every time a number 
 
 Every case is a trial. A witness testifies, then you cross-examine them one statement at a time. One statement is contradicted by something in your Evidence Drive: find it, present it, and shout.
 
-<a href="https://brian-a-au.github.io/ada-query-analyst-at-law/trailer.html"><img src="docs/img/trailer.webp" width="100%" alt="A silent preview of the trailer: Brad blames somebody, Ada presents the Billing Report and shouts OBJECTION!, a chart crime is caught, bad findings fall over, and everybody is stamped Not guilty"></a>
+<a href="https://brian-a-au.github.io/ada-query-analyst-at-law/trailer.html"><img src="docs/img/trailer.webp" width="100%" alt="A silent preview of the trailer: Brad blames somebody, a case opens on its title card, Ada shouts OBJECTION! and Brad's statement cracks in two, a chart crime is caught, bad findings fall over, and everybody is stamped Not guilty"></a>
 
 **[▶ Watch the trailer with sound](https://brian-a-au.github.io/ada-query-analyst-at-law/trailer.html)** (1 minute 13 seconds)
 
