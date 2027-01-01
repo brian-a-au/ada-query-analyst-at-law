@@ -52,10 +52,10 @@ async function open() {
     Object.defineProperty(off, 'state', { get: () => 'running' });
     Object.defineProperty(off, 'currentTime', { get: () => window.__t });
     window.AudioContext = function () { return off; };
-    // "Start now" means now in the film, not the start of the recording.
+    // "Start now" (no time, or 0) means now in the film, not the start of the recording.
     for (const m of ['start', 'stop']) {
       const o = AudioBufferSourceNode.prototype[m];
-      AudioBufferSourceNode.prototype[m] = function (t, ...r) { return o.call(this, t ?? window.__t, ...r); };
+      AudioBufferSourceNode.prototype[m] = function (t, ...r) { return o.call(this, t || window.__t, ...r); };
     }
     // The film's clock. From `__begin` on, timers fire only when `__to` moves the time forward, in order and at their
     // exact moment, however long a frame takes to draw. CSS animations and transitions are held still and set to it too.
@@ -170,7 +170,7 @@ if (stills) {
   ff(['-i', resolve(OUT, 'picture.mp4'), '-i', resolve(OUT, `mix-${name}.wav`), '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', '-map_metadata', '-1', '-shortest', resolve(OUT, `${name}.mp4`)]);
   if (!soundOnly) {
     // The preview: the loudest moments, small, silent, ten frames a second. GitHub plays it in a README, unlike a video.
-    const CUTS = [[7.4, 8.9], [9.2, 10.6], [11.1, 12.6], [16.2, 16.9], [17.5, 19], [27.4, 29.6], [31.1, 32.6], [39.3, 41.3], [48.3, 49.7], [57, 58.2], [61.2, 63.7], [68.2, 70.6]];
+    const CUTS = [[7.4, 8.9], [9.2, 10.6], [11.1, 12.6], [16.2, 16.9], [17.5, 18.9], [19.3, 20.3], [28, 30.9], [31.2, 32.4], [39.3, 41.3], [48.3, 49.7], [57, 58.2], [61.2, 63.7], [68.2, 70.6]];
     const dir = resolve(OUT, 'loop'), film = resolve(OUT, 'trailer.mp4');
     rmSync(dir, { recursive: true, force: true }); mkdirSync(dir);
     ff(['-i', film, '-vf', `select='${CUTS.map(([a, b]) => `between(t,${a},${b})`).join('+')}',setpts=N/${FPS}/TB,fps=10,scale=800:-1:flags=lanczos`, resolve(dir, '%04d.png')]);

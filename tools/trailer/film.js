@@ -9,8 +9,10 @@ import { View } from '/src/ui/view.ts';
 import { Store } from '/src/engine/save.ts';
 import { CASES, SEASONS } from '/src/data/cases/index.ts';
 import { aiCast, cast, cCast, dCast } from '/src/data/cast.ts';
-import { walkSteps, journeyTabs } from '/src/engine/walk.ts';
-import { artIn, backgroundArt, deskArt, propArt, spriteArt } from '/src/ui/art.ts';
+import { walkSteps, journeyTabs, spokenKey } from '/src/engine/walk.ts';
+import { artIn, backgroundArt, coverArt, deskArt, gestureArt, propArt, spriteArt } from '/src/ui/art.ts';
+import { GESTURES } from '/src/data/gestures.ts';
+import { cryFor } from '/src/data/reactions.ts';
 import { play, preloadVoices, setAmbience, unlockAudio } from '/src/ui/audio.ts';
 
 export const LENGTH = 73.5;
@@ -44,6 +46,8 @@ const mode = (m) => { document.body.dataset.film = m; };
 const hush = () => { view.text.textContent = ''; view.setName(null); };
 /** Ends whatever the last shot left waiting, so it cannot step into the next one. */
 const cut = () => { for (const stop of [...view.waits]) stop(); view.waits.clear(); view.shoutEl.classList.remove('show'); view.speedlines.classList.remove('show'); document.querySelector('#stage > .cutin')?.remove(); };
+/** A hard cut: the game's change of shot is left out where the film comes from a card and not from the shot before it. */
+const hard = () => { document.querySelectorAll('.old-shot').forEach((n) => n.remove()); document.querySelector('#scene').classList.remove('fade', 'pan-l', 'pan-r'); };
 const clearPuzzle = () => { document.getElementById('puzzle')?.remove(); document.querySelector('#scene').classList.remove('puzzling'); document.querySelector('#box').hidden = false; };
 const point = (sel, ms = 500, dx = 0.5, dy = 0.5) => {
   const e = typeof sel === 'string' ? document.querySelector(sel) : sel;
@@ -72,7 +76,7 @@ at(5.0, () => quiet(view.react(['👀', '😬', '👀', '🦆'], ['brad', 'priya
 // ---- 7: the problem
 const drop = '<svg class="fall" viewBox="0 0 1280 720"><path pathLength="1" d="M-20 250 L170 235 L330 262 L500 228 L640 250 L760 520 L900 560 L1060 548 L1300 640"/></svg>';
 at(7, () => { view.advanceHandler?.(); card(`${drop}<p>Every time a <b>number</b> moves,</p>`, 'navy'); });
-at(9, () => { mode('scene'); card(''); view.setRoom(null); view.show(all.brad, 'point', 'prosecution'); caption('somebody gets *blamed.*', 'big'); play('press'); });
+at(9, () => { mode('scene'); card(''); view.setRoom(null); view.show(all.brad, 'point', 'prosecution'); hard(); caption('somebody gets *blamed.*', 'big'); play('press'); });
 at(11, () => { view.show(all.priya, 'shock', 'defense'); caption('The loser drinks from the *Shame Mug.*', 'big'); });
 at(11.1, () => quiet(view.slam({ id: 'mug', name: 'The Shame Mug', icon: '☕' }, true)));
 at(13, () => { view.show(all.ada, 'think', 'finance'); caption('Unless somebody checks the *data.*', 'big'); });
@@ -85,8 +89,10 @@ at(17.5, () => { cards.querySelector('.fcard').insertAdjacentHTML('beforeend', '
 // ---- 20: a cross-examination, start to finish
 const c1 = caseOf('vanishing-signups');
 const cross1 = c1.steps.find((s) => s.t === 'cross');
-at(20, () => { card(''); mode('scene'); view.show(all.brad, 'smug', 'witness'); quiet(view.banner('Cross-Examination', cross1.title)); });
-at(21.8, () => {
+at(19, () => { card(''); mode('cards'); view.show(all.brad, 'smug', 'witness'); hard(); quiet(view.caseCard({ id: c1.id, label: 'Series A · Case 1', title: c1.title, tagline: c1.tagline })); });
+at(20.25, () => { mode('scene'); document.querySelector('#app > .case-card')?.click(); });
+at(20.5, () => { quiet(view.banner('Cross-Examination', cross1.title)); });
+at(22, () => {
   mode('framed'); caption('Cross-examine the *witness*');
   view.resetEvidence(c1.startingEvidence);
   view.setEvidence(c1.startingEvidence.map((id) => c1.evidence[id]));
@@ -95,24 +101,27 @@ at(21.8, () => {
 at(23.9, () => point('#cross-controls .present', 600));
 at(24.7, () => click('#cross-controls .present'));
 at(25, () => caption('Find the evidence that *breaks* it'));
-at(25.3, () => point('#modal li[data-id=billing] button', 600));
-at(26, () => click('#modal li[data-id=billing] button'));
-at(26.5, () => point('#modal .present-btn', 600));
-at(27.3, () => { click('#modal .present-btn'); hidePtr(); });
-at(27.4, () => { mode('scene'); caption(''); quiet(view.slam(c1.evidence.billing, true)); });
+at(25.1, () => point('#modal li[data-id=billing] button', 600));
+at(25.7, () => click('#modal li[data-id=billing] button'));
+at(26.1, () => point('#modal .present-btn', 600));
+at(26.9, () => { click('#modal .present-btn'); hidePtr(); });
+at(27, () => { mode('scene'); caption(''); quiet(view.slam(c1.evidence.billing, true)); quiet(view.tension(all.brad)); });
 at(28, () => quiet(view.shout(all.ada, 'OBJECTION!', 'defense')));
-at(29.7, () => quiet(view.breakdown(all.brad)));
-at(31, () => { mode('full'); say(all.brad, 'Flat?! But my chart... my beautiful chart goes DOWN!', 'shock', 'witness'); });
+at(29.7, () => quiet(view.breakdown(all.brad, cross1.statements[2].text)));
+// His own recording of the line. It runs on over the next shot, which is the chart.
+const FLAT = 'Flat?! But my chart... my beautiful chart goes DOWN!';
+at(31, () => { mode('full'); store.setSettings({ textSpeed: 'normal' }); say(all.brad, FLAT, 'shock', 'witness'); });
+at(31.5, () => store.setSettings({ textSpeed: 'fast' }));
 
 // ---- 34: the puzzles
 const c3 = caseOf('winning-test');
 const dash3 = Object.values(c3.evidence).find((e) => e.chart?.controls.some((c) => c.id === 'metric'));
-at(34, () => { view.advanceHandler?.(); hush(); mode('framed'); caption('Re-cut the *chart*'); view.resetEvidence(Object.keys(c3.evidence)); view.setEvidence([dash3, ...Object.values(c3.evidence).filter((e) => e !== dash3).slice(0, 3)]); view.openDrive(); });
+at(34, () => { mode('framed'); caption('Re-cut the *chart*'); view.resetEvidence(Object.keys(c3.evidence)); view.setEvidence([dash3, ...Object.values(c3.evidence).filter((e) => e !== dash3).slice(0, 3)]); view.openDrive(); });
 at(34.3, () => point(btn('#modal .recut', 'Visits'), 500));
 at(35, () => click(btn('#modal .recut', 'Visits')));
 at(35.4, () => point(btn('#modal .recut', 'Device'), 500));
 at(36.1, () => click(btn('#modal .recut', 'Device')));
-at(37.5, hidePtr);
+at(37.5, () => { hidePtr(); view.advanceHandler?.(); hush(); });
 
 const crime = stepOf('winning-test', 'chartcrime');
 at(38, () => { view.closeDrive(); view.show(all.brad, 'smug', 'prosecution'); caption('Catch the *chart crime*'); quiet(view.chartCrime({ who: all.brad, prompt: crime.prompt, slide: crime.slide, spot: 'prosecution' })); });
@@ -154,7 +163,7 @@ const LINES = { A: 'Colleagues blame colleagues.', AI: 'The AI takes the stand.'
 }));
 
 // ---- 57: everybody shouts
-const shoutIn = (t, room, who, spot, text) => at(t, () => { cut(); mode('scene'); caption(''); document.querySelectorAll('#app > .season-card').forEach((n) => n.remove()); view.setRoom(room); view.show(who, 'point', spot); quiet(view.shout(who, text, spot)); });
+const shoutIn = (t, room, who, spot, text) => at(t, () => { cut(); mode('scene'); caption(''); document.querySelectorAll('#app > .season-card').forEach((n) => n.remove()); view.setRoom(room); view.show(who, 'point', spot); if (t === 57) hard(); quiet(view.shout(who, text, spot)); });
 shoutIn(57, 'warroom', cCast.ada, 'defense', 'SHOW THE QUERY!');
 shoutIn(58.5, 'potluckr', all.hunter14 ?? caseOf('number-only-up').cast.hunter14 ?? caseOf('number-only-up').cast.hunter, 'defense', 'I CALL THE DUCK!');
 shoutIn(59.5, 'dataroom', all.bea ?? caseOf('pipeline-almost').cast.bea, 'prosecution', 'CONTRADICTION!');
@@ -165,7 +174,7 @@ at(61, () => { cut(); card(`<div class="fwall">${WALL.map(([id, p]) => `<div cla
 WALL.forEach((_, i) => at(61.25 + i * 0.25, () => { cards.querySelectorAll('.mug')[i].classList.add('on'); play('stamp'); }));
 
 // ---- 64: a word from Hunch
-at(64, () => { card(''); caption(''); mode('full'); view.setRoom(null); view.setSpot('defense'); view.show(all.hunch, 'happy', 'defense'); setAmbience('hum'); view.setName(all.hunch); view.text.textContent = ''; });
+at(64, () => { card(''); caption(''); mode('full'); view.setRoom(null); view.setSpot('defense'); view.show(all.hunch, 'happy', 'defense'); hard(); setAmbience('hum'); view.setName(all.hunch); view.text.textContent = ''; });
 at(64.5, () => say(all.hunch, 'My analysis suggests the answer is Tuesday.', 'happy', 'defense'));
 at(66.2, () => { view.show(all.hunch, 'think', 'defense'); play('tick'); });
 [...' Or possibly a duck.'].forEach((c, i) => at(66.3 + i * 0.03, () => { view.text.append(c); }));
@@ -182,7 +191,7 @@ at(68, () => {
 at(69, () => play('gavel'));
 
 // ---------------------------------------------------------------- for render.mjs
-const SHOUTED = ['ada/objection', 'ada/chart-crime', 'ada/show-the-query', 'hunter14/i-call-the-duck', 'bea/contradiction'];
+const SHOUTED = [cryFor('brad'), spokenKey('brad', FLAT), 'ada/objection', 'ada/chart-crime', 'ada/show-the-query', 'hunter14/i-call-the-duck', 'bea/contradiction'];
 /** Every picture decoded and every clip loaded, so no frame waits for one. */
 async function ready() {
   unlockAudio();
@@ -193,6 +202,8 @@ async function ready() {
     for (const p of ['normal', 'sweat', 'shock', 'smug', 'happy', 'think', 'point', 'broken']) { const a = spriteArt(id, p); add(a?.still); add(a?.talk); }
   for (const n of [...artIn('bg')]) if (/^(card_|judge|defense|witness|prosecution|analyst|overview|warroom_|potluckr_|dataroom|agentfloor_)/.test(n)) add(backgroundArt(n));
   for (const n of artIn('desk')) add(deskArt(n));
+  add(coverArt(c1.id));
+  for (const id of ['ada', 'ada_c', 'bea', 'hunter14']) for (const g of GESTURES[id] ?? []) for (const u of gestureArt(id, g.name, g.ms.length)) { add(u); view.framesIn.add(u); }
   for (const c of [c1, c3]) for (const e of Object.values(c.evidence)) add(propArt(e.pic ?? e.id));
   const keep = (window.__keep = []);
   await Promise.all([...urls].filter((u) => /\//.test(u)).map(async (u) => { const i = new Image(); i.src = u; await i.decode().catch(() => {}); keep.push(i); }));
